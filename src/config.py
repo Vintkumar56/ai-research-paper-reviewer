@@ -1,0 +1,36 @@
+"""Runtime settings for the reviewer (local Ollama + llama3, 8k context)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+VENUES: tuple[str, ...] = ("ieee", "acm", "arr")
+
+
+@dataclass(frozen=True)
+class Settings:
+    ollama_url: str = "http://localhost:11434"
+    model: str = "llama3"
+    num_ctx: int = 8192
+    output_reserve_tokens: int = 1024
+    temperature: float = 0.0
+    seed: int = 42
+    embed_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    checklist_dir: Path = Path("data/guidelines/checklists")
+    raw_dir: Path = Path("data/guidelines/raw")
+    vector_dir: Path = Path("data/vector_store")
+    section_token_budget: int = 2500
+    top_k: int = 4
+
+
+def load_settings() -> Settings:
+    """Defaults, overridable with REVIEWER_OLLAMA_URL and REVIEWER_MODEL."""
+    settings = Settings()
+    overrides = {}
+    if url := os.environ.get("REVIEWER_OLLAMA_URL"):
+        overrides["ollama_url"] = url
+    if model := os.environ.get("REVIEWER_MODEL"):
+        overrides["model"] = model
+    return replace(settings, **overrides)
