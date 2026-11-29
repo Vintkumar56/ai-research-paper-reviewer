@@ -839,7 +839,7 @@ Main:    [Venue ▼ IEEE / ACM / ARR]  [Upload PDF/DOCX/TXT/MD]  [Review]
 **Interfaces:**
 - `scripts/export_mermaid.py` builds the graph with dummy deps (no Ollama, no index) and writes `graph.get_graph().draw_mermaid()` to `docs/graph.mmd`.
 
-- [ ] **Step 1: Failing tests:** `test_graph_mmd_is_current` (re-generate in memory; equals the `docs/graph.mmd` content); `test_readme_embeds_current_mermaid` (README contains the `docs/graph.mmd` text inside a ```` ```mermaid ```` block); `test_readme_eval_section_backed_by_results` (if `eval/results/*.json` is empty → README contains "Not yet measured"; else README names the newest results file and its `n_papers`); `test_readme_has_no_banned_claims` (no "GPT", "OpenAI", "API key", "state-of-the-art", "accurate" in README).
+- [ ] **Step 1: Failing tests:** `test_graph_mmd_is_current` (re-generate in memory; equals the `docs/graph.mmd` content); `test_readme_embeds_current_mermaid` (README contains the `docs/graph.mmd` text inside a ```` ```mermaid ```` block); `test_readme_eval_section_backed_by_results` (if `eval/results/*.json` is empty → README contains "Not yet measured"; else README names the newest results file and its `n_papers`); `test_readme_has_no_banned_claims` (no "GPT", "OpenAI", "API key", "state-of-the-art", "accurate" in README); `test_readme_states_quote_limitation` (the Limitations section contains "checks that a quote exists in the paper, not that it supports the verdict").
 - [ ] **Step 2:** `python -m pytest tests/test_readme.py -v` → FAIL.
 - [ ] **Step 3:** Run `python scripts\export_mermaid.py`, then rewrite `README.md` with these sections:
   1. **What it does**, one paragraph, factual.
@@ -850,7 +850,7 @@ Main:    [Venue ▼ IEEE / ACM / ARR]  [Upload PDF/DOCX/TXT/MD]  [Review]
   6. **Tests**: `pytest -m "not ollama"` and `pytest -m ollama`.
   7. **Evaluation**: numbers only from `eval/results/<file>.json` with *n*, or "Not yet measured".
   8. **Performance**: only the Task A14 / B1 measured timings, with hardware and *n*.
-  9. **Limitations**: no OCR; heading detection heuristics; page limits not checked; llama3 8B verdicts can be wrong; small corpus; English only; one venue per run.
+  9. **Limitations**: no OCR; heading detection heuristics; page limits not checked; llama3 8B verdicts can be wrong; **quote verification checks that a quote exists in the paper, not that it supports the verdict**; small corpus; English only; one venue per run; ARR AI-use disclosure is not checkable from the review version (Risks #10).
   10. **Licence / credits.**
 - [ ] **Step 4:** → PASS.
 - [ ] **Step 5:** `git add scripts/export_mermaid.py docs/graph.mmd README.md tests/test_readme.py; git commit -m "docs: honest README with generated Mermaid graph"`
@@ -892,6 +892,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 - **2026-11-29 · A14 fix 4: timing that adds up.** A `review_section` step's `seconds` is measured only while it holds the LLM lock (guideline retrieval moved inside the lock, so nothing runs in parallel unmeasured). Time spent waiting for the lock is reported separately as `lock_wait` and is never added, because it overlaps another section's step. Each step also records `llm_calls` (requests actually sent, retries included) via a `CountingLLM` wrapper that `GraphDeps` applies. The CLI prints sum of steps + overhead (graph scheduling between steps) = wall clock, and writes the same numbers to `report.json["run"]` and a closing line in `report.md`. *Why:* the first A14 run printed section times summing to more than wall clock (with `max_concurrency=2` each section also counted its wait for the other section's lock), so its per-section numbers can't be quoted.
 
 - **2026-11-29 · A14 fix 5: a stronger sequential-LLM test.** `RuleBasedLLM` counts calls in flight (`active`, `max_active`) and can wait briefly inside each call (`delay`, test code only; `src/` still has no sleeps). `test_llm_work_is_sequential_per_section` now asserts `max_active == 1` on a run with `max_concurrency=2`. A guard test removes `llm_lock` and asserts `max_active == 2`, which proves the probe can see overlap. *Why:* the old test only checked call order, which the lock could break without the test noticing when calls were instant.
+
+- **2026-11-29 · A14 fix 6: README limitation on quote checks.** Added to Task C4's Limitations list, with a C4 test (`test_readme_states_quote_limitation`) so the README can't omit it: quote verification checks that a quote exists in the paper, not that it supports the verdict. (The ARR AI-disclosure limitation from Risks #10 was also added to that list, since it was only recorded under Risks.) *Why:* a "pass" with a verified quote looks stronger than it is; the quote can be real but irrelevant.
 
 ## Risks & open questions
 
