@@ -895,6 +895,23 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-11-29 · A14 fix 6: README limitation on quote checks.** Added to Task C4's Limitations list, with a C4 test (`test_readme_states_quote_limitation`) so the README can't omit it: quote verification checks that a quote exists in the paper, not that it supports the verdict. (The ARR AI-disclosure limitation from Risks #10 was also added to that list, since it was only recorded under Risks.) *Why:* a "pass" with a verified quote looks stronger than it is; the quote can be real but irrelevant.
 
+- **2026-11-29 · A14 checkpoint: before/after runs (model unchanged: llama3 via Ollama, temperature 0, seed 42, num_ctx 8192).** Same command both times: `python -m src.cli review "eval/papers/acl2023-short-1.pdf" --venue arr --out-md report.md --out-json report.json`. Hardware: i7-12700H / RTX 3050 4 GB, n = 1 paper, one run each. 18 ARR checks (5 deterministic, 13 LLM); 9 sections reviewed.
+
+  | | Before (commit `2ac74d6`) | After (commit `07388e9`, fixes 1–6) |
+  |---|---|---|
+  | Wall clock | 761.6 s | 751.9 s (steps 751.6 s + overhead 0.2 s) |
+  | LLM calls | 25 (counted from Ollama's `server.log`; no counter in code yet) | 27 (`CountingLLM`; Ollama's log agrees: 27) |
+  | Passed / failed / unverified / n-a (all 18) | 5 / 2 / 11 / 0 | 4 / 2 / 12 / 0 |
+  | of which LLM checks (13) | 1 / 1 / 11 / 0 | 0 / 1 / 12 / 0 |
+  | Overall score | 68.8 (11/16 weighted points) | 64.3 (9/14 weighted points) |
+  | Sections with a compliance error | 5 of 9 (one whole call each) | 6 of 9 (7 batch calls failed) |
+
+  *Before-run* failure causes: pass without quote ×3, all ids missing ×1 (Experiments, 8 checks in one call), unprefixed chunk id ×1. Per-section times in the before run summed to more than wall clock (fix 4), so only its total is usable.
+  *After-run* failure causes: of 7 failed batch calls, 6 were "pass verdict without a paper_quote" for every verdict, after the retry too; 1 was a bracketed id `[arr:ARR-REPRO-04]`, which fix 1 does not cover (it adds only a missing prefix). Per-verdict validation worked where it could: in Experiments, one batch had a partial answer, and the usable verdicts were kept (ARR-REPRO-06 and others were unverified only for that section).
+  **Reading:** fixes 1–6 work mechanically (counts match Ollama, times add up, partial answers are kept), but they didn't raise the number of validated LLM verdicts on this paper. The dominant failure is now llama3 answering "pass" with an empty `paper_quote`. The score difference (68.8 → 64.3) comes from one LLM pass (11/16 → 9/14) and is within run-to-run noise for n = 1; the prompts changed (batching), so outputs differ even at temperature 0. Not acted on: see Risks #11.
+  Defect found in fix 2 after the run (not yet fixed, so the measured code stays as measured): the "pass needs a quote" reason omits the check id, so the retry message says "a pass verdict needs a paper_quote" without naming the check. Raw files: the scratchpad copies were temporary; the numbers above are the record.
+  An earlier run on 2026-11-29 13:41–13:52 IST (before the ACM trim, same code as "Before") also made 25 Ollama calls; its report was overwritten and is not used.
+
 ## Risks & open questions
 
 **Risks**
@@ -908,6 +925,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 8. **Eval size.** 3–5 papers is a tiny sample. *Mitigation:* the README always states *n* and makes no generalised accuracy claims.
 9. **ACM checklist is smaller (9 items: 4 deterministic, 5 LLM).** ACM's official pages contain fewer rules checkable from a paper's text; the owner decided (2026-11-29) not to pad it, dropping two weak items and the "ACM Reference Format" check (review versions often lack it). The minimum item count for ACM is therefore 9, not 12. *Effect:* ACM scores rest on fewer checks than IEEE/ARR, so they are less comparable across venues; the report shows the check count next to every score.
 10. **ARR AI-use disclosure is out of scope.** ARR collects AI-assistant disclosure in the submission form (Responsible NLP checklist E1), and review versions must not contain Acknowledgments, so it cannot be checked from review-version text. The owner dropped ARR-ETHICS-04 (2026-11-29). The README limitations must say so.
+
+11. **llama3 answers "pass" without a quote (A14, 2026-11-29).** In the after run, 6 of 7 failed compliance calls failed only because every verdict was "pass" with an empty `paper_quote`, even after the retry, so 12 of 13 ARR LLM checks were unverified. The rule "pass needs a verified quote" stays (owner). *Options for the owner, none taken yet:* (a) make the reason name the check id (a fix-2 defect, small); (b) prompt wording: put `paper_quote` before `verdict` in the schema field order and/or add a one-line example of a pass with a quote (prompt wording is "left to the builder", but this changes measured behaviour, so ask first); (c) strip surrounding `[ ]` in `normalize_chunk_id` (seen once); (d) one check per call for checks that failed (more calls, slower). Decide before B1, because B1's assertions need at least one validated verdict (`any(o.review ...)` is fine, but the eval needs LLM checks that resolve).
 
 **Open questions for the owner**
 1. Should eval PDFs (CC-BY) be committed, or kept local with only `SOURCES.md` committed? The plan allows both; decide at B4.
