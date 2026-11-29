@@ -1,0 +1,23 @@
+# Written by hand by the repository owner. Tools must never fill this in.
+#
+# One entry per paper in eval/papers/ (unpublished own papers: eval/papers/private/).
+# Each expected issue uses exactly one of two match styles:
+#   - check_id: found if that checklist check failed in the review.
+#   - section + keywords: found if a "weakness" comment on that section contains every keyword
+#     (case-insensitive). section may be a name (methods, experiments, front matter) or a heading (2 Method).
+#
+# Example (commented out; the file names, ids and keywords are placeholders):
+#
+# papers:
+#   - file: example-paper.pdf
+#     venue: arr            # ieee | acm | arr
+#     expected_issues:
+#       - id: ex-1
+#         check_id: ARR-XXX-00
+#         note: why I expect this check to fail
+#       - id: ex-2
+#         section: experiments
+#         keywords: [placeholder, words]
+#         note: what the weakness is
+
+papers: []
