@@ -1,0 +1,82 @@
+import pytest
+
+from src.graph.section_worker import (
+    checks_for_section,
+    judge_section_checks,
+    retrieve_guidelines,
+    review_section_node,
+)
+from src.llm.client import OllamaUnavailableError
+from src.llm.schemas import CheckVerdict, ComplianceVerdicts, ReviewComment, SectionReview
+from src.parsing.sections import Section
+from tests.conftest import EXPERIMENTS_TEXT, METHODS_TEXT
+
+METHODS = Section(name="methods", title="2 Method", text=METHODS_TEXT)
+EXPERIMENTS = Section(name="experiments", title="3 Experiments", text=EXPERIMENTS_TEXT)
+REVIEW = SectionReview(comments=[ReviewComment(kind="strength", text="The tuning split is stated.",
+                                               paper_quote="selected on the development set")])
+VERDICTS = ComplianceVerdicts(verdicts=[CheckVerdict(
+    check_id="ARR-REPRO-01", verdict="pass", paper_quote="learning rate of 3e-5",
+    guideline_chunk_id="arr:ARR-REPRO-01", rationale="Learning rate and tuning are given.")])
+
+
+def test_checks_for_section_filters_llm_and_scope(fixture_checklist):
+    assert [c.id for c in checks_for_section(fixture_checklist, METHODS)] == ["ARR-REPRO-01"]
+    assert [c.id for c in checks_for_section(fixture_checklist, EXPERIMENTS)] == ["ARR-REPRO-01", "ARR-REPRO-02"]
+    assert checks_for_section(fixture_checklist, Section(name="abstract", title="A", text="x")) == []
+
+
+def test_retrieve_returns_k_sorted(hash_store):
+    hits = retrieve_guidelines(METHODS, hash_store, k=3)
+    assert len(hits) == 3
+    assert [h.score for h in hits] == sorted((h.score for h in hits), reverse=True)
+
+
+def test_judge_skips_llm_when_no_checks(make_deps):
+    deps = make_deps([])
+    assert judge_section_checks(METHODS, [], [], "arr", deps) is None
+    assert deps.llm.calls == []
+
+
+def test_judge_lets_model_cite_each_checks_own_rule(make_deps, fixture_checklist):
+    deps = make_deps([VERDICTS])
+    checks = checks_for_section(fixture_checklist, METHODS)
+    out = judge_section_checks(METHODS, checks, [], "arr", deps)
+    assert out.verdicts[0].guideline_chunk_id == "arr:ARR-REPRO-01"
+    assert "[arr:ARR-REPRO-01]" in deps.llm.calls[0][-1].content
+
+
+def test_review_section_node_happy_path(make_deps):
+    deps = make_deps([REVIEW, VERDICTS])
+    out = review_section_node({"section": METHODS, "venue": "arr"}, deps)
+    (outcome,) = out["outcomes"]
+    assert outcome.errors == [] and not outcome.compliance_failed
+    assert outcome.review == REVIEW
+    assert [v.check_id for v in outcome.verdicts] == ["ARR-REPRO-01"]
+    assert outcome.passages
+    assert out["timings"][0].node == "review_section"
+    assert out["timings"][0].label == "2 Method"
+
+
+def test_review_section_node_records_error_and_continues(make_deps):
+    deps = make_deps([REVIEW, ("bad", "{"), ("bad", "{")])
+    (outcome,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["outcomes"]
+    assert len(outcome.errors) == 1 and "ComplianceVerdicts" in outcome.errors[0]
+    assert outcome.compliance_failed
+    assert outcome.review == REVIEW
+    assert outcome.verdicts == []
+
+
+def test_review_failure_does_not_mark_compliance_failed(make_deps):
+    deps = make_deps([("bad", "{"), ("bad", "{"), VERDICTS])
+    (outcome,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["outcomes"]
+    assert outcome.review is None and "SectionReview" in outcome.errors[0]
+    assert not outcome.compliance_failed and outcome.verdicts
+
+
+def test_ollama_down_propagates(make_deps):
+    import httpx
+
+    deps = make_deps([httpx.ConnectError("refused")])
+    with pytest.raises(OllamaUnavailableError):
+        review_section_node({"section": METHODS, "venue": "arr"}, deps)

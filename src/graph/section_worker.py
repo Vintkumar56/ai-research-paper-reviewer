@@ -1,0 +1,99 @@
+"""The `review_section` worker: retrieve guidelines, then two structured LLM calls for ONE section."""
+
+from __future__ import annotations
+
+import time
+
+from src.graph.deps import GraphDeps
+from src.graph.state import NodeTiming, SectionOutcome, SectionTask
+from src.llm.client import LLMOutputError, PromptTooLongError, structured_call
+from src.llm.prompts import compliance_messages, review_messages
+from src.llm.schemas import (
+    ComplianceVerdicts,
+    OutputContext,
+    SectionReview,
+    validate_review,
+    validate_verdicts,
+)
+from src.parsing.sections import Section
+from src.rag.checklist import Checklist, ChecklistItem
+from src.rag.store import GuidelineStore, RetrievedPassage
+
+QUERY_CHARS = 1500
+
+
+def _writer():
+    """LangGraph's custom stream writer, or a no-op outside a graph run (unit tests)."""
+    try:
+        from langgraph.config import get_stream_writer
+
+        return get_stream_writer()
+    except RuntimeError:
+        return lambda _payload: None
+
+
+def checks_for_section(checklist: Checklist, section: Section) -> list[ChecklistItem]:
+    return [i for i in checklist.items if i.method == "llm" and section.name in i.applies_to]
+
+
+def retrieve_guidelines(section: Section, store: GuidelineStore, k: int) -> list[RetrievedPassage]:
+    return store.search(f"{section.title}\n{section.text[:QUERY_CHARS]}", k)
+
+
+def review_section_text(section: Section, passages: list[RetrievedPassage], venue: str,
+                        deps: GraphDeps) -> SectionReview:
+    system, user = review_messages(section, passages, venue)
+    ctx = OutputContext(section_text=section.text,
+                        allowed_chunk_ids=frozenset(p.chunk.chunk_id for p in passages))
+    return structured_call(deps.llm, SectionReview, system, user, settings=deps.settings,
+                           validate=lambda r: validate_review(r, ctx))
+
+
+def judge_section_checks(section: Section, checks: list[ChecklistItem], passages: list[RetrievedPassage],
+                         venue: str, deps: GraphDeps) -> ComplianceVerdicts | None:
+    if not checks:
+        return None
+    store = deps.store_for(venue)
+    shown = list(passages)
+    have = {p.chunk.chunk_id for p in shown}
+    for c in checks:
+        cid = f"{venue}:{c.id}"
+        if cid not in have:
+            shown.append(RetrievedPassage(chunk=store.get(cid), score=1.0))
+            have.add(cid)
+    system, user = compliance_messages(section, checks, shown, venue)
+    ctx = OutputContext(section_text=section.text, allowed_chunk_ids=frozenset(have),
+                        expected_check_ids=frozenset(c.id for c in checks))
+    return structured_call(deps.llm, ComplianceVerdicts, system, user, settings=deps.settings,
+                           validate=lambda v: validate_verdicts(v, ctx))
+
+
+def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
+    t0 = time.perf_counter()
+    section, venue = task["section"], task["venue"]
+    write = _writer()
+    status = lambda s: write({"node": "review_section", "section": section.label, "status": s})  # noqa: E731
+
+    status("retrieving")
+    passages = retrieve_guidelines(section, deps.store_for(venue), deps.settings.top_k)
+    errors: list[str] = []
+    review = None
+    status("reviewing")
+    try:
+        review = review_section_text(section, passages, venue, deps)
+    except (LLMOutputError, PromptTooLongError) as e:
+        errors.append(f"review: {e}")
+    verdicts = []
+    compliance_failed = False
+    checks = checks_for_section(deps.checklist_for(venue), section)
+    if checks:
+        status("checking")
+        try:
+            verdicts = judge_section_checks(section, checks, passages, venue, deps).verdicts
+        except (LLMOutputError, PromptTooLongError) as e:
+            errors.append(f"compliance: {e}")
+            compliance_failed = True
+    outcome = SectionOutcome(section=section, passages=passages, review=review, verdicts=verdicts,
+                             errors=errors, compliance_failed=compliance_failed)
+    timing = NodeTiming(node="review_section", label=section.label, seconds=round(time.perf_counter() - t0, 3))
+    return {"outcomes": [outcome], "timings": [timing]}

@@ -1,0 +1,47 @@
+"""Graph state. List fields written by parallel/fan-out nodes use the `operator.add` reducer."""
+
+from __future__ import annotations
+
+import operator
+from typing import Annotated, TypedDict
+
+from pydantic import BaseModel
+
+from src.llm.schemas import CheckVerdict, SectionReview
+from src.parsing.paper import ParsedPaper
+from src.parsing.sections import Section
+from src.rag.store import RetrievedPassage
+from src.scoring.score import CheckResult, ScoreReport
+
+
+class NodeTiming(BaseModel):
+    node: str
+    label: str
+    seconds: float
+
+
+class SectionTask(TypedDict):
+    section: Section
+    venue: str
+
+
+class SectionOutcome(BaseModel):
+    section: Section
+    passages: list[RetrievedPassage]
+    review: SectionReview | None
+    verdicts: list[CheckVerdict]
+    errors: list[str]
+    compliance_failed: bool = False
+
+
+class ReviewState(TypedDict, total=False):
+    file_path: str
+    venue: str
+    paper: ParsedPaper
+    section_parts: list[Section]
+    outcomes: Annotated[list[SectionOutcome], operator.add]
+    check_results: list[CheckResult]
+    score: ScoreReport
+    report_markdown: str
+    report_json: dict
+    timings: Annotated[list[NodeTiming], operator.add]
