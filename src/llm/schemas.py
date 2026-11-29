@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Literal
@@ -44,17 +45,34 @@ class InvalidOutput(ValueError):
     """LLM output parsed but failed an evidence check; the message is sent back on retry."""
 
 
-_QUOTES = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'", "–": "-", "—": "-"})
+_CHARS = str.maketrans({
+    "“": '"', "”": '"', "„": '"', "‟": '"', "«": '"', "»": '"',
+    "‘": "'", "’": "'", "‚": "'", "‛": "'",
+    "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "―": "-", "−": "-",
+})
+_SOFT_HYPHEN = re.compile("­\\s*")
+_BROKEN_HYPHEN = re.compile(r"(?<=\w)- (?=\w)")  # after whitespace collapse: "tokeni-\nzation" -> "tokeni- zation"
 _EDGE = " \t\n\"'`.,;:!?…()[]"
 
 
 def _norm(text: str) -> str:
-    return " ".join(text.translate(_QUOTES).casefold().split())
+    """NFKC (ligatures, non-breaking spaces), soft hyphens removed, quotes/dashes unified, case-folded,
+    whitespace collapsed."""
+    text = _SOFT_HYPHEN.sub("", unicodedata.normalize("NFKC", text))
+    return " ".join(text.translate(_CHARS).casefold().split())
+
+
+def _variants(text: str) -> set[str]:
+    """A hyphen followed by a line break (or space) between letters is either line-end hyphenation
+    ("tokeni-\\nzation") or a compound split at its own hyphen ("state-of-\\nthe-art"), so try both joins."""
+    base = _norm(text)
+    return {base, _BROKEN_HYPHEN.sub("", base), _BROKEN_HYPHEN.sub("-", base)}
 
 
 def quote_in_text(quote: str, text: str) -> bool:
-    q = _norm(quote).strip(_EDGE)
-    return bool(q) and q in _norm(text)
+    quotes = {q.strip(_EDGE) for q in _variants(quote)} - {""}
+    texts = _variants(text)
+    return any(q in t for q in quotes for t in texts)
 
 
 def _check_quote(where: str, quote: str, ctx: OutputContext) -> None:

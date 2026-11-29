@@ -916,6 +916,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-11-29 · Risks #11 (c): strip brackets and whitespace from cited ids.** `normalize_chunk_id` first strips surrounding whitespace and square brackets (the prompt shows ids as `[arr:x#1]`, and llama3 copied the brackets once: `[arr:ARR-REPRO-04]`), then applies the missing-prefix rule from fix 1. A cleaned id that still isn't allowed stays invalid. Owner decision 2026-11-29.
 
+- **2026-11-29 · Quote matching hardened for PDF text.** Before: `_norm` collapsed whitespace, case-folded, and mapped only curly quotes and en/em dashes. It did not join line-end hyphenation, remove soft hyphens, or unify other dashes. Now both sides go through NFKC (ligatures such as `ﬃ`, non-breaking spaces), soft-hyphen removal, a wider quote/dash map (incl. U+2010/2011 hyphens and U+2212 minus), case-folding and whitespace collapse. A hyphen followed by a line break/space between letters is tried both ways (joined: `tokeni-\nzation` → `tokenization`; kept: `state-of-\nthe-art` → `state-of-the-art`), alongside the unjoined text. 16 synthetic PDF-style cases are in `tests/llm/test_quote_matching.py` (11 must match, 5 must not); 7 of the 11 failed before the change. Owner request 2026-11-29. *Note:* this can only make more quotes match, so fewer verdicts are rejected for a quote that really is in the paper; it does not make a quote support a verdict (README limitation, fix 6).
+
 ## Risks & open questions
 
 **Risks**
