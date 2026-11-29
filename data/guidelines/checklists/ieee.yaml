@@ -1,0 +1,185 @@
+# IEEE conference checklist: rules paraphrased in our own words from the official
+# IEEE Author Center pages listed under `sources`. Not a copy of IEEE text.
+# Only rules that can be checked from a paper's extracted text are included;
+# file-level PDF rules (font embedding, PDF version, graphics formats) are out of scope.
+venue: ieee
+title: IEEE conference paper checklist (paraphrased)
+drafted_note: "AI-drafted from the listed sources on 2026-11-29; reviewed by Vinit Kumar on 2026-11-29."
+sources:
+  - title: IEEE Author Center (Conferences) - Structure your paper
+    url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    save_as: structure-your-paper.md
+    notes: Source of every item below.
+  - title: IEEE Author Center (Conferences) - Meet IEEE Xplore requirements
+    url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/meet-ieee-xplore-requirements/
+    save_as: meet-ieee-xplore-requirements.md
+    notes: Retrieval context only. File-level PDF rules, not checkable from text.
+  - title: IEEE Author Center (Conferences) - Improve your graphics
+    url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/improve-your-graphics/
+    save_as: improve-your-graphics.md
+    notes: Retrieval context only. Graphics rules, not checkable from text.
+
+items:
+  # ---------- deterministic (plain Python) ----------
+  - id: IEEE-STRUCT-01
+    category: structure
+    rule: The paper includes an abstract.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: abstract}}
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Abstract
+  - id: IEEE-FORMAT-01
+    category: formatting
+    rule: The abstract has no more than 250 words.
+    applies_to: [abstract]
+    method: deterministic
+    deterministic: {kind: abstract_max_words, params: {max_words: 250}}
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Abstract
+  - id: IEEE-FORMAT-02
+    category: formatting
+    rule: The paper includes a keywords / Index Terms list.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: front_matter_label, params: {pattern: "index terms|keywords"}}
+    weight: 1
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Abstract
+  - id: IEEE-STRUCT-02
+    category: structure
+    rule: The paper has an introduction section.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: introduction}}
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Introduction
+  - id: IEEE-STRUCT-03
+    category: structure
+    rule: The paper has a section describing its methods.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: methods}}
+    weight: 1
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Methods
+  - id: IEEE-STRUCT-04
+    category: structure
+    rule: The paper has a results (and discussion) section.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: experiments}}
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Results and Discussion
+  - id: IEEE-STRUCT-05
+    category: structure
+    rule: The paper ends with a conclusion section.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: conclusion}}
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Conclusion
+  - id: IEEE-STRUCT-06
+    category: structure
+    rule: The paper has a reference list citing the prior work it relies on.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: min_references, params: {min: 1}}
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: References
+
+  # ---------- llm-judged (one section at a time) ----------
+  - id: IEEE-PRES-01
+    category: presentation
+    rule: The title is specific and concise and avoids filler words such as "new" or "novel".
+    applies_to: [front_matter]
+    method: llm
+    weight: 1
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Title
+  - id: IEEE-PRES-02
+    category: presentation
+    rule: The abstract stands on its own; it contains no citations, footnotes, equations or undefined abbreviations.
+    applies_to: [abstract]
+    method: llm
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Abstract
+  - id: IEEE-PRES-03
+    category: presentation
+    rule: The abstract makes clear what is new or distinctive about this work.
+    applies_to: [abstract]
+    method: llm
+    weight: 1
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Abstract
+  - id: IEEE-PRES-04
+    category: presentation
+    rule: The abstract states the conclusions reached and what they imply.
+    applies_to: [abstract]
+    method: llm
+    weight: 1
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Abstract
+  - id: IEEE-PRES-05
+    category: presentation
+    rule: The introduction explains why the work matters and what the paper contributes.
+    applies_to: [introduction]
+    method: llm
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Introduction
+  - id: IEEE-PRES-06
+    category: presentation
+    rule: The introduction narrows from the general field to the specific question or hypothesis the paper addresses.
+    applies_to: [introduction]
+    method: llm
+    weight: 1
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Introduction
+  - id: IEEE-REPRO-01
+    category: ethics_reproducibility
+    rule: The methods define their terms and give enough procedural detail (including equations where relevant) for someone else to replicate the work.
+    applies_to: [methods]
+    method: llm
+    weight: 3
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Methods
+  - id: IEEE-PRES-07
+    category: presentation
+    rule: Results are interpreted rather than only listed, limitations are acknowledged, and the importance of the findings is not overstated.
+    applies_to: [experiments, discussion]
+    method: llm
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Results and Discussion
+  - id: IEEE-PRES-08
+    category: presentation
+    rule: The conclusion sums up the key findings, their implications and shortcomings, and suggests future research.
+    applies_to: [conclusion]
+    method: llm
+    weight: 1
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: Conclusion
+  - id: IEEE-ETHICS-01
+    category: ethics_reproducibility
+    rule: If the work involved human participants or animals, the paper states that a review board approved it or explains why it was exempt. Not applicable when there are no human participants or animals.
+    applies_to: [front_matter, methods]
+    method: llm
+    weight: 2
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: First Footnote
+  - id: IEEE-ETHICS-02
+    category: ethics_reproducibility
+    rule: If the work was funded, the funder and grant details are acknowledged (IEEE places this in a first-page footnote). Not applicable when there is no indication of funding.
+    applies_to: [front_matter, acknowledgments]
+    method: llm
+    weight: 1
+    source_url: https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/
+    source_section: First Footnote
