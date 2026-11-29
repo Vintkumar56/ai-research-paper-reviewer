@@ -142,3 +142,11 @@ def test_validation_accepts_and_normalizes_unprefixed_ids():
                                                    guideline_chunk_id="cfp#3")])
     validate_review(review, CTX)
     assert normalize_review(review, CTX).comments[0].guideline_chunk_id == "arr:cfp#3"
+
+
+def test_pass_without_quote_reason_names_the_check():
+    s = _split(_v("ARR-REPRO-05", quote=""), _v("ARR-REPRO-06", "fail", ""))
+    assert s.invalid["ARR-REPRO-05"].startswith("verdict ARR-REPRO-05:")
+    with pytest.raises(InvalidOutput, match="verdict ARR-REPRO-05: a pass verdict needs a paper_quote"):
+        validate_verdicts(ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", quote=""),
+                                                       _v("ARR-REPRO-06", quote="")]), CTX)

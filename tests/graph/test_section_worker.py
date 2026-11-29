@@ -181,3 +181,14 @@ def test_section_time_excludes_lock_wait(make_deps):
     assert timing.lock_wait >= 0.25
     assert timing.seconds < 0.25
     assert timing.seconds + timing.lock_wait <= wall + 0.01
+
+
+def test_retry_message_names_each_check_that_passed_without_quote(make_deps):
+    bad = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "pass", ""), _verdict("ARR-REPRO-02", "pass", "")])
+    good = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "fail", ""), _verdict("ARR-REPRO-02", "fail", "")])
+    deps = make_deps([NO_COMMENTS, bad, good])
+    review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)
+    retry_note = deps.llm.calls[2][-1].content
+    assert "previous output was invalid" in retry_note
+    for cid in ("ARR-REPRO-01", "ARR-REPRO-02"):
+        assert f"verdict {cid}: a pass verdict needs a paper_quote" in retry_note

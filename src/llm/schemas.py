@@ -112,7 +112,7 @@ class VerdictSplit:
 
 def _verdict_problem(x: CheckVerdict, ctx: OutputContext) -> str | None:
     if x.verdict == "pass" and not x.paper_quote.strip():
-        return "a pass verdict needs a paper_quote showing the evidence"
+        return f"verdict {x.check_id}: a pass verdict needs a paper_quote showing the evidence"
     try:
         _check_quote(f"verdict {x.check_id}", x.paper_quote, ctx)
         _check_chunk(f"verdict {x.check_id}", x.guideline_chunk_id, ctx)

@@ -912,6 +912,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   Defect found in fix 2 after the run (not yet fixed, so the measured code stays as measured): the "pass needs a quote" reason omits the check id, so the retry message says "a pass verdict needs a paper_quote" without naming the check. Raw files: the scratchpad copies were temporary; the numbers above are the record.
   An earlier run on 2026-11-29 13:41–13:52 IST (before the ACM trim, same code as "Before") also made 25 Ollama calls; its report was overwritten and is not used.
 
+- **2026-11-29 · Risks #11 (a): name the check in the pass-without-quote reason.** The reason is now `verdict <ID>: a pass verdict needs a paper_quote showing the evidence`, like the other per-verdict reasons. The retry message (`structured_call` sends "Your previous output was invalid: …" with the full reason list) therefore names every check that passed without a quote. Owner decision 2026-11-29.
+
 ## Risks & open questions
 
 **Risks**
