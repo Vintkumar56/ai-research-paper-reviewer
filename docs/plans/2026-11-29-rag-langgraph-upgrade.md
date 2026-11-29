@@ -756,7 +756,7 @@ def match_paper(exp: PaperExpectation, raised: list[RaisedIssue]) -> PaperEvalRe
 - Produces: `main(argv=None, review_fn: Callable[[str, str], dict] | None = None) -> int`. `review_fn(file, venue)` returns report JSON. The default builds real deps and calls `run_review`.
   - `python -m eval.run_eval [--expected eval/expected_issues.yaml] [--papers-dir eval/papers] [--out-dir eval/results]` (run from the repo root; no `sys.path` change in the script)
   - Empty `papers` → stderr `"eval/expected_issues.yaml has no papers yet. The owner writes it by hand; nothing was run."`, exit 2. Missing paper file → exit 2 naming it.
-  - Writes `eval/results/<YYYY-MM-DD>_<model>.json`: `{"date","git_commit","model","settings","n_papers","papers":[PaperEvalResult...],"totals":{"expected","found","missed","extra"}}`, and prints a per-paper table: `file | expected | found | missed | extra`.
+  - Writes `eval/results/<YYYY-MM-DD>T<HHMM>_<model>.json` (run start time; never overwrites: a same-minute rerun gets `_2`, `_3`, …): `{"date","started_at","git_commit","model","settings","n_papers","papers":[PaperEvalResult...],"totals":{"expected","found","missed","extra"}}`, and prints a per-paper table: `file | expected | found | missed | extra`.
 - `eval/expected_issues.yaml` content is exactly a header comment ("Written by hand by the repository owner. Tools must never fill this in."), a commented-out example entry showing both match styles, and `papers: []`.
 - `eval/papers/SOURCES.md`: the table header `| file | title | source URL | licence | why allowed |` with no rows, and a note that unpublished own papers go in the gitignored `eval/papers/private/`.
 
@@ -936,6 +936,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 - **2026-11-29 · Risks #11 status.** (a), (b), (c) and quote matching are done. (d) one check per call: not now (owner). Remaining failure modes on this paper: rule text quoted as evidence (3) and paraphrased quotes (2). Both are rejected correctly; no change proposed.
 
 - **2026-11-29 · B1–B3 owner decisions: run the eval as a module; extras approved.** The eval runner is started only as `python -m eval.run_eval` from the repo root. The script no longer edits `sys.path` (it had a guarded line so `python eval\run_eval.py` could work). Tests: `test_runs_as_module_from_repo_root`, `test_does_not_modify_sys_path`. Approved additions to B3's interface: `--papers-dir` (default `eval/papers`), exit 3 when Ollama is down and 4 when an index is missing or stale (same codes as the CLI), `:` and `/` in the model name replaced by `-` in the results file name, and an expected issue's `section` may be a section name (`methods`, `front matter`) or a heading (`2 Method`). B1 measured: 5 passed on `tests/fixtures/mini_paper.md` (ARR, llama3, n = 1), 363.0 s wall clock, 13 LLM calls.
+
+- **2026-11-29 · Eval results are never overwritten (owner).** The results file name carries the run's start date and time, `eval/results/2026-11-29T1830_llama3.json`. A second run in the same minute gets `_2`, then `_3`. The JSON gains `started_at` (ISO, seconds) next to `date`. Tests: `test_results_file_name_has_date_and_time`, `test_runs_at_different_times_keep_both_files`, `test_runs_in_the_same_minute_never_overwrite`.
 
 ## Risks & open questions
 

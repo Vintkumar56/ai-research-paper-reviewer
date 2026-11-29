@@ -1,5 +1,6 @@
 """Eval runner with a fake review_fn. All papers and expectations are synthetic tmp_path files."""
 
+import datetime as dt
 import json
 import subprocess
 import sys
@@ -7,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from eval import run_eval
 from eval.run_eval import main
 from src.llm.client import OllamaUnavailableError
 
@@ -104,6 +106,45 @@ def test_writes_results_json_with_n_papers(layout, capsys, monkeypatch):
     assert t["found"] + t["missed"] == t["expected"]
     printed = capsys.readouterr().out
     assert "synthetic.txt" in printed and "expected" in printed
+
+
+def _one_paper(layout):
+    _, papers, out, expected = layout
+    expected.write_text(EXPECTED_ONE, encoding="utf-8")
+    (papers / "synthetic.txt").write_text("synthetic paper", encoding="utf-8")
+    return papers, out, expected
+
+
+def test_results_file_name_has_date_and_time(layout, monkeypatch):
+    monkeypatch.setenv("REVIEWER_MODEL", "llama3")
+    monkeypatch.setattr(run_eval, "_now", lambda: dt.datetime(2026, 11, 29, 18, 30, 12))
+    papers, out, expected = _one_paper(layout)
+    assert main(_args(expected, papers, out), review_fn=lambda f, v: FAKE_REPORT) == 0
+    assert [p.name for p in out.glob("*.json")] == ["2026-11-29T1830_llama3.json"]
+    data = json.loads((out / "2026-11-29T1830_llama3.json").read_text(encoding="utf-8"))
+    assert data["date"] == "2026-11-29"
+    assert data["started_at"] == "2026-11-29T18:30:12"
+
+
+def test_runs_at_different_times_keep_both_files(layout, monkeypatch):
+    monkeypatch.setenv("REVIEWER_MODEL", "llama3")
+    papers, out, expected = _one_paper(layout)
+    for minute in (30, 45):
+        monkeypatch.setattr(run_eval, "_now", lambda m=minute: dt.datetime(2026, 11, 29, 18, m))
+        assert main(_args(expected, papers, out), review_fn=lambda f, v: FAKE_REPORT) == 0
+    assert sorted(p.name for p in out.glob("*.json")) == ["2026-11-29T1830_llama3.json",
+                                                         "2026-11-29T1845_llama3.json"]
+
+
+def test_runs_in_the_same_minute_never_overwrite(layout, monkeypatch):
+    monkeypatch.setenv("REVIEWER_MODEL", "llama3")
+    monkeypatch.setattr(run_eval, "_now", lambda: dt.datetime(2026, 11, 29, 18, 30))
+    papers, out, expected = _one_paper(layout)
+    for _ in range(3):
+        assert main(_args(expected, papers, out), review_fn=lambda f, v: FAKE_REPORT) == 0
+    assert sorted(p.name for p in out.glob("*.json")) == ["2026-11-29T1830_llama3.json",
+                                                         "2026-11-29T1830_llama3_2.json",
+                                                         "2026-11-29T1830_llama3_3.json"]
 
 
 def test_runs_as_module_from_repo_root(layout):

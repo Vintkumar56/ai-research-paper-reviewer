@@ -2,7 +2,8 @@
 
     python -m eval.run_eval [--expected eval/expected_issues.yaml] [--papers-dir eval/papers] [--out-dir eval/results]
 
-Writes eval/results/<YYYY-MM-DD>_<model>.json. These numbers are the only eval numbers the project may quote.
+Writes eval/results/<YYYY-MM-DD>T<HHMM>_<model>.json (start time; a run never overwrites an earlier one,
+a second run in the same minute gets a _2 suffix). These numbers are the only eval numbers the project may quote.
 Exit codes: 0 ok, 2 bad input (empty/invalid expected file, missing paper), 3 Ollama unavailable,
 4 guideline index missing/stale.
 """
@@ -53,6 +54,19 @@ def _fail(msg: str, code: int) -> int:
     return code
 
 
+def _now() -> dt.datetime:
+    return dt.datetime.now()
+
+
+def _results_path(out_dir: Path, started: dt.datetime, model: str) -> Path:
+    stem = f"{started:%Y-%m-%dT%H%M}_{model.replace(':', '-').replace('/', '-')}"
+    path, n = out_dir / f"{stem}.json", 1
+    while path.exists():
+        n += 1
+        path = out_dir / f"{stem}_{n}.json"
+    return path
+
+
 def _git_commit() -> str:
     try:
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True)
@@ -88,6 +102,7 @@ def main(argv: list[str] | None = None, review_fn: ReviewFn | None = None) -> in
 
     settings = load_settings()
     review = review_fn or default_review_fn(settings)
+    started = _now().replace(microsecond=0)
     results = []
     try:
         for p in expected.papers:
@@ -105,9 +120,9 @@ def main(argv: list[str] | None = None, review_fn: ReviewFn | None = None) -> in
         "missed": sum(len(r.missed) for r in results),
         "extra": sum(len(r.extra) for r in results),
     }
-    today = dt.date.today().isoformat()
     data = {
-        "date": today,
+        "date": started.date().isoformat(),
+        "started_at": started.isoformat(),
         "git_commit": _git_commit(),
         "model": settings.model,
         "settings": _settings_json(settings),
@@ -116,7 +131,7 @@ def main(argv: list[str] | None = None, review_fn: ReviewFn | None = None) -> in
         "totals": totals,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / f"{today}_{settings.model.replace(':', '-').replace('/', '-')}.json"
+    out_path = _results_path(out_dir, started, settings.model)
     out_path.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
 
     rows = [(r.file, str(len(p.expected_issues)), str(len(r.found)), str(len(r.missed)), str(len(r.extra)))
