@@ -1,0 +1,131 @@
+from src.parsing.paper import parse_paper
+from src.parsing.sections import (
+    Section,
+    canonical_name,
+    estimate_tokens,
+    fit_to_budget,
+    split_sections,
+)
+
+FILLER = "This sentence is filler text for a test section body. "
+
+
+def test_markdown_headings_split():
+    text = (
+        "# Abstract\nA" + FILLER + "\n"
+        "# 1 Introduction\nB" + FILLER + "\n"
+        "## 1.1 Scope\nC-scope" + FILLER + "\n"
+        "# 2 Method\nD" + FILLER + "\n"
+    )
+    sections = split_sections(text)
+    assert [s.name for s in sections] == ["abstract", "introduction", "methods"]
+    assert "C-scope" in sections[1].text
+
+
+def test_pymupdf4llm_style_title_and_bold_headings():
+    text = (
+        "# **A Paper Title That Is Long**\nAuthor One, Author Two\n\n"
+        "## **Abstract** \nWe do things." + FILLER + "\n"
+        "## **1 Introduction** \nIntro." + FILLER + "\n"
+        "### **1.1 Motivation** \nWhy-text." + FILLER + "\n"
+        "## **2 Related Work** \nPrior." + FILLER + "\n"
+        "## **References** \n[1] A. Author. A referenced paper title. 2020.\n"
+    )
+    sections = split_sections(text)
+    assert [s.name for s in sections] == [
+        "front_matter", "abstract", "introduction", "related_work", "references"
+    ]
+    assert "Author One" in sections[0].text
+    assert "Why-text" in sections[2].text
+    assert sections[2].title == "1 Introduction"
+
+
+def test_numbered_and_roman_headings():
+    text = (
+        "I. INTRODUCTION\n" + FILLER * 3 + "\n\n"
+        "3 Experiments\n" + FILLER * 3 + "\n"
+    )
+    names = [s.name for s in split_sections(text)]
+    assert names == ["introduction", "experiments"]
+
+
+def test_no_headings_gives_body():
+    sections = split_sections(FILLER * 40)
+    assert len(sections) == 1
+    assert sections[0].name == "body"
+    assert sections[0].title == "Body"
+
+
+def test_front_matter_kept():
+    text = "My Title\nJane Doe, Some University\n\nAbstract\n" + FILLER * 3 + "\n1 Introduction\n" + FILLER
+    sections = split_sections(text)
+    assert sections[0].name == "front_matter"
+    assert "Jane Doe" in sections[0].text
+    assert sections[1].name == "abstract"
+
+
+def test_limitations_and_ethics_canonical():
+    assert canonical_name("Limitations") == "limitations"
+    assert canonical_name("Ethics Statement") == "ethics"
+    assert canonical_name("5 Ablation Studies") == "experiments"
+    assert canonical_name("3 Proposed Approach") == "methods"
+    assert canonical_name("6 Conclusion and Discussion") == "conclusion"
+    assert canonical_name("3 BERT") == "other"
+
+
+def test_fit_to_budget_splits_long_section():
+    paragraphs = [f"Paragraph {i}. " + FILLER * 6 for i in range(60)]
+    sec = Section(name="experiments", title="Experiments", text="\n\n".join(paragraphs))
+    assert len(sec.text) >= 20000
+    parts = fit_to_budget([sec], 2500)
+    assert len(parts) >= 3
+    assert all(estimate_tokens(p.text) <= 2500 for p in parts)
+    assert parts[0].label == f"Experiments (part 1/{len(parts)})"
+    joined = "\n\n".join(p.text for p in parts)
+    assert all(p in joined for p in paragraphs)
+
+
+def test_fit_to_budget_single_giant_paragraph():
+    sec = Section(name="methods", title="Methods", text="x" * 30000)
+    parts = fit_to_budget([sec], 2500)
+    assert all(estimate_tokens(p.text) <= 2500 for p in parts)
+    assert sum(len(p.text) for p in parts) == 30000
+
+
+def test_fit_to_budget_keeps_short_section_whole():
+    sec = Section(name="abstract", title="Abstract", text=FILLER)
+    parts = fit_to_budget([sec], 2500)
+    assert parts == [sec]
+    assert parts[0].label == "Abstract"
+
+
+def test_parse_paper_markdown_file(tmp_path):
+    path = tmp_path / "paper.md"
+    path.write_text(
+        "# Abstract\n" + FILLER * 4 + "\n# References\n[1] A. Author. A long enough reference entry.\n",
+        encoding="utf-8",
+    )
+    paper = parse_paper(path)
+    assert [s.name for s in paper.sections] == ["abstract", "references"]
+    assert len(paper.references) == 1
+
+
+def test_appendix_heading_with_suffix_is_top_level():
+    text = (
+        "## **References** \n- A. Author. 2020. Some referenced paper title.\n\n"
+        "## **Appendix for A Paper Title** \n## **A Additional Details** \nDetails." + FILLER + "\n"
+    )
+    names = [s.name for s in split_sections(text)]
+    assert names == ["references", "appendix"]
+
+
+def test_unnamed_section_between_intro_and_experiments_is_methods():
+    text = (
+        "## **1 Introduction** \nI." + FILLER + "\n"
+        "## **2 Related Work** \nR." + FILLER + "\n"
+        "## **3 BERT** \nM." + FILLER + "\n"
+        "## **4 Experiments** \nE." + FILLER + "\n"
+        "## **5 Some Other Thing** \nO." + FILLER + "\n"
+    )
+    names = [s.name for s in split_sections(text)]
+    assert names == ["introduction", "related_work", "methods", "experiments", "other"]
