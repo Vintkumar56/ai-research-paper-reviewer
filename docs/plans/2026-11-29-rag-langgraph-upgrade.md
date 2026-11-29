@@ -889,6 +889,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-11-29 · A14 fix 3: batch compliance checks.** At most `Settings.max_checks_per_call = 4` checks per LLM call; larger sets are split in checklist order (ARR: Methods 7 → 4+3, Experiments 8 → 4+4; IEEE/ACM never exceed 3 per section, so they are unchanged). Each batch is validated and retried on its own, and shows only its own checks' rule passages. A failed batch marks only its own checks unverified. *Why:* long multi-check prompts gave llama3 8B more chances to drop, duplicate or mix up verdicts, and one failure took down every check in the section.
 
+- **2026-11-29 · A14 fix 4: timing that adds up.** A `review_section` step's `seconds` is measured only while it holds the LLM lock (guideline retrieval moved inside the lock, so nothing runs in parallel unmeasured). Time spent waiting for the lock is reported separately as `lock_wait` and is never added, because it overlaps another section's step. Each step also records `llm_calls` (requests actually sent, retries included) via a `CountingLLM` wrapper that `GraphDeps` applies. The CLI prints sum of steps + overhead (graph scheduling between steps) = wall clock, and writes the same numbers to `report.json["run"]` and a closing line in `report.md`. *Why:* the first A14 run printed section times summing to more than wall clock (with `max_concurrency=2` each section also counted its wait for the other section's lock), so its per-section numbers can't be quoted.
+
 ## Risks & open questions
 
 **Risks**

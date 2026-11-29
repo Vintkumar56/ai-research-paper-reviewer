@@ -15,9 +15,14 @@ from src.scoring.score import CheckResult, ScoreReport
 
 
 class NodeTiming(BaseModel):
+    """`seconds` is time doing the step's own work. For review_section that is the time holding the
+    LLM lock; time spent waiting for it is `lock_wait`, reported separately because it overlaps
+    another section's work. So the sum of `seconds` never counts the same wall-clock time twice."""
     node: str
     label: str
     seconds: float
+    lock_wait: float = 0.0
+    llm_calls: int = 0
 
 
 class SectionTask(TypedDict):

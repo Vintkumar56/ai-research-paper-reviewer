@@ -160,3 +160,24 @@ def test_failed_batch_marks_only_its_own_checks(make_deps, fixture_checklist):
     out = judge_section_checks(EXPERIMENTS, checks_for_section(fixture_checklist, EXPERIMENTS), [], "arr", deps)
     assert list(out.invalid) == ["ARR-REPRO-01"] and len(out.errors) == 1
     assert [v.check_id for v in out.verdicts] == ["ARR-REPRO-02"]
+
+
+def test_section_timing_counts_llm_calls_including_retries(make_deps):
+    deps = make_deps([REVIEW, ("bad", "{"), ("bad", "{")])
+    (timing,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["timings"]
+    assert timing.llm_calls == 3
+
+
+def test_section_time_excludes_lock_wait(make_deps):
+    import threading
+    import time
+
+    deps = make_deps([REVIEW, VERDICTS])
+    deps.llm_lock.acquire()
+    threading.Timer(0.3, deps.llm_lock.release).start()
+    t0 = time.perf_counter()
+    (timing,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["timings"]
+    wall = time.perf_counter() - t0
+    assert timing.lock_wait >= 0.25
+    assert timing.seconds < 0.25
+    assert timing.seconds + timing.lock_wait <= wall + 0.01

@@ -101,18 +101,20 @@ def _judge_call(section: Section, checks: list[ChecklistItem], passages: list[Re
 
 
 def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
-    t0 = time.perf_counter()
     section, venue = task["section"], task["venue"]
     write = _writer()
     status = lambda s: write({"node": "review_section", "section": section.label, "status": s})  # noqa: E731
 
-    status("retrieving")
-    passages = retrieve_guidelines(section, deps.store_for(venue), deps.settings.top_k)
     errors: list[str] = []
     review = None
     judged = JudgedChecks()
     checks = checks_for_section(deps.checklist_for(venue), section)
+    waiting_since = time.perf_counter()
     with deps.llm_lock:
+        t0 = time.perf_counter()
+        calls_before = deps.llm.llm_calls
+        status("retrieving")
+        passages = retrieve_guidelines(section, deps.store_for(venue), deps.settings.top_k)
         status("reviewing")
         try:
             review = review_section_text(section, passages, venue, deps)
@@ -121,8 +123,11 @@ def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
         if checks:
             status("checking")
             judged = judge_section_checks(section, checks, passages, venue, deps)
+        seconds = time.perf_counter() - t0
+        llm_calls = deps.llm.llm_calls - calls_before
     outcome = SectionOutcome(section=section, passages=passages, review=review, verdicts=judged.verdicts,
                              errors=errors + judged.errors, compliance_failed=bool(judged.errors),
                              invalid_checks=judged.invalid)
-    timing = NodeTiming(node="review_section", label=section.label, seconds=round(time.perf_counter() - t0, 3))
+    timing = NodeTiming(node="review_section", label=section.label, seconds=round(seconds, 3),
+                        lock_wait=round(t0 - waiting_since, 3), llm_calls=llm_calls)
     return {"outcomes": [outcome], "timings": [timing]}

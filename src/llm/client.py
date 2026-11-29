@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Callable, TypeVar
 
 import httpx
@@ -37,6 +38,34 @@ def _not_running(settings: Settings) -> OllamaUnavailableError:
     return OllamaUnavailableError(
         f"Ollama is not running at {settings.ollama_url}. Start it with: ollama serve"
     )
+
+
+class _CountingBound:
+    def __init__(self, owner: "CountingLLM", bound):
+        self._owner, self._bound = owner, bound
+
+    def invoke(self, messages, *args, **kwargs):
+        with self._owner._count_lock:
+            self._owner.llm_calls += 1
+        return self._bound.invoke(messages, *args, **kwargs)
+
+
+class CountingLLM:
+    """Wraps a chat model; `llm_calls` counts every request sent (retries included).
+    Other attributes are passed through to the wrapped model."""
+
+    def __init__(self, inner):
+        self.inner = inner
+        self.llm_calls = 0
+        self._count_lock = threading.Lock()
+
+    def with_structured_output(self, *args, **kwargs):
+        return _CountingBound(self, self.inner.with_structured_output(*args, **kwargs))
+
+    def __getattr__(self, name):
+        if name == "inner":
+            raise AttributeError(name)
+        return getattr(self.inner, name)
 
 
 def make_llm(settings: Settings) -> ChatOllama:

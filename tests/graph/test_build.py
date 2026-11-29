@@ -58,6 +58,25 @@ def test_llm_work_is_sequential_per_section(deps, paper_path):
             previous = label
 
 
+def test_step_times_add_up_to_wall_clock(make_deps, paper_path):
+    import time
+
+    from src.report import timing_summary
+
+    deps = replace(make_deps([]), llm=RuleBasedLLM(delay=0.02))
+    t0 = time.perf_counter()
+    state = run_review(build_graph(deps), paper_path, "arr")
+    wall = time.perf_counter() - t0
+    timings = state["timings"]
+    steps = sum(t.seconds for t in timings)
+    assert steps <= wall + 0.01, "step times overlap: some time is counted twice"
+    assert any(t.lock_wait > 0 for t in timings if t.node == "review_section")
+    assert sum(t.llm_calls for t in timings) == len(deps.llm.calls)
+    summary = timing_summary(timings, wall)
+    assert summary["steps_seconds"] + summary["overhead_seconds"] == pytest.approx(summary["wall_seconds"], abs=0.002)
+    assert summary["llm_calls"] == len(deps.llm.calls)
+
+
 @pytest.mark.xfail(strict=True, reason="old app (src/agents, src/ui) still has time.sleep; removed in Task C3")
 def test_no_sleep_in_src():
     offenders = [str(p) for p in Path("src").rglob("*.py") if "time.sleep" in p.read_text(encoding="utf-8")]

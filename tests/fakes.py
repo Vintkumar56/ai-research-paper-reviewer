@@ -77,6 +77,10 @@ class _RuleBound:
         user = messages[1].content
         with self.owner._lock:
             self.owner.calls.append((self.schema.__name__, _re.search(r"^SECTION: (.*)$", user, _re.M).group(1)))
+        if self.owner.delay:
+            import time as _time
+
+            _time.sleep(self.owner.delay)  # test double only: lets parallel workers overlap if unguarded
         if self.schema is SectionReview:
             out = SectionReview(comments=[])
         else:
@@ -93,10 +97,11 @@ class RuleBasedLLM:
     """Answers from the prompt itself: empty reviews, not_applicable for every listed check.
     Records (schema name, section label) per call, in call order."""
 
-    def __init__(self):
+    def __init__(self, delay: float = 0.0):
         import threading
 
         self.calls: list[tuple[str, str]] = []
+        self.delay = delay
         self._lock = threading.Lock()
 
     def with_structured_output(self, schema, *, method="json_schema", include_raw=False, **kw):

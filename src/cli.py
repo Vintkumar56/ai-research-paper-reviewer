@@ -20,6 +20,7 @@ from src.rag.checklist import load_checklist
 from src.rag.corpus import corpus_fingerprint, load_corpus
 from src.rag.embedder import MiniLMEmbedder
 from src.rag.store import GuidelineStore, IndexMissingError, StaleIndexError
+from src.report import timing_summary
 
 
 def default_deps(settings: Settings) -> GraphDeps:
@@ -88,12 +89,21 @@ def _review(args, settings: Settings) -> int:
     print(f"\nOverall: {score.overall.score if score.overall.score is not None else 'n/a'}"
           f" ({score.overall.passed_weight}/{score.overall.applicable_weight} weighted points; "
           f"{len(score.unverified)} unverified, {len(score.not_applicable)} n/a)")
-    print("\nTimings:")
-    for t in final.get("timings", []):
-        print(f"  {t.node:15} {t.label[:40]:40} {t.seconds:8.1f}s")
-    print(f"  {'total':15} {'':40} {time.perf_counter() - t0:8.1f}s")
+    timings = final.get("timings", [])
+    run = timing_summary(timings, time.perf_counter() - t0)
+    print("\nTimings (step seconds add up to wall clock; lock wait overlaps other steps and is not added):")
+    print(f"  {'step':15} {'item':40} {'seconds':>9} {'lock wait':>10} {'LLM calls':>10}")
+    for t in timings:
+        print(f"  {t.node:15} {t.label[:40]:40} {t.seconds:8.1f}s {t.lock_wait:9.1f}s {t.llm_calls:10d}")
+    print(f"  {'sum of steps':56} {run['steps_seconds']:8.1f}s {run['lock_wait_seconds']:9.1f}s {run['llm_calls']:10d}")
+    print(f"  {'overhead (graph scheduling between steps)':56} {run['overhead_seconds']:8.1f}s")
+    print(f"  {'wall clock':56} {run['wall_seconds']:8.1f}s")
+    final["report_json"]["run"] = run
+    report_md = final["report_markdown"] + (
+        f"\nWall clock: {run['wall_seconds']} s = steps {run['steps_seconds']} s + overhead "
+        f"{run['overhead_seconds']} s; {run['llm_calls']} LLM calls.\n")
     if args.out_md:
-        Path(args.out_md).write_text(final["report_markdown"], encoding="utf-8")
+        Path(args.out_md).write_text(report_md, encoding="utf-8")
         print(f"\nWrote {args.out_md}")
     if args.out_json:
         import json

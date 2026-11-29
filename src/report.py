@@ -115,9 +115,27 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
     refs = data["references"]
     lines += [f"## References found in the paper: {len(refs)}", "", "<details><summary>Show list</summary>", ""]
     lines += [f"{n}. {_cell(r)}" for n, r in enumerate(refs, start=1)]
-    lines += ["", "</details>", "", "## Run details", "", "| Step | Item | Seconds |", "|---|---|---|"]
-    lines += [f"| {t['node']} | {_cell(t['label'])} | {t['seconds']} |" for t in data["timings"]]
+    lines += ["", "</details>", "", "## Run details", "",
+              "| Step | Item | Seconds | Lock wait (overlaps, not added) | LLM calls |", "|---|---|---|---|---|"]
+    lines += [f"| {t['node']} | {_cell(t['label'])} | {t['seconds']} | {t.get('lock_wait', 0.0)} | "
+              f"{t.get('llm_calls', 0)} |" for t in data["timings"]]
+    lines += ["", f"Sum of steps: {round(sum(t['seconds'] for t in data['timings']), 1)} s; "
+                  f"LLM calls: {sum(t.get('llm_calls', 0) for t in data['timings'])}."]
     idx = data["index"] or {}
     lines += ["", f"Guideline index: {idx.get('count', '?')} chunks, built {idx.get('built_at', '?')}, "
                   f"fingerprint {str(idx.get('fingerprint', '?'))[:12]}, embeddings {idx.get('embed_model', '?')}."]
     return "\n".join(lines) + "\n"
+
+
+def timing_summary(timings, wall_seconds: float) -> dict:
+    """Steps + overhead = wall clock. Overhead is graph scheduling between steps (and the CLI's own
+    work); lock wait is listed but not added, because it overlaps another section's step time."""
+    steps = round(sum(t.seconds for t in timings), 3)
+    wall = round(wall_seconds, 3)
+    return {
+        "wall_seconds": wall,
+        "steps_seconds": steps,
+        "overhead_seconds": round(wall - steps, 3),
+        "lock_wait_seconds": round(sum(t.lock_wait for t in timings), 3),
+        "llm_calls": sum(t.llm_calls for t in timings),
+    }
