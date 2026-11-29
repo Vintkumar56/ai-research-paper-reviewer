@@ -1,0 +1,898 @@
+# RAG + LangGraph Upgrade Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Replace the keyword-matching "agents", fake progress and template output with a local, honest pipeline: guideline RAG (sentence-transformers + FAISS) feeding a LangGraph `StateGraph` whose nodes call llama3 through Ollama with JSON-schema structured outputs, producing a score computed only from rubric checks.
+
+**Architecture:** A paper is parsed and split into sections that fit llama3's 8k context. A LangGraph `Send` fan-out runs one `review_section` worker per section. Each worker retrieves venue guideline passages from FAISS, then makes two structured LLM calls: one for review comments, one for pass/fail verdicts on that section's checklist items. A `compliance` node merges those verdicts with deterministic Python checks, `aggregate` computes the weighted score, and `report` renders Markdown/JSON in which every finding cites a guideline chunk (source file + section). A CLI (Phase A) and one Streamlit app (Phase C) consume real `graph.stream(...)` events.
+
+**Tech Stack:** Python 3.12.2 (existing venv), LangGraph 1.2.24, langchain-ollama 1.2.0 (`ChatOllama.with_structured_output(..., method="json_schema", include_raw=True)`), Ollama 0.40.19 + `llama3:latest` (8B), sentence-transformers 6.3.0 (`all-MiniLM-L6-v2`, CPU), faiss-cpu 1.16.0 (`IndexFlatIP` on L2-normalized vectors), pymupdf4llm 2.2 (PDF→Markdown with headings), Pydantic 2.14, Streamlit 1.67, pytest 9.2.
+
+**Spec:** The design is the "Design" section of this file. The owner limited this session to one file, so there is no separate spec document. Executors read the Design section before any task.
+
+---
+
+## Design
+
+### Intent and why
+This is a portfolio/CV project. It must actually do what it claims: a free, local reviewer that retrieves real venue guidelines, reviews a paper section by section with llama3, cites its evidence, and reports a score whose every point traces to a named check. An honest README and a self-written eval back the claims.
+
+### Current state (verified 2026-11-29; corrections to the owner's brief in **bold**)
+- The Streamlit app is launched by `run_app.py` → `src/ui/streamlit_app.py`. **Working PDF/DOCX/TXT extraction lives in `src/ingestion/pipeline.py` (PyMuPDF). `src/utils/paper_parser.py` imports `PyPDF2`, which is not installed, so it cannot be imported. `src/utils/file_handler.py` is imported by nothing and uses `pickle`.**
+- `src/agents/*` are keyword/regex classes. `LLMConnector.generate()` (`src/utils/llm_connector.py:68`) is never called anywhere.
+- `data/guidelines/ieee_conference_guidelines.md` is never read. **It has 24 bullets / 977 bytes (not ~35).**
+- Fake time: **61 s of `time.sleep` in `evaluation_coordinator.py` (12 calls), plus 7.5 s in `streamlit_app.py:339-357` and 2 s in `emergency_app.py:59`.** There are also template citation network (`evaluation_coordinator.py:427-680`) and template comments.
+- Four Streamlit apps. **`main_app.py` is also broken (imports `OllamaConnector`, `PaperReviewCrew`, `RAGEngine`, none of which exist). `src/ui/components.py` is imported by nothing.**
+- Leftovers: `SIMPLIFICATION_SUMMARY.md`, `README_STREAMLIT.md`, **`analysis_metadata.db` in both repo root and `src/ui/` (both untracked/gitignored)**, an untracked `query` file, and **a tracked root `__init__.py` (breaks pytest rootdir package detection)**.
+- **Tests: all 5 files fail at import (`src.rag`, `src.scoring`, `OllamaConnector`, `ReadinessCoordinator` don't exist) → 0 tests collected.**
+- Hardware: i7-12700H, 15.7 GB RAM, RTX 3050 Laptop with 4 GB VRAM. `llama3:latest` is 4.66 GB, so it partially offloads to CPU, and Ollama serves one request at a time. Speed is measured in Task A14, never guessed.
+
+### Goals
+1. Guideline RAG over three venues (decided): **IEEE conference**, **ACM** (`acmart`/SIGCONF + ACM publication policies), **ACL Rolling Review** (formatting guidelines + Responsible NLP checklist).
+2. LangGraph graph with real llama3 calls, every LLM output a validated Pydantic model, one retry.
+3. Traceable scoring: weighted pass fraction over rubric checks. The LLM never emits a number.
+4. No fake behaviour. Progress comes from graph stream events.
+5. One Streamlit app.
+6. pytest suite with a mocked LLM for every node, the retriever and the schemas, plus one `@pytest.mark.ollama` integration test.
+7. Eval harness in which the owner writes `eval/expected_issues.yaml`.
+8. Honest README with a Mermaid diagram generated from the compiled graph.
+
+### Non-goals / anti-goals
+- **No venue recommendation** (owner chose: user picks the venue; decided option A). A three-venue comparison table is a **stretch goal** (Task C6).
+- **No citation network.** References are only extracted from the paper's real reference list and used for a count check and a plain list.
+- No paid APIs, no API keys, no network calls at review time except to `localhost:11434`.
+- Failure even if it "works": a score or finding that cannot be traced to a check + guideline chunk; eval numbers that weren't measured; any `time.sleep`; README claims the code doesn't support; checklist text copied verbatim from a publisher.
+
+### Decisions made with the owner
+- Venues: IEEE, ACM, ARR.
+- User selects the venue before review. No recommender.
+- Checklists: **Claude drafts them from the official pages during implementation. The owner reviews and edits each before it is committed.** The README states they were AI-drafted and owner-reviewed.
+- Architecture: **Option 1**, a `Send` fan-out per section, each worker making 2 short LLM calls, run with `max_concurrency=1`, `ChatOllama` structured output, all calls through one `structured_call()`.
+- Phase A ends with a CLI. The old app keeps running until Phase C replaces it, so every phase ends with something runnable.
+
+### Decisions made by Claude (owner may override)
+- **Embeddings:** `sentence-transformers/all-MiniLM-L6-v2` on **CPU-only torch**. The corpus is a few hundred chunks, so a bigger model gains little, and CPU keeps the 4 GB GPU free for llama3. MiniLM truncates at 256 tokens, so official-doc chunks are ~180-word windows.
+- **Index:** one FAISS `IndexFlatIP` per venue (`data/vector_store/<venue>/`). Chunk metadata goes in `chunks.json` and a `manifest.json` holds the embedder name and corpus fingerprint (no pickle). The index is written via `faiss.serialize_index` + Python file I/O to avoid C++ path handling of the space in `C:\Users\Vinit Kumar\...`.
+- **Checklist item = rubric check.** Deterministic checks are plain Python. LLM checks get `pass | fail | not_applicable`, a verbatim quote from the paper (verified by substring match), and the chunk id of the guideline passage relied on.
+- **Score** = 100 × Σweight(pass) / Σweight(pass + fail), overall and per category. `not_applicable` and `unverified` are excluded and listed in the report.
+- **Multi-part / multi-section merge** for one LLM check: any `pass` → pass; else any `fail` → fail; else any `not_applicable` → n/a; no matching section or all calls failed → `unverified`.
+- **Review comments** are unscored. A comment may cite a guideline chunk. If it does, the id must be one of the retrieved ids.
+- **Token budget:** `estimate_tokens(text) = ceil(len(text)/3.5)` (conservative for English with the llama3 tokenizer). Section part budget is 2500 tokens. Prompts are refused before sending if they exceed `num_ctx (8192) − output reserve (1024)`.
+- **PDF extraction** via `pymupdf4llm.to_markdown(..., header=False, footer=False, use_ocr=False)` so headings arrive as `#` lines. No OCR: scanned PDFs get a clear error.
+- **Eval matching:** an expected issue names either a `check_id` (found if that check failed) or `section` + `keywords` (found if a weakness comment on that section contains all keywords, case-insensitive). Raised issues = failed checks + `weakness` comments. Raised issues matching no expectation are "extra".
+- Mermaid in the README is produced by `graph.get_graph().draw_mermaid()`, and a test keeps them in sync.
+
+### Left to the builder
+Prompt wording (within the constraints in Task A9), Streamlit layout details, log messages, and internal helper names not listed in an Interfaces block.
+
+---
+
+## Global Constraints
+
+- Work on branch `upgrade/rag-langgraph`; **one commit per step that changes files; never `git push`; never change repo visibility.** Claude-made commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Free and local only: no paid APIs, no API keys. The only runtime network target is Ollama at `http://localhost:11434`. Model downloads (pip, Hugging Face MiniLM) happen at install/index-build time.
+- LLM: Ollama model `llama3`, `temperature=0`, `seed=42`, `num_ctx=8192`, structured output `method="json_schema"`. Exactly one retry on parse/validation failure. **Never send the whole paper in one call.**
+- Every guideline finding cites a retrieved chunk as `source_file § section`. Score is computed only from `CheckResult`s.
+- No `time.sleep` anywhere in `src/`. No template/canned reviewer text. No invented citations.
+- Commit only paraphrased checklists (+ source URLs). Official documents live in gitignored `data/guidelines/raw/`.
+- Never write content into `eval/expected_issues.yaml` (beyond the empty template), and never write eval numbers anywhere except as produced by `eval/run_eval.py`.
+- Windows PowerShell 5.1 commands. All commands run from the repo root after `.\venv\Scripts\Activate.ps1`. Imports use the `src.` package prefix (no `sys.path` hacks except the one in `src/ui/app.py`, Task C2).
+
+## Review Focus
+
+1. **Ollama not running / llama3 not pulled.** The user expects a one-line actionable message (`ollama serve` / `ollama pull llama3`), exit code 3 in the CLI, a red sidebar status in the UI, and no stack trace. Tests: Task A7 (`test_check_ollama_*`), Task A13 (`test_cli_exit_code_when_ollama_down`).
+2. **Scanned / image-only PDF.** The user expects "no extractable text (OCR not supported)", not a 0 score or an empty report. Test: Task A2 (`test_scanned_pdf_raises_no_text_error`).
+3. **Very long section (e.g. a 6-page Experiments).** The user expects it split into parts, each prompt under the context limit, with verdicts merged. Tests: Task A3 (`test_fit_to_budget_splits_long_section`), Task A7 (`test_prompt_too_long_is_refused_before_call`), Task A8 (`test_merge_llm_verdicts_across_parts`).
+4. **llama3 returns a fabricated quote, unknown chunk id or wrong check ids twice.** The user expects that check marked `unverified`, excluded from the score, shown in the report, and the run continuing. Tests: Task A6 (`test_validate_verdicts_rejects_*`), Task A7 (`test_structured_call_retries_once_then_raises`), Task A10 (`test_review_section_node_records_error_and_continues`).
+5. **Index missing or stale after a checklist edit.** The user expects an error naming `python scripts\build_index.py --venue <v>`, never silently using old guidelines. Test: Task A5 (`test_load_raises_stale_when_fingerprint_differs`, `test_load_raises_missing`).
+
+---
+
+## Dependencies
+
+| Package | Pin | Why | Weight |
+|---|---|---|---|
+| `torch` (CPU build) | `2.15.0` from `https://download.pytorch.org/whl/cpu` | required by sentence-transformers | **Heavy**: expect roughly 200–300 MB download, ~1 GB on disk (estimate; Task 0 measures and records the real numbers) |
+| `sentence-transformers` | `6.3.0` | embeddings | **Medium-heavy**: pulls transformers, tokenizers, huggingface-hub, safetensors, scipy, scikit-learn. The first index build downloads MiniLM (~90 MB) to `%USERPROFILE%\.cache\huggingface` |
+| `faiss-cpu` | `1.16.0` | vector index (Windows wheels on PyPI) | light (~15–20 MB) |
+| `langgraph` | `1.2.24` | StateGraph, Send, streaming | light |
+| `langchain-ollama` | `1.2.0` | `ChatOllama` structured output (pulls `langchain-core` 1.8.x, `ollama`, `httpx`) | light |
+| `pymupdf4llm` | `2.2` (already in venv) | PDF → Markdown headings | light (pymupdf already present) |
+| `pyyaml` | `6.0.4` | checklists, eval YAML | light |
+| `pytest` | `9.2.0` (already in venv, not yet in requirements) | tests | light |
+
+Kept and pinned to the installed versions in Task 0: `streamlit==1.67.0`, `pymupdf==2.2`, `pydantic==2.14.4`, `python-docx`, `loguru`, `requests`. Removed in Task C3: `pdfplumber`, `matplotlib`, `seaborn`, `plotly`, `networkx`, `wordcloud`, `python-dotenv` (each only used by deleted code; C3 greps to confirm). If `torch==2.15.0` has no cp312 Windows CPU wheel at execution time, install the newest available CPU wheel and record the version in requirements and the commit message.
+
+## Deletion list (owner approval required, Task 0 and Task C3)
+
+| Path | Tracked? | When | Reason |
+|---|---|---|---|
+| `tests/test_academic_reviewer.py`, `test_guideline_compliance.py`, `test_ingestion.py`, `test_rag.py`, `test_readiness_scoring.py` | yes | Task 0 | fail at import, test non-existent modules |
+| `__init__.py` (repo root) | yes | Task 0 | makes pytest treat the repo as a package |
+| `src/ui/streamlit_app.py`, `main_app.py`, `emergency_app.py`, `streamlit_app_clean.py`, `components.py` | yes | C3 | replaced by `src/ui/app.py` |
+| `src/agents/` (all 6 files) | yes | C3 | keyword classes, fake sleeps, template output |
+| `src/utils/llm_connector.py`, `paper_parser.py`, `file_handler.py`, `__init__.py` | yes | C3 | unused / unimportable / replaced |
+| `src/ingestion/` (`pipeline.py`, `__init__.py`) | yes | C3 | extraction moved to `src/parsing/extract.py` in A2 |
+| `data/guidelines/ieee_conference_guidelines.md` | yes | C3 | replaced by `data/guidelines/checklists/*.yaml` |
+| `SIMPLIFICATION_SUMMARY.md`, `README_STREAMLIT.md` | yes | C3 | stale docs |
+| `analysis_metadata.db`, `src/ui/analysis_metadata.db`, `query` | no (ignored) | C3 | local leftovers; plain `Remove-Item`, nothing to commit |
+
+---
+
+## File Structure (end state)
+
+```
+src/
+  config.py                 Settings + VENUES
+  cli.py                    `python -m src.cli review|doctor`
+  report.py                 Markdown/JSON rendering from state only
+  parsing/
+    extract.py              file → text (PDF via pymupdf4llm, DOCX, TXT/MD)
+    sections.py             Section, split_sections, fit_to_budget, estimate_tokens
+    references.py           extract_references
+    paper.py                ParsedPaper, parse_paper
+  rag/
+    checklist.py            ChecklistItem/Checklist schema + load_checklist
+    corpus.py               GuidelineChunk, checklist_chunks, official_chunks, load_corpus, corpus_fingerprint
+    embedder.py             Embedder protocol, MiniLMEmbedder
+    store.py                build_index, GuidelineStore, RetrievedPassage, errors
+  llm/
+    schemas.py              ReviewComment, SectionReview, CheckVerdict, ComplianceVerdicts, validators
+    client.py               make_llm, check_ollama, structured_call, errors
+    prompts.py              review_messages, compliance_messages
+  scoring/
+    deterministic.py        run_deterministic
+    score.py                CheckResult, ScoreReport, merge_llm_verdicts, compute_score
+  graph/
+    state.py                ReviewState, SectionTask, SectionOutcome, NodeTiming
+    deps.py                 GraphDeps
+    section_worker.py       retrieve/review/judge + review_section_node
+    nodes.py                parse/split/compliance/aggregate/report nodes, route_sections
+    build.py                build_graph, stream_review, run_review
+  ui/
+    progress.py             stream chunk → ProgressEvent
+    app.py                  the single Streamlit app
+scripts/
+  guideline_sources.py      what to download, present/missing
+  build_index.py            build per-venue FAISS indexes
+  export_mermaid.py         docs/graph.mmd from the compiled graph
+data/guidelines/checklists/{ieee,acm,arr}.yaml   (committed, paraphrased)
+data/guidelines/raw/README.md                    (committed; rest gitignored)
+eval/
+  expected_issues.yaml      empty template, OWNER writes
+  papers/SOURCES.md         licence/source table, OWNER fills
+  matching.py, run_eval.py
+  results/                  JSON written only by run_eval.py
+tests/
+  conftest.py, fakes.py, fixtures/
+  parsing/ rag/ llm/ scoring/ graph/ ui/ eval/ integration/
+pyproject.toml              pytest config only
+```
+
+---
+
+# Phase A: RAG + LangGraph core (CV tracker task 6)
+
+Phase A is done when `python -m src.cli review <paper.pdf> --venue arr` produces a cited report on your laptop and prints per-node timings, and `pytest -m "not ollama"` is green.
+
+### Task 0: Branch, broken-test removal, dependencies, pytest config
+
+**Files:**
+- Delete: the 5 files in `tests/`, root `__init__.py` (approved via the Deletion list)
+- Modify: `requirements.txt`, `.gitignore`
+- Create: `pyproject.toml`, `tests/__init__.py` (empty), `tests/test_smoke.py`
+
+**Interfaces:**
+- Produces: the pytest marker `ollama`, `pythonpath = ["."]`, so tests import `src.*`.
+
+- [ ] **Step 1: Owner approves the Deletion list above.** Do not continue without an explicit "approved" in chat.
+- [ ] **Step 2: Create the branch**
+
+Run: `git switch -c upgrade/rag-langgraph; git status`
+Expected: `On branch upgrade/rag-langgraph`, clean tree.
+
+- [ ] **Step 3: Delete the broken tests and root `__init__.py`; commit**
+
+```powershell
+git rm tests/test_academic_reviewer.py tests/test_guideline_compliance.py tests/test_ingestion.py tests/test_rag.py tests/test_readiness_scoring.py __init__.py
+git commit -m "chore: remove tests that fail at import and stray root __init__"
+```
+
+- [ ] **Step 4: Write `pyproject.toml`** containing only `[tool.pytest.ini_options]`: `testpaths = ["tests"]`, `pythonpath = ["."]`, `markers = ["ollama: needs a running Ollama with llama3 (skipped otherwise)"]`, `addopts = "-ra"`.
+- [ ] **Step 5: Write `tests/test_smoke.py`**
+
+```python
+def test_heavy_deps_import_and_torch_is_cpu():
+    import faiss, langgraph, langchain_ollama, sentence_transformers, pymupdf4llm, yaml  # noqa: F401
+    import torch
+    assert "+cpu" in torch.__version__ or not torch.cuda.is_available()
+```
+
+- [ ] **Step 6: Run it to verify it fails**
+
+Run: `python -m pytest tests/test_smoke.py -v`
+Expected: FAIL with `ModuleNotFoundError: No module named 'faiss'` (or torch).
+
+- [ ] **Step 7: Install the CPU torch build first, timed**
+
+```powershell
+Measure-Command { python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu } | Select-Object TotalSeconds
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
+Expected: a version ending in `+cpu`, then `False`. Note the seconds and the size of `venv\Lib\site-packages\torch` (`"{0:N0} MB" -f ((Get-ChildItem venv\Lib\site-packages\torch -Recurse | Measure-Object Length -Sum).Sum/1MB)`).
+
+- [ ] **Step 8: Rewrite `requirements.txt`** with the pins from the Dependencies table (torch on its own line with a comment: `# install first: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu`). Pin `python-docx`, `loguru` and `requests` to the versions in `python -m pip freeze`. Leave the to-be-removed packages in place until C3.
+- [ ] **Step 9: Install the rest, timed**
+
+Run: `Measure-Command { python -m pip install -r requirements.txt } | Select-Object TotalSeconds`
+Expected: completes. `python -m pip check` prints `No broken requirements found.`
+
+- [ ] **Step 10: Run the smoke test**
+
+Run: `python -m pytest tests/test_smoke.py -v`
+Expected: PASS.
+
+- [ ] **Step 11: `.gitignore`:** add `data/guidelines/raw/*`, `!data/guidelines/raw/README.md`, and `eval/papers/private/`.
+- [ ] **Step 12: Commit.** The message records the measured install seconds and torch MB.
+
+```powershell
+git add pyproject.toml requirements.txt .gitignore tests/__init__.py tests/test_smoke.py
+git commit -m "build: add RAG/LangGraph deps (CPU torch), pytest config, smoke test"
+```
+
+### Task A1: Settings
+
+**Files:** Create `src/config.py`; Test `tests/test_config.py`
+
+**Interfaces:**
+- Produces:
+```python
+VENUES: tuple[str, ...] = ("ieee", "acm", "arr")
+@dataclass(frozen=True)
+class Settings:
+    ollama_url: str = "http://localhost:11434"
+    model: str = "llama3"
+    num_ctx: int = 8192
+    output_reserve_tokens: int = 1024
+    temperature: float = 0.0
+    seed: int = 42
+    embed_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    checklist_dir: Path = Path("data/guidelines/checklists")
+    raw_dir: Path = Path("data/guidelines/raw")
+    vector_dir: Path = Path("data/vector_store")
+    section_token_budget: int = 2500
+    top_k: int = 4
+def load_settings() -> Settings   # env overrides: REVIEWER_OLLAMA_URL, REVIEWER_MODEL
+```
+
+- [ ] **Step 1: Failing tests:** `test_defaults` (assert `num_ctx == 8192`, `model == "llama3"`, `temperature == 0.0`, `section_token_budget == 2500`) and `test_env_override(monkeypatch)` (set `REVIEWER_MODEL=llama3:8b` → `load_settings().model == "llama3:8b"`).
+- [ ] **Step 2:** `python -m pytest tests/test_config.py -v` → FAIL (`ModuleNotFoundError: src.config`).
+- [ ] **Step 3:** Implement `src/config.py` with the interface above.
+- [ ] **Step 4:** Same command → PASS.
+- [ ] **Step 5:** `git add src/config.py tests/test_config.py; git commit -m "feat(config): settings with llama3 8k context defaults"`
+
+### Task A2: Text extraction
+
+**Files:** Create `src/parsing/__init__.py`, `src/parsing/extract.py`; Test `tests/parsing/test_extract.py`, `tests/parsing/__init__.py`
+
+**Interfaces:**
+- Produces:
+```python
+class ExtractionError(Exception): ...
+class UnsupportedFormatError(ExtractionError): ...
+class NoTextError(ExtractionError): ...
+SUPPORTED_SUFFIXES = (".pdf", ".docx", ".txt", ".md")
+def extract_text(path: Path) -> str
+```
+- PDF: `pymupdf4llm.to_markdown(str(path), header=False, footer=False, use_ocr=False)`. DOCX: paragraphs joined by `\n\n`, and paragraphs whose style name starts with `Heading` are prefixed with `# `. TXT/MD: `read_text(encoding="utf-8", errors="replace")`. If the stripped result is under 200 chars → `NoTextError("No extractable text found (scanned PDF?). OCR is not supported.")`.
+
+- [ ] **Step 1: Failing tests** (fixtures built in `tmp_path`: PDFs via `pymupdf.open(); page.insert_text(...)`, DOCX via `python-docx`; include a path containing a space, e.g. `tmp_path / "my paper.pdf"`):
+  - `test_pdf_text_extracted`: the PDF contains "Introduction" and a ~300-char paragraph → both appear in the output.
+  - `test_docx_heading_becomes_markdown_heading`: a `Heading 1` "Methods" → `"# Methods"` in the output.
+  - `test_txt_read_utf8`: `"Résumé"` round-trips.
+  - `test_scanned_pdf_raises_no_text_error`: a PDF with only a drawn rectangle → `pytest.raises(NoTextError)`.
+  - `test_unsupported_suffix`: `.pptx` → `UnsupportedFormatError`.
+- [ ] **Step 2:** `python -m pytest tests/parsing/test_extract.py -v` → FAIL.
+- [ ] **Step 3:** Implement `extract_text`.
+- [ ] **Step 4:** Same command → PASS. Then a manual check on one real two-column PDF: `python -c "from pathlib import Path; from src.parsing.extract import extract_text; t=extract_text(Path(r'<some paper>.pdf')); print([l for l in t.splitlines() if l.startswith('#')][:20])"`. Expected: real section headings listed. If none appear, note it for Task A3's numbered-heading fallback.
+- [ ] **Step 5:** `git add src/parsing tests/parsing; git commit -m "feat(parsing): extract text from PDF/DOCX/TXT with clear no-text error"`
+
+### Task A3: Sections, token budget, references, ParsedPaper
+
+**Files:** Create `src/parsing/sections.py`, `src/parsing/references.py`, `src/parsing/paper.py`; Test `tests/parsing/test_sections.py`, `tests/parsing/test_references.py`
+
+**Interfaces:**
+- Produces:
+```python
+CANONICAL = ("front_matter","abstract","introduction","related_work","methods","experiments",
+             "discussion","conclusion","limitations","ethics","acknowledgments","references",
+             "appendix","body","other")
+class Section(BaseModel):
+    name: str; title: str; text: str; part: int = 1; total_parts: int = 1
+    @property
+    def label(self) -> str   # "Methods (part 2/3)" when total_parts > 1 else title
+def canonical_name(heading: str) -> str
+def split_sections(text: str) -> list[Section]
+def estimate_tokens(text: str) -> int          # math.ceil(len(text) / 3.5)
+def fit_to_budget(sections: list[Section], budget: int) -> list[Section]
+def extract_references(sections: list[Section]) -> list[str]
+class ParsedPaper(BaseModel): text: str; sections: list[Section]; references: list[str]
+def parse_paper(path: Path) -> ParsedPaper
+```
+- Top-level heading = a markdown heading at the shallowest `#` level present; or a line ≤ 80 chars matching `^(\d+|[IVX]+)\.?\s+\S` (no dotted sub-number); or a known name alone on a line (Abstract, References, Bibliography, Limitations, Acknowledgments/Acknowledgements, Ethics Statement, Ethical Considerations, Appendix). Sub-headings stay inside their parent. Text before the first heading → `front_matter`. No headings at all → one `Section(name="body", title="Body")`.
+- `canonical_name` maps keywords (e.g. "approach", "proposed", "method", "model" → `methods`; "experiment", "results", "evaluation" → `experiments`). Unknown → `other`.
+- `fit_to_budget` splits at `\n\n`, then at sentence ends, then hard character cuts. Every output part has `estimate_tokens(text) <= budget`. Parts are numbered `part`/`total_parts`.
+- References: entries split at `^\[\d+\]`, `^\d+\.\s`, or blank lines. Entries under 20 chars are dropped.
+
+- [ ] **Step 1: Failing tests:**
+  - `test_markdown_headings_split`: `"# Abstract\nA...\n# 1 Introduction\nB...\n## 1.1 Scope\nC...\n# 2 Method\nD..."` → names `["abstract","introduction","methods"]`, and "C..." is inside introduction.
+  - `test_numbered_and_roman_headings`: `"I. INTRODUCTION"` and `"3 Experiments"` are detected.
+  - `test_no_headings_gives_body`: plain prose → exactly one section named `body`.
+  - `test_front_matter_kept`: title/authors before Abstract → first section `front_matter`.
+  - `test_limitations_and_ethics_canonical`: `"Limitations"` → `limitations`, `"Ethics Statement"` → `ethics`.
+  - `test_fit_to_budget_splits_long_section`: a 20 000-char section with budget 2500 → ≥3 parts, `all(estimate_tokens(p.text) <= 2500 ...)`, labels `"Experiments (part 1/N)"`, and the concatenated text keeps every paragraph.
+  - `test_fit_to_budget_single_giant_paragraph`: 30 000 chars with no newline or period → still within budget.
+  - `test_extract_references_bracketed`: three `[n]` entries → 3 strings.
+- [ ] **Step 2:** `python -m pytest tests/parsing -v` → new tests FAIL.
+- [ ] **Step 3:** Implement the three modules.
+- [ ] **Step 4:** `python -m pytest tests/parsing -v` → PASS.
+- [ ] **Step 5:** `git add src/parsing tests/parsing; git commit -m "feat(parsing): section splitting, token budget parts, reference extraction"`
+
+### Task A4: Checklist schema + three drafted checklists (owner review gate)
+
+**Files:** Create `src/rag/__init__.py`, `src/rag/checklist.py`, `tests/fixtures/checklists/test.yaml`, `data/guidelines/checklists/ieee.yaml`, `acm.yaml`, `arr.yaml`; Test `tests/rag/test_checklist.py`, `tests/rag/test_real_checklists.py`
+
+**Interfaces:**
+- Consumes: `VENUES`, `CANONICAL`.
+- Produces:
+```python
+Category = Literal["formatting", "structure", "ethics_reproducibility", "presentation"]
+DeterministicKind = Literal["section_present", "abstract_max_words", "front_matter_label", "min_references"]
+class DeterministicSpec(BaseModel): kind: DeterministicKind; params: dict[str, str | int]
+class ChecklistItem(BaseModel):
+    id: str                      # ^(IEEE|ACM|ARR)-[A-Z]+-\d{2}$
+    category: Category
+    rule: str                    # own-words paraphrase, max 300 chars
+    applies_to: list[str]        # CANONICAL names, or ["paper"] (deterministic only)
+    method: Literal["deterministic", "llm"]
+    deterministic: DeterministicSpec | None = None
+    weight: int                  # 1..3
+    source_url: HttpUrl
+    source_section: str
+class Source(BaseModel): title: str; url: HttpUrl; save_as: str; notes: str = ""
+class Checklist(BaseModel):
+    venue: Literal["ieee", "acm", "arr"]; title: str; drafted_note: str
+    sources: list[Source]; items: list[ChecklistItem]
+def load_checklist(venue: str, checklist_dir: Path) -> Checklist
+```
+- Validators (a single `model_validator` on `Checklist`, plus field validators): ids unique; id prefix matches venue; `method == "deterministic"` ⇔ `deterministic` is set; `llm` items may not use `"paper"`; every `applies_to` value in `CANONICAL` or `"paper"`; **at most 8 `llm` items apply to any one canonical section** (bounds the compliance prompt).
+
+- [ ] **Step 1: Failing tests** in `tests/rag/test_checklist.py` using `tests/fixtures/checklists/test.yaml` (venue `arr`, 4 items: 2 deterministic, 2 llm; synthetic text, clearly marked as test data): `test_loads_fixture`, `test_duplicate_ids_rejected`, `test_llm_item_cannot_target_paper`, `test_deterministic_requires_spec`, `test_prefix_must_match_venue`, `test_max_eight_llm_items_per_section`.
+- [ ] **Step 2:** `python -m pytest tests/rag/test_checklist.py -v` → FAIL.
+- [ ] **Step 3:** Implement `src/rag/checklist.py`.
+- [ ] **Step 4:** Same command → PASS. Commit: `git add src/rag tests/rag tests/fixtures; git commit -m "feat(rag): checklist schema and loader"`.
+- [ ] **Step 5: Write `tests/rag/test_real_checklists.py`**, parametrized over `VENUES`: loads without error; ≥ 12 items; ≥ 4 deterministic; every item has `source_url` and `source_section`; `drafted_note` mentions "AI-drafted" and "reviewed by". Plus `test_rules_are_paraphrased`: for each venue, if `data/guidelines/raw/<venue>/` holds text files, no rule shares a run of 8 consecutive words (lowercased, punctuation stripped) with them (`pytest.skip` when raw docs are absent).
+- [ ] **Step 6: Draft `ieee.yaml`.** Read the official IEEE conference author pages (candidates, verify at drafting time: `https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/` and the IEEE conference template page `https://www.ieee.org/conferences/publishing/templates.html`). Write every `rule` in your own words. Take numeric values (abstract word limits etc.) only from the page, and cite the section heading. Fill `sources` with each URL and `save_as`. `drafted_note: "AI-drafted from the listed sources on <date>; reviewed by <owner> on <date>."`
+- [ ] **Step 7: OWNER REVIEW.** Show the owner the file. The owner edits and approves. Do not commit before an explicit approval. Then run `python -m pytest tests/rag/test_real_checklists.py -k ieee -v` → PASS, then `git add data/guidelines/checklists/ieee.yaml; git commit -m "data: IEEE conference checklist (paraphrased, owner-reviewed)"`.
+- [ ] **Step 8: Draft `acm.yaml`** the same way (candidates: `https://www.acm.org/publications/proceedings-template` for `acmart`/sigconf requirements incl. CCS concepts and keywords; `https://www.acm.org/publications/policies` for authorship/citation policies).
+- [ ] **Step 9: OWNER REVIEW → test `-k acm` → commit** (`data: ACM checklist (paraphrased, owner-reviewed)`).
+- [ ] **Step 10: Draft `arr.yaml`** (candidates: `https://acl-org.github.io/ACLPUB/formatting.html`, `https://aclrollingreview.org/cfp`, `https://aclrollingreview.org/responsibleNLPresearch/`). It must include a deterministic `section_present: limitations` item (ARR requires a Limitations section) and LLM items derived from the Responsible NLP checklist, scoped to `methods`/`experiments`/`ethics`.
+- [ ] **Step 11: OWNER REVIEW → `python -m pytest tests/rag -v` → commit** (`data: ARR checklist (paraphrased, owner-reviewed)`).
+
+### Task A5: Guideline corpus, embedder, FAISS store, scripts
+
+**Files:** Create `src/rag/corpus.py`, `src/rag/embedder.py`, `src/rag/store.py`, `scripts/guideline_sources.py`, `scripts/build_index.py`, `data/guidelines/raw/README.md`, `tests/fakes.py`; Test `tests/rag/test_corpus.py`, `tests/rag/test_store.py`
+
+**Interfaces:**
+- Consumes: `Checklist`, `load_checklist`, `extract_text`, `split_sections`, `Settings`.
+- Produces:
+```python
+class GuidelineChunk(BaseModel):
+    chunk_id: str        # checklist: f"{venue}:{item.id}"; official: f"{venue}:{file_stem}#{n}"
+    venue: str; kind: Literal["checklist", "official"]
+    source_file: str     # repo-relative POSIX path
+    section: str; text: str; source_url: str | None = None
+    @property
+    def citation(self) -> str   # f"{source_file} § {section}"
+def checklist_chunks(cl: Checklist, path: Path) -> list[GuidelineChunk]
+def official_chunks(venue: str, raw_dir: Path) -> list[GuidelineChunk]   # *.pdf|*.md|*.txt; 180-word windows, 30 overlap, section = nearest heading
+def load_corpus(venue: str, settings: Settings) -> list[GuidelineChunk]
+def corpus_fingerprint(chunks: list[GuidelineChunk], embed_model: str) -> str   # sha256 over model + ids + texts
+
+class Embedder(Protocol):
+    name: str; dim: int
+    def encode(self, texts: list[str]) -> np.ndarray   # float32, shape (n, dim), L2-normalized
+class MiniLMEmbedder:      # lazy SentenceTransformer(name, device="cpu"); encode(..., normalize_embeddings=True); dim 384
+    def __init__(self, model_name: str): ...
+
+class RetrievedPassage(BaseModel): chunk: GuidelineChunk; score: float
+class IndexMissingError(RuntimeError): ...
+class StaleIndexError(RuntimeError): ...
+def build_index(venue: str, chunks: list[GuidelineChunk], embedder: Embedder, vector_dir: Path) -> Path
+class GuidelineStore:
+    @classmethod
+    def load(cls, venue: str, vector_dir: Path, embedder: Embedder, expected_fingerprint: str | None = None) -> "GuidelineStore"
+    def search(self, query: str, k: int) -> list[RetrievedPassage]   # sorted by score desc
+    def get(self, chunk_id: str) -> GuidelineChunk                    # KeyError if unknown
+```
+- On-disk layout: `vector_dir/<venue>/index.faiss` (bytes of `faiss.serialize_index`), `chunks.json`, `manifest.json` (`{"venue","embed_model","dim","count","fingerprint","built_at"}`). Loading uses `faiss.deserialize_index(np.frombuffer(bytes, dtype="uint8"))`. Error messages contain `python scripts\build_index.py --venue <venue>`.
+- `tests/fakes.py: HashEmbedder(dim=64)`. It hashes lowercase word tokens into buckets and L2-normalizes, is deterministic, and needs no torch download.
+
+- [ ] **Step 1: Failing tests:**
+  - `test_checklist_chunks_ids_and_citation`: fixture checklist → ids `arr:ARR-...`, `citation` contains `tests/fixtures/checklists/test.yaml §`.
+  - `test_official_chunks_windows`: a 500-word `.md` with two headings in `tmp_path/arr/` → ≥3 chunks, each ≤ 180 words, `section` equals the governing heading.
+  - `test_load_corpus_without_raw_docs_uses_checklist_only`.
+  - `test_build_and_search_roundtrip` (`HashEmbedder`, path under `tmp_path / "with space"`): querying an item's exact rule text returns that chunk first.
+  - `test_load_raises_missing` → `IndexMissingError`, message contains `build_index.py --venue arr`.
+  - `test_load_raises_stale_when_fingerprint_differs` → `StaleIndexError`.
+  - `test_load_raises_stale_when_embedder_differs`.
+- [ ] **Step 2:** `python -m pytest tests/rag -v` → new tests FAIL.
+- [ ] **Step 3:** Implement corpus, embedder, store, and `tests/fakes.py::HashEmbedder`.
+- [ ] **Step 4:** `python -m pytest tests/rag -v` → PASS.
+- [ ] **Step 5: Scripts.** `scripts/guideline_sources.py` reads every checklist's `sources` and prints `venue | title | url | data/guidelines/raw/<venue>/<save_as> | present/missing`, plus a reminder: "Download for personal use only; these files are gitignored." `scripts/build_index.py --venue {ieee,acm,arr,all}` loads the corpus, builds with `MiniLMEmbedder`, and prints `venue: N chunks (M official), fingerprint ...`. `data/guidelines/raw/README.md` explains the folder, the copyright reason, and the two commands.
+- [ ] **Step 6: Manual verification**
+
+```powershell
+python scripts\guideline_sources.py
+python scripts\build_index.py --venue all
+Get-ChildItem data\vector_store -Recurse | Select-Object FullName, Length
+```
+Expected: a table of sources (missing is fine), three venue folders each with `index.faiss`, `chunks.json`, `manifest.json`. The first run downloads MiniLM.
+
+- [ ] **Step 7:** `git add src/rag scripts data/guidelines/raw/README.md tests/rag tests/fakes.py; git commit -m "feat(rag): guideline corpus, MiniLM embedder, per-venue FAISS store"`
+
+### Task A6: LLM output schemas + evidence validation
+
+**Files:** Create `src/llm/__init__.py`, `src/llm/schemas.py`; Test `tests/llm/test_schemas.py`
+
+**Interfaces:**
+- Produces:
+```python
+class ReviewComment(BaseModel):
+    kind: Literal["strength", "weakness", "suggestion"]
+    text: str = Field(min_length=10, max_length=500)
+    paper_quote: str = Field(default="", max_length=300)
+    guideline_chunk_id: str | None = None
+class SectionReview(BaseModel): comments: list[ReviewComment] = Field(max_length=6)
+class CheckVerdict(BaseModel):
+    check_id: str
+    verdict: Literal["pass", "fail", "not_applicable"]
+    paper_quote: str = Field(default="", max_length=300)
+    guideline_chunk_id: str
+    rationale: str = Field(min_length=5, max_length=300)
+class ComplianceVerdicts(BaseModel): verdicts: list[CheckVerdict]
+@dataclass(frozen=True)
+class OutputContext: section_text: str; allowed_chunk_ids: frozenset[str]; expected_check_ids: frozenset[str] = frozenset()
+class InvalidOutput(ValueError): ...
+def quote_in_text(quote: str, text: str) -> bool     # casefold, collapse whitespace, strip surrounding quotes/punctuation, then substring
+def validate_review(review: SectionReview, ctx: OutputContext) -> None
+def validate_verdicts(v: ComplianceVerdicts, ctx: OutputContext) -> None
+```
+- Rules: every non-empty `paper_quote` must satisfy `quote_in_text`. `pass` verdicts require a non-empty quote. Every chunk id must be in `allowed_chunk_ids`. The verdict check ids must equal `expected_check_ids` exactly (no missing, no extra, no duplicates). `InvalidOutput` messages name the offending field and value, because they are fed back to the model on retry.
+
+- [ ] **Step 1: Failing tests:** `test_schema_json_has_required_fields` (`CheckVerdict.model_json_schema()["required"]` includes `check_id`, `verdict`, `guideline_chunk_id`, `rationale`); `test_quote_in_text_tolerates_whitespace_and_case`; `test_validate_verdicts_rejects_fabricated_quote`; `test_validate_verdicts_rejects_unknown_chunk_id`; `test_validate_verdicts_rejects_missing_and_extra_check_ids`; `test_pass_requires_quote`; `test_fail_without_quote_ok`; `test_validate_review_rejects_unknown_chunk_id`; `test_review_comment_max_six`.
+- [ ] **Step 2:** `python -m pytest tests/llm/test_schemas.py -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** `git add src/llm tests/llm; git commit -m "feat(llm): pydantic output schemas with quote and citation validation"`
+
+### Task A7: `structured_call`, `make_llm`, `check_ollama`
+
+**Files:** Create `src/llm/client.py`; Modify `tests/fakes.py` (add `ScriptedLLM`); Test `tests/llm/test_client.py`
+
+**Interfaces:**
+- Consumes: `Settings`, `estimate_tokens`, `InvalidOutput`.
+- Produces:
+```python
+class LLMOutputError(RuntimeError):
+    def __init__(self, schema_name: str, last_error: str, raw_text: str): ...
+class PromptTooLongError(ValueError): ...
+class OllamaUnavailableError(RuntimeError): ...
+def make_llm(settings: Settings) -> ChatOllama   # model, base_url, temperature, num_ctx, seed
+def check_ollama(settings: Settings) -> None      # GET {ollama_url}/api/tags (timeout 3 s); raises OllamaUnavailableError with
+                                                  # "Ollama is not running. Start it with: ollama serve" or
+                                                  # "Model 'llama3' not found. Run: ollama pull llama3"
+T = TypeVar("T", bound=BaseModel)
+def structured_call(llm, schema: type[T], system: str, user: str, *, settings: Settings,
+                    validate: Callable[[T], None] | None = None) -> T
+```
+- Behaviour: before calling, if `estimate_tokens(system + user) > settings.num_ctx - settings.output_reserve_tokens` → `PromptTooLongError`. Bind with `llm.with_structured_output(schema, method="json_schema", include_raw=True)`, then invoke `[SystemMessage(system), HumanMessage(user)]`. Failure = `parsing_error` set, `parsed is None`, or `validate` raising `InvalidOutput`. On the first failure, re-invoke once with an extra `HumanMessage` (`"Your previous output was invalid: <error>. Return only JSON matching the schema."`). On a second failure → `LLMOutputError(schema.__name__, str(err), raw.content)`. `httpx.ConnectError` / `ConnectionError` → `OllamaUnavailableError` immediately (no retry).
+- `tests/fakes.py: ScriptedLLM(responses: list)`. Each item is a `BaseModel` (→ parsed OK), `("bad", "raw text")` (→ `parsing_error`), or an `Exception` (raised). It records `bindings` (schema, method, include_raw) and `calls` (message lists).
+
+- [ ] **Step 1: Failing tests:** `test_make_llm_sets_context_and_determinism` (`llm.num_ctx == 8192`, `llm.temperature == 0`, `llm.seed == 42`, `llm.model == "llama3"`); `test_structured_call_uses_json_schema_method` (`fake.bindings[0] == (SectionReview, "json_schema", True)`); `test_structured_call_returns_parsed`; `test_structured_call_retries_once_then_succeeds` (bad then good → returns good; `len(fake.calls) == 2`, and the second call's last message contains "previous output was invalid"); `test_structured_call_retries_once_then_raises` (bad, bad → `LLMOutputError`; exactly 2 calls); `test_validation_failure_triggers_retry`; `test_prompt_too_long_is_refused_before_call` (40 000-char user → `PromptTooLongError`, `fake.calls == []`); `test_connection_error_is_not_retried` (→ `OllamaUnavailableError`, 1 call); `test_check_ollama_down` (monkeypatch `requests.get` to raise `ConnectionError` → message contains `ollama serve`); `test_check_ollama_model_missing` (tags without llama3 → message contains `ollama pull llama3`).
+- [ ] **Step 2:** `python -m pytest tests/llm/test_client.py -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** `git add src/llm tests/llm tests/fakes.py; git commit -m "feat(llm): structured_call with json_schema output, one retry, context guard"`
+
+### Task A8: Deterministic checks + scoring
+
+**Files:** Create `src/scoring/__init__.py`, `src/scoring/score.py`, `src/scoring/deterministic.py`; Test `tests/scoring/test_score.py`, `tests/scoring/test_deterministic.py`
+
+**Interfaces:**
+- Consumes: `ChecklistItem`, `ParsedPaper`, `CheckVerdict`.
+- Produces:
+```python
+Verdict = Literal["pass", "fail", "not_applicable", "unverified"]
+class CheckResult(BaseModel):
+    check_id: str; category: str; weight: int; method: Literal["deterministic", "llm"]
+    verdict: Verdict; rationale: str
+    evidence_quote: str = ""; evidence_section: str | None = None
+    guideline_chunk_id: str
+class CategoryScore(BaseModel):
+    score: float | None; passed: int; failed: int; passed_weight: int; applicable_weight: int
+class ScoreReport(BaseModel):
+    overall: CategoryScore; by_category: dict[str, CategoryScore]
+    unverified: list[str]; not_applicable: list[str]
+def compute_score(results: list[CheckResult]) -> ScoreReport
+def merge_llm_verdicts(item: ChecklistItem, venue: str, verdicts: list[tuple[str, CheckVerdict]],
+                       failed_sections: list[str] = ()) -> CheckResult
+def run_deterministic(item: ChecklistItem, paper: ParsedPaper, venue: str) -> CheckResult
+```
+- `score = round(100 * passed_weight / applicable_weight, 1)`; `None` when `applicable_weight == 0`.
+- `merge_llm_verdicts`: the tuple's `str` is the section label. Use the merge rule from the Design. When the list is empty: `unverified` with rationale `"no matching section found in paper"`, or, if `failed_sections` is non-empty, `"LLM output invalid for: <labels>"`. Evidence comes from the deciding verdict. `guideline_chunk_id` is the deciding verdict's chunk id.
+- Deterministic kinds: `section_present{section}` (pass if any section has that canonical name and ≥ 30 words); `abstract_max_words{max_words}` (n/a when there's no abstract, so that it isn't double-penalised; abstract presence is its own `section_present` check); `front_matter_label{pattern}` (case-insensitive regex in `front_matter` + `abstract` + first 4000 chars); `min_references{min}`. `guideline_chunk_id = f"{venue}:{item.id}"`. Rationale states the measured value (e.g. `"abstract has 287 words; limit 250"`).
+
+- [ ] **Step 1: Failing tests:**
+```python
+def test_compute_score_weighted_excludes_na_and_unverified():
+    r = [res("A", "pass", 3), res("B", "pass", 1), res("C", "fail", 2), res("D", "not_applicable", 3), res("E", "unverified", 1)]
+    s = compute_score(r)
+    assert s.overall.score == 66.7 and s.overall.passed_weight == 4 and s.overall.applicable_weight == 6
+    assert s.unverified == ["E"] and s.not_applicable == ["D"]
+def test_compute_score_none_when_nothing_applicable(): ...
+```
+plus `test_by_category_scores`, `test_merge_llm_verdicts_across_parts` (part1 fail + part2 pass → pass, evidence from part2), `test_merge_all_fail`, `test_merge_empty_is_unverified`, `test_merge_failed_sections_rationale`, and for deterministic: `test_section_present_pass_and_fail`, `test_abstract_max_words_reports_count`, `test_front_matter_label_index_terms`, `test_min_references`.
+- [ ] **Step 2:** `python -m pytest tests/scoring -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** `git add src/scoring tests/scoring; git commit -m "feat(scoring): deterministic checks and traceable weighted score"`
+
+### Task A9: Prompts
+
+**Files:** Create `src/llm/prompts.py`; Test `tests/llm/test_prompts.py`
+
+**Interfaces:**
+- Consumes: `Section`, `RetrievedPassage`, `ChecklistItem`.
+- Produces:
+```python
+def render_passages(passages: list[RetrievedPassage]) -> str        # lines: "[<chunk_id>] (<citation>) <text>"
+def review_messages(section: Section, passages: list[RetrievedPassage], venue: str) -> tuple[str, str]
+def compliance_messages(section: Section, checks: list[ChecklistItem], passages: list[RetrievedPassage], venue: str) -> tuple[str, str]
+```
+- Constraints the wording must express: quote the paper verbatim (≤ 300 chars); cite only the bracketed chunk ids shown; return one verdict per listed check id; use `not_applicable` only when the rule cannot apply to this section; do not output scores. The user message contains only this section's text, never other sections.
+
+- [ ] **Step 1: Failing tests:** `test_review_prompt_contains_only_this_section` (two sections; the prompt for A contains A's text and not B's); `test_prompts_list_every_chunk_id_and_check_id`; `test_compliance_prompt_has_no_score_request` (`"score"` not in the system text, case-insensitive); `test_typical_prompt_fits_budget` (2500-token section + 4 passages + 8 checks → `estimate_tokens(system+user) <= 8192 - 1024`).
+- [ ] **Step 2:** `python -m pytest tests/llm/test_prompts.py -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** `git add src/llm/prompts.py tests/llm/test_prompts.py; git commit -m "feat(llm): section review and compliance prompts"`
+
+### Task A10: Graph state, deps, section worker
+
+**Files:** Create `src/graph/__init__.py`, `src/graph/state.py`, `src/graph/deps.py`, `src/graph/section_worker.py`; Test `tests/graph/test_section_worker.py`, `tests/conftest.py` (shared fixtures)
+
+**Interfaces:**
+- Consumes: A3–A9.
+- Produces:
+```python
+class NodeTiming(BaseModel): node: str; label: str; seconds: float
+class SectionTask(TypedDict): section: Section; venue: str
+class SectionOutcome(BaseModel):
+    section: Section; passages: list[RetrievedPassage]
+    review: SectionReview | None; verdicts: list[CheckVerdict]; errors: list[str]
+class ReviewState(TypedDict, total=False):
+    file_path: str; venue: str
+    paper: ParsedPaper
+    section_parts: list[Section]
+    outcomes: Annotated[list[SectionOutcome], operator.add]
+    check_results: list[CheckResult]
+    score: ScoreReport
+    report_markdown: str; report_json: dict
+    timings: Annotated[list[NodeTiming], operator.add]
+@dataclass
+class GraphDeps:
+    settings: Settings; llm: Any
+    store_for: Callable[[str], GuidelineStore]
+    checklist_for: Callable[[str], Checklist]
+def checks_for_section(checklist: Checklist, section: Section) -> list[ChecklistItem]   # llm items whose applies_to has section.name
+def retrieve_guidelines(section: Section, store: GuidelineStore, k: int) -> list[RetrievedPassage]   # query = title + first 1500 chars
+def review_section_text(section, passages, venue, deps) -> SectionReview
+def judge_section_checks(section, checks, passages, venue, deps) -> ComplianceVerdicts | None   # None and no LLM call if checks == []
+def review_section_node(task: SectionTask, deps: GraphDeps) -> dict   # {"outcomes": [SectionOutcome], "timings": [NodeTiming]}
+```
+- In `judge_section_checks`, `allowed_chunk_ids` = retrieved ids ∪ `{f"{venue}:{c.id}" for c in checks}`, and those checks' own chunks (via `store.get`) are appended to the passages shown, so every check's rule is citable.
+- `review_section_node` emits `get_stream_writer()({"node": "review_section", "section": label, "status": "retrieving" | "reviewing" | "checking"})`. It catches `LLMOutputError` and `PromptTooLongError` per call into `errors` and continues. `OllamaUnavailableError` propagates.
+- `tests/conftest.py` fixtures: `settings` (tmp dirs), `fixture_checklist`, `hash_store` (built from the fixture checklist with `HashEmbedder` in `tmp_path`), `sample_paper` (a ParsedPaper with abstract/methods/limitations/references), `make_deps(responses)` (→ `GraphDeps` with `ScriptedLLM`).
+
+- [ ] **Step 1: Failing tests:** `test_checks_for_section_filters_llm_and_scope`; `test_retrieve_returns_k_sorted`; `test_judge_skips_llm_when_no_checks` (`fake.calls == []`); `test_review_section_node_happy_path` (scripted SectionReview + ComplianceVerdicts with real quotes → 1 outcome, no errors, `timings[0].node == "review_section"`); `test_review_section_node_records_error_and_continues` (two bad responses for compliance → `errors` has 1 entry mentioning `ComplianceVerdicts`, the review is still present); `test_ollama_down_propagates`.
+- [ ] **Step 2:** `python -m pytest tests/graph -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** `git add src/graph tests/graph tests/conftest.py; git commit -m "feat(graph): state, deps and per-section review worker"`
+
+### Task A11: Top-level nodes + report rendering
+
+**Files:** Create `src/graph/nodes.py`, `src/report.py`; Test `tests/graph/test_nodes.py`, `tests/test_report.py`
+
+**Interfaces:**
+- Produces:
+```python
+def timed(node: str): ...   # decorator: appends NodeTiming(node, node, seconds) to the returned dict's "timings"
+def parse_node(state: ReviewState, deps: GraphDeps) -> dict              # {"paper": parse_paper(Path(file_path))}
+def split_node(state: ReviewState, deps: GraphDeps) -> dict              # {"section_parts": fit_to_budget(sections minus references/acknowledgments, budget)}
+def route_sections(state: ReviewState) -> list[Send] | str               # [Send("review_section", {"section": s, "venue": v})], or "compliance" if no parts
+def compliance_node(state: ReviewState, deps: GraphDeps) -> dict         # {"check_results": [...]} in checklist order
+def aggregate_node(state: ReviewState, deps: GraphDeps) -> dict          # {"score": compute_score(check_results)}
+def report_node(state: ReviewState, deps: GraphDeps) -> dict             # {"report_markdown", "report_json"}
+def render_markdown(state: ReviewState, checklist: Checklist, store: GuidelineStore, settings: Settings) -> str
+def report_to_json(state: ReviewState, checklist: Checklist, store: GuidelineStore, settings: Settings) -> dict
+```
+- `compliance_node` runs every deterministic item. For every llm item it collects `(outcome.section.label, verdict)` from outcomes whose section name is in `applies_to`, and passes the labels of outcomes with errors as `failed_sections` → `merge_llm_verdicts`.
+- Report (Markdown) contents, built from state only:
+  1. A disclaimer line ("Automated review by local llama3; verdicts can be wrong. Every point below links to its check and guideline source.").
+  2. Venue, model, file name.
+  3. Overall + per-category score with `passed_weight/applicable_weight` and check counts.
+  4. A check table: id, rule, verdict, method, evidence quote + section, guideline citation `source_file § section`.
+  5. Unverified and n/a lists.
+  6. Per-section comments, each with its quote and citation when present.
+  7. Reference count, plus the extracted list collapsed.
+  8. Timings table.
+  9. Index manifest (fingerprint, built_at).
+- JSON contains the same data (Pydantic `model_dump`) plus `schema_version: 1`.
+
+- [ ] **Step 1: Failing tests:** `test_split_node_drops_references_and_respects_budget`; `test_route_sections_sends_one_per_part`; `test_route_sections_no_parts_goes_to_compliance`; `test_compliance_node_merges_and_runs_deterministic` (outcomes for 2 parts of methods → 1 merged result per llm check, plus deterministic results); `test_compliance_marks_unverified_on_errors`; `test_aggregate_matches_compute_score`; `test_report_every_failed_check_has_citation` (each fail row contains `" § "` and the chunk's `source_file`); `test_report_lists_unverified`; `test_report_has_no_numbers_not_in_state` (the score string in Markdown equals `state["score"].overall.score`); `test_report_json_roundtrip` (`json.dumps` succeeds; `schema_version == 1`).
+- [ ] **Step 2:** `python -m pytest tests/graph/test_nodes.py tests/test_report.py -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** `git add src/graph/nodes.py src/report.py tests/graph/test_nodes.py tests/test_report.py; git commit -m "feat(graph): parse/split/compliance/aggregate/report nodes and cited report"`
+
+### Task A12: Build the graph + streaming
+
+**Files:** Create `src/graph/build.py`; Test `tests/graph/test_build.py`
+
+**Interfaces:**
+- Produces:
+```python
+NODE_NAMES = ("parse", "split_sections", "review_section", "compliance", "aggregate", "report")
+def build_graph(deps: GraphDeps) -> CompiledStateGraph
+def stream_review(graph, file_path: str, venue: str) -> Iterator[dict]
+    # graph.stream({"file_path":..., "venue":...}, config={"max_concurrency": 1},
+    #              stream_mode=["updates", "custom"], version="v2")
+def run_review(graph, file_path: str, venue: str) -> ReviewState   # consumes stream_review, then returns graph state (invoke with same config)
+```
+- Edges: `START → parse → split_sections`, `add_conditional_edges("split_sections", route_sections, ["review_section", "compliance"])`, `review_section → compliance → aggregate → report → END`. Nodes are bound to deps with `functools.partial`.
+
+- [ ] **Step 1: Failing tests** (fixture paper written as `.md` in `tmp_path`; `ScriptedLLM` scripted for every section call): `test_graph_has_expected_nodes` (`set(NODE_NAMES) <= set(graph.get_graph().nodes)`); `test_end_to_end_with_fakes` (final state has `report_markdown`, `score`, one outcome per part); `test_stream_emits_update_per_section_and_custom_status` (count of `updates` chunks for `review_section` == number of parts; ≥1 `custom` chunk); `test_max_concurrency_one_runs_sections_sequentially` (ScriptedLLM records call order: the review/compliance pairs are not interleaved); `test_no_sleep_in_src` (walk `src/**/*.py` and assert `"time.sleep"` is absent).
+- [ ] **Step 2:** `python -m pytest tests/graph/test_build.py -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS. (`test_no_sleep_in_src` will FAIL until C3 deletes the old code: mark it `@pytest.mark.xfail(strict=True, reason="old app removed in C3")` now, and remove the mark in C3.)
+- [ ] **Step 5:** `git add src/graph/build.py tests/graph/test_build.py; git commit -m "feat(graph): StateGraph with Send fan-out, sequential execution, v2 streaming"`
+
+### Task A13: CLI
+
+**Files:** Create `src/cli.py`; Test `tests/test_cli.py`
+
+**Interfaces:**
+- Produces: `main(argv: list[str] | None = None) -> int` and `default_deps(settings) -> GraphDeps` (real `make_llm`, `MiniLMEmbedder`, `GuidelineStore.load(..., expected_fingerprint=corpus_fingerprint(load_corpus(...)))`, `load_checklist`).
+  - `python -m src.cli review PATH --venue {ieee,acm,arr} [--out-md FILE] [--out-json FILE]`: runs `check_ollama`, then streams, printing `[  12.3s] review_section  Methods (part 1/2)  done` lines. It prints the score and timings, then writes the outputs.
+  - `python -m src.cli doctor`: Ollama/model status, per-venue index present/fresh/stale, torch device.
+  - Exit codes: 0 ok; 2 bad input (`ExtractionError`, missing file); 3 `OllamaUnavailableError`; 4 `IndexMissingError`/`StaleIndexError`. Each prints one actionable line to stderr, with no traceback.
+
+- [ ] **Step 1: Failing tests** (monkeypatch `default_deps` and `check_ollama`): `test_cli_review_writes_outputs` (exit 0, both files exist, stdout contains `review_section`); `test_cli_exit_code_when_ollama_down` (3, stderr contains `ollama serve`); `test_cli_exit_code_stale_index` (4, stderr contains `build_index.py`); `test_cli_exit_code_no_text` (2); `test_cli_rejects_unknown_venue` (argparse exits with 2).
+- [ ] **Step 2:** `python -m pytest tests/test_cli.py -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS. Commit: `git add src/cli.py tests/test_cli.py; git commit -m "feat(cli): review and doctor commands with real stream progress"`.
+
+### Task A14: Phase A checkpoint (real run on the owner's laptop)
+
+- [ ] **Step 1:** `python -m pytest -m "not ollama" -q` → all pass (1 xfail).
+- [ ] **Step 2:** `ollama serve` running in another window; `python -m src.cli doctor` → Ollama OK, llama3 present, 3 indexes fresh.
+- [ ] **Step 3:** Owner picks one paper they may use (own, or arXiv CC-BY):
+  `python -m src.cli review "<path>.pdf" --venue arr --out-md report.md --out-json report.json`
+  Expected: progress lines per node/section, a final score, `report.md` with cited checks. Record the total and per-node seconds from the printed timings table. These are the only timing numbers that may appear in the README later (with "measured on i7-12700H / RTX 3050 4 GB, 1 paper").
+- [ ] **Step 4:** If any prompt was refused or a section erred, open an issue note in the plan's Risks section and decide with the owner (e.g. lower `section_token_budget`). Don't commit `report.*` (add `report.md`/`report.json` to `.gitignore` if needed, and commit that).
+
+---
+
+# Phase B: Tests + eval (CV tracker task 7)
+
+Phase B is done when `pytest -m ollama` passes against the real model, and `python eval\run_eval.py` runs on the owner's papers and writes a results JSON (or refuses clearly if `expected_issues.yaml` is still empty).
+
+### Task B1: Real-model integration test
+
+**Files:** Create `tests/integration/__init__.py`, `tests/integration/test_ollama_e2e.py`, `tests/fixtures/mini_paper.md`
+
+**Interfaces:**
+- Consumes: `build_graph`, `run_review`, `check_ollama`, `MiniLMEmbedder`, `build_index`, `load_corpus`.
+
+- [ ] **Step 1: Write `tests/fixtures/mini_paper.md`:** a ~700-word synthetic paper written for testing (front matter, Abstract, 1 Introduction, 2 Method, 3 Experiments, Limitations, References with 3 entries), with a header comment saying it is synthetic test input.
+- [ ] **Step 2: Write the test**, marked `@pytest.mark.ollama`. A module-level fixture calls `check_ollama(load_settings())` and `pytest.skip(str(e))` on `OllamaUnavailableError`. It builds a real ARR index in `tmp_path` with `MiniLMEmbedder`, then runs the graph on the mini paper with the real `make_llm`. Assertions (structure only, never specific findings):
+```python
+assert state["report_markdown"]
+assert {r.verdict for r in state["check_results"]} <= {"pass", "fail", "not_applicable", "unverified"}
+assert compute_score(state["check_results"]) == state["score"]
+assert any(o.review is not None for o in state["outcomes"])
+for r in state["check_results"]:
+    if r.method == "llm" and r.verdict == "pass":
+        assert quote_in_text(r.evidence_quote, mini_paper_text)
+```
+It prints the timings table (visible with `-s`).
+- [ ] **Step 3:** With Ollama stopped: `python -m pytest -m ollama -v` → `SKIPPED (Ollama is not running...)`.
+- [ ] **Step 4:** With Ollama running: `python -m pytest -m ollama -v -s` → PASS, and timings printed.
+- [ ] **Step 5:** `git add tests/integration tests/fixtures/mini_paper.md; git commit -m "test: real llama3 end-to-end test, skipped when Ollama is down"`
+
+### Task B2: Eval matching
+
+**Files:** Create `eval/__init__.py`, `eval/matching.py`; Test `tests/eval/__init__.py`, `tests/eval/test_matching.py`
+
+**Interfaces:**
+- Consumes: the report JSON shape from A11.
+- Produces:
+```python
+class ExpectedIssue(BaseModel):
+    id: str; check_id: str | None = None; section: str | None = None
+    keywords: list[str] = []; note: str = ""
+    # validator: exactly one of (check_id) or (section and non-empty keywords)
+class PaperExpectation(BaseModel): file: str; venue: Literal["ieee", "acm", "arr"]; expected_issues: list[ExpectedIssue]
+class ExpectedFile(BaseModel): papers: list[PaperExpectation]
+class RaisedIssue(BaseModel): kind: Literal["check", "comment"]; ref: str; section: str | None; text: str
+class PaperEvalResult(BaseModel): file: str; found: list[str]; missed: list[str]; extra: list[RaisedIssue]
+def raised_issues(report_json: dict) -> list[RaisedIssue]       # failed checks + "weakness" comments
+def match_paper(exp: PaperExpectation, raised: list[RaisedIssue]) -> PaperEvalResult
+```
+
+- [ ] **Step 1: Failing tests.** All expected/raised data is synthetic and lives inside the test file only: `test_check_id_match`; `test_keyword_match_requires_section_and_all_keywords`; `test_keyword_match_case_insensitive`; `test_unmatched_raised_counted_as_extra`; `test_one_raised_issue_can_satisfy_two_expectations` (both found, not extra); `test_expected_issue_requires_check_id_or_keywords`.
+- [ ] **Step 2:** `python -m pytest tests/eval -v` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** `git add eval tests/eval; git commit -m "feat(eval): expected-vs-raised issue matching"`
+
+### Task B3: Eval runner + templates
+
+**Files:** Create `eval/run_eval.py`, `eval/expected_issues.yaml`, `eval/papers/SOURCES.md`, `eval/results/.gitkeep`; Test `tests/eval/test_run_eval.py`
+
+**Interfaces:**
+- Produces: `main(argv=None, review_fn: Callable[[str, str], dict] | None = None) -> int`. `review_fn(file, venue)` returns report JSON. The default builds real deps and calls `run_review`.
+  - `python eval\run_eval.py [--expected eval/expected_issues.yaml] [--out-dir eval/results]`
+  - Empty `papers` → stderr `"eval/expected_issues.yaml has no papers yet. The owner writes it by hand; nothing was run."`, exit 2. Missing paper file → exit 2 naming it.
+  - Writes `eval/results/<YYYY-MM-DD>_<model>.json`: `{"date","git_commit","model","settings","n_papers","papers":[PaperEvalResult...],"totals":{"expected","found","missed","extra"}}`, and prints a per-paper table: `file | expected | found | missed | extra`.
+- `eval/expected_issues.yaml` content is exactly a header comment ("Written by hand by the repository owner. Tools must never fill this in."), a commented-out example entry showing both match styles, and `papers: []`.
+- `eval/papers/SOURCES.md`: the table header `| file | title | source URL | licence | why allowed |` with no rows, and a note that unpublished own papers go in the gitignored `eval/papers/private/`.
+
+- [ ] **Step 1: Failing tests** (`tmp_path` files, a fake `review_fn`): `test_refuses_empty_expected_file` (exit 2, no results file written); `test_missing_paper_file_exit_2`; `test_writes_results_json_with_n_papers` (one synthetic paper → `n_papers == 1`, totals add up).
+- [ ] **Step 2:** `python -m pytest tests/eval/test_run_eval.py -v` → FAIL.
+- [ ] **Step 3:** Implement and write the templates.
+- [ ] **Step 4:** → PASS; also `python eval\run_eval.py` → exit 2 with the "no papers yet" message.
+- [ ] **Step 5:** `git add eval tests/eval; git commit -m "feat(eval): eval runner and empty owner-written templates"`
+
+### Task B4: OWNER ONLY: choose papers, write expected issues, run eval
+
+The implementer must not do any part of this task.
+- [ ] Owner adds 3–5 papers to `eval/papers/` (CC-BY or own; unpublished → `eval/papers/private/`) and fills in `SOURCES.md`.
+- [ ] Owner writes `eval/expected_issues.yaml`.
+- [ ] Owner runs `python eval\run_eval.py` with Ollama running, then commits `eval/expected_issues.yaml`, `eval/papers/SOURCES.md`, licence-permitted PDFs, and `eval/results/*.json`.
+
+---
+
+# Phase C: UI, cleanup, README, Mermaid, demo (CV tracker task 8)
+
+Phase C is done when `python run_app.py` opens the single app, a review shows live node progress and a cited report, all leftovers are gone, and the README's diagram and numbers are backed by tests and result files.
+
+### Task C1: Progress adapter
+
+**Files:** Create `src/ui/progress.py`; Test `tests/ui/__init__.py`, `tests/ui/test_progress.py`
+
+**Interfaces:**
+- Produces:
+```python
+class ProgressEvent(BaseModel):
+    node: str; label: str; status: Literal["done", "info"]; elapsed_s: float
+def to_progress_events(chunk: dict, started_at: float, now: float) -> list[ProgressEvent]
+```
+- A v2 `updates` chunk → one `done` event per node key (label = the section label for `review_section`, read from `outcomes[0].section.label`; otherwise the node name). A `custom` chunk → one `info` event with `label = f"{section}: {status}"`.
+
+- [ ] **Step 1: Failing tests:** `test_updates_chunk_to_done_event`, `test_review_section_label_uses_section`, `test_custom_chunk_to_info_event`, `test_elapsed_computed`.
+- [ ] **Step 2–4:** `python -m pytest tests/ui -v` FAIL → implement → PASS.
+- [ ] **Step 5:** `git add src/ui/progress.py tests/ui; git commit -m "feat(ui): map graph stream chunks to progress events"`
+
+### Task C2: The single Streamlit app
+
+**Files:** Create `src/ui/app.py`; Modify `run_app.py`; Test `tests/ui/test_app.py`
+
+**Interfaces:**
+- Consumes: `default_deps`, `build_graph`, `stream_review`, `to_progress_events`, `check_ollama`, `GuidelineStore.load`.
+- `app.py` starts with `sys.path.insert(0, str(Path(__file__).resolve().parents[2]))` so `streamlit run src/ui/app.py` can import `src.*`.
+- Layout:
+```
+Sidebar: Ollama ●/○  llama3 ●/○  Index: IEEE fresh | ACM fresh | ARR stale → "run python scripts\build_index.py --venue arr"
+Main:    [Venue ▼ IEEE / ACM / ARR]  [Upload PDF/DOCX/TXT/MD]  [Review]
+         st.status("Reviewing…") ← one line per ProgressEvent, live
+         Score: 72.5 (overall)  | formatting 80.0 | structure 66.7 | ethics_reproducibility —
+         Checks table (id, verdict, evidence, guideline citation) · Unverified/N-A lists
+         Section comments (expanders) · Download report.md / report.json
+```
+- The upload goes to a `NamedTemporaryFile(delete=False, suffix=<original suffix>)`, which is removed in `finally`. Errors map to `st.error` with the same one-line messages as the CLI.
+- `run_app.py`: launches `src/ui/app.py`, uses `check_ollama` for its pre-check, warns (doesn't exit) when indexes are missing, and drops its hand-written dependency list in favour of `import src.config`.
+
+- [ ] **Step 1: Failing tests** using `streamlit.testing.v1.AppTest.from_file("src/ui/app.py")` with `check_ollama`/`GuidelineStore.load` monkeypatched: `test_app_renders_without_exception` (`not at.exception`); `test_venue_selector_has_three_venues` (options == `["IEEE", "ACM", "ARR"]`); `test_sidebar_shows_ollama_down_message` (`ollama serve` appears in the sidebar markdown/error text).
+- [ ] **Step 2:** `python -m pytest tests/ui/test_app.py -v` → FAIL.
+- [ ] **Step 3:** Implement `app.py` and update `run_app.py`.
+- [ ] **Step 4:** → PASS. Manual: `python run_app.py`, review a paper, and watch one progress line per section appear while it runs (not all at the end).
+- [ ] **Step 5:** `git add src/ui/app.py run_app.py tests/ui/test_app.py; git commit -m "feat(ui): single Streamlit app driven by LangGraph stream events"`
+
+### Task C3: Deletions + dependency prune (owner approval gate)
+
+**Files:** Delete everything in the Deletion list marked C3; Modify `requirements.txt`, `.gitignore`, `tests/graph/test_build.py`
+
+- [ ] **Step 1: Owner re-confirms the C3 rows of the Deletion list.**
+- [ ] **Step 2:** `git rm -r src/agents src/ingestion src/ui/streamlit_app.py src/ui/main_app.py src/ui/emergency_app.py src/ui/streamlit_app_clean.py src/ui/components.py src/utils data/guidelines/ieee_conference_guidelines.md SIMPLIFICATION_SUMMARY.md README_STREAMLIT.md`, then `Remove-Item analysis_metadata.db, src\ui\analysis_metadata.db, query -ErrorAction SilentlyContinue`. Update `src/ui/__init__.py` so it imports nothing deleted.
+- [ ] **Step 3:** Confirm the to-be-removed packages are unused: `Get-ChildItem src,scripts,eval -Recurse -Filter *.py | Select-String "pdfplumber|matplotlib|seaborn|plotly|networkx|wordcloud|dotenv"; Select-String -Path run_app.py -Pattern "pdfplumber|matplotlib|seaborn|plotly|networkx|wordcloud|dotenv"` → no matches. Then remove them from `requirements.txt` and delete the `query` comment line in `.gitignore`.
+- [ ] **Step 4:** Remove the `xfail` from `test_no_sleep_in_src`, then run `Get-ChildItem src -Recurse -Filter *.py | Select-String "time.sleep"` → no output.
+- [ ] **Step 5:** `python -m pytest -m "not ollama" -q` → all pass, 0 xfail. `python run_app.py` still starts.
+- [ ] **Step 6:** `git add -A; git status` (review the list) → `git commit -m "chore: remove old apps, keyword agents, fake sleeps, template outputs and unused deps"`
+
+### Task C4: Mermaid export + honest README
+
+**Files:** Create `scripts/export_mermaid.py`, `docs/graph.mmd`; Modify `README.md`; Test `tests/test_readme.py`
+
+**Interfaces:**
+- `scripts/export_mermaid.py` builds the graph with dummy deps (no Ollama, no index) and writes `graph.get_graph().draw_mermaid()` to `docs/graph.mmd`.
+
+- [ ] **Step 1: Failing tests:** `test_graph_mmd_is_current` (re-generate in memory; equals the `docs/graph.mmd` content); `test_readme_embeds_current_mermaid` (README contains the `docs/graph.mmd` text inside a ```` ```mermaid ```` block); `test_readme_eval_section_backed_by_results` (if `eval/results/*.json` is empty → README contains "Not yet measured"; else README names the newest results file and its `n_papers`); `test_readme_has_no_banned_claims` (no "GPT", "OpenAI", "API key", "state-of-the-art", "accurate" in README).
+- [ ] **Step 2:** `python -m pytest tests/test_readme.py -v` → FAIL.
+- [ ] **Step 3:** Run `python scripts\export_mermaid.py`, then rewrite `README.md` with these sections:
+  1. **What it does**, one paragraph, factual.
+  2. **How it works**: the Mermaid block and a node-by-node table (what each node does, which make LLM calls).
+  3. **Guideline corpus**: three venues, paraphrased checklists AI-drafted and owner-reviewed, how to add official docs with `guideline_sources.py` / `build_index.py`, the copyright note.
+  4. **Scoring**: the formula, and that `n/a` and `unverified` are excluded.
+  5. **Run on Windows**: install Ollama, `ollama pull llama3`, create the venv, install CPU torch first, then `pip install -r requirements.txt`, `python scripts\build_index.py --venue all`, `python run_app.py` or `python -m src.cli review ...`, `python -m src.cli doctor`, the install size/time measured in Task 0.
+  6. **Tests**: `pytest -m "not ollama"` and `pytest -m ollama`.
+  7. **Evaluation**: numbers only from `eval/results/<file>.json` with *n*, or "Not yet measured".
+  8. **Performance**: only the Task A14 / B1 measured timings, with hardware and *n*.
+  9. **Limitations**: no OCR; heading detection heuristics; page limits not checked; llama3 8B verdicts can be wrong; small corpus; English only; one venue per run.
+  10. **Licence / credits.**
+- [ ] **Step 4:** → PASS.
+- [ ] **Step 5:** `git add scripts/export_mermaid.py docs/graph.mmd README.md tests/test_readme.py; git commit -m "docs: honest README with generated Mermaid graph"`
+
+### Task C5: Demo + final verification
+
+- [ ] **Step 1:** Owner captures `docs/img/demo.png` (the app mid-review, progress visible) and optionally `docs/img/report.png`, then links them in the README. Commit: `docs: add demo screenshots`.
+- [ ] **Step 2: Final checks, all must hold:**
+```powershell
+python -m pytest -m "not ollama" -q          # all pass
+python -m pytest -m ollama -v               # pass (Ollama up) or skip (down)
+python -m src.cli doctor                    # all green
+Get-ChildItem src -Recurse -Filter *.py | Select-String "time.sleep"   # no output
+git status                                  # clean
+git log --oneline main..HEAD                # one commit per step
+```
+- [ ] **Step 3:** Stop. Do not push. Hand over to the owner for merge (superpowers:finishing-a-development-branch).
+
+### Task C6 (stretch): Compare the paper against all three venues
+
+**Files:** Create `src/compare.py`; Modify `src/cli.py`, `src/ui/app.py`; Test `tests/test_compare.py`
+
+**Interfaces:**
+- Produces: `compare_venues(graph, file_path: str, venues: Sequence[str] = VENUES) -> list[VenueRow]`, with `VenueRow(venue, overall: float | None, passed: int, failed: int, unverified: int)`. It runs the graph once per venue. The report labels it "how the paper fares under each venue's rules, not which venue fits the topic". CLI: `python -m src.cli compare PATH`. UI: a "Compare all venues" checkbox.
+- [ ] Only start this if the A14 timing shows that one run takes under ~10 minutes. TDD as above (`test_compare_runs_each_venue_once`, `test_compare_rows_match_individual_scores`), then commit `feat: optional three-venue comparison table`.
+
+---
+
+## Risks & open questions
+
+**Risks**
+1. **Speed on a 4 GB GPU.** llama3 8B spills to CPU. ~16 calls per paper could take many minutes. *Mitigation:* A14 measures it. If it's too slow, lower `section_token_budget`, skip `front_matter`, or (owner's call) try a smaller model via `REVIEWER_MODEL`.
+2. **llama3 verdict quality.** Structured output guarantees shape, not correctness. Quote verification stops fabricated evidence but not wrong judgments. *Mitigation:* the eval measures it, and the README states it.
+3. **Ollama context default.** Ollama truncates prompts silently if `num_ctx` isn't set. *Mitigation:* `make_llm` sets 8192 (tested) and `structured_call` refuses prompts that are too long.
+4. **Heading detection on real PDFs** (two-column IEEE, unnumbered headings). *Mitigation:* pymupdf4llm headings + numbered/known-name fallback + a `body` fallback. LLM checks for undetected sections become `unverified` (visible, unscored), not silent failures.
+5. **Checklist fidelity / copyright.** AI paraphrase could drift from the source or stay too close to it. *Mitigation:* owner review per venue, the 8-word-overlap test when raw docs are present, and a source URL + section on every item.
+6. **Windows install pain.** torch/faiss wheel availability for cp312 at execution time, long paths, the space in the user path. *Mitigation:* CPU torch installed first and checked, FAISS index I/O via Python bytes, tests use paths containing spaces.
+7. **Version drift.** LangGraph/langchain APIs change quickly. *Mitigation:* exact pins, and `structured_call` is the only place touching langchain-ollama.
+8. **Eval size.** 3–5 papers is a tiny sample. *Mitigation:* the README always states *n* and makes no generalised accuracy claims.
+
+**Open questions for the owner**
+1. Should eval PDFs (CC-BY) be committed, or kept local with only `SOURCES.md` committed? The plan allows both; decide at B4.
+2. If A14 timing is poor, is a smaller or faster model acceptable, or must it stay `llama3`?
+3. Is the stretch goal C6 wanted even if a three-venue run takes 3× as long?
+4. Checklist weights (1–3): accept my drafted weights, or set them yourself during review?
