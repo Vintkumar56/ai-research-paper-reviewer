@@ -62,3 +62,18 @@ def test_typical_prompt_fits_budget():
     ps = [passage(i, words=180) for i in range(4)] + [passage(10 + i, words=40) for i in range(8)]
     system, user = compliance_messages(big, [check(i) for i in range(1, 9)], ps, "arr")
     assert estimate_tokens(system + user) <= 8192 - 1024
+
+
+def test_compliance_prompt_says_quote_first_and_never_pass_without_quote():
+    system, _ = compliance_messages(B, [check(1)], [passage(0)], "arr")
+    assert "find the quote first; if you cannot quote supporting text, the verdict is fail or not_applicable, never pass." in system.lower()
+
+
+def test_compliance_prompt_has_one_synthetic_example_in_field_order():
+    system, user = compliance_messages(B, [check(1)], [passage(0)], "arr")
+    assert system.count("EXAMPLE") == 1
+    assert "made-up" in system.lower()
+    ex = system[system.index("EXAMPLE"):]
+    assert ex.index('"paper_quote"') < ex.index('"verdict"')
+    assert '"verdict": "pass"' in ex and '"verdict": "fail"' in ex
+    assert "EXAMPLE" not in user  # the example never mixes with the real section text

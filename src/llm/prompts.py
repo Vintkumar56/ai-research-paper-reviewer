@@ -39,6 +39,20 @@ def review_messages(section: Section, passages: list[RetrievedPassage], venue: s
     return system, user
 
 
+_COMPLIANCE_EXAMPLE = (
+    "EXAMPLE (made-up text, not from this paper; shows the format only):\n"
+    'Section text: "We train for 10 epochs with a batch size of 32 on one GPU."\n'
+    "Checks: EX-01 the training settings are stated; EX-02 variance over random seeds is reported.\n"
+    '{"verdicts": [\n'
+    ' {"check_id": "EX-01", "paper_quote": "We train for 10 epochs with a batch size of 32", '
+    '"verdict": "pass", "guideline_chunk_id": "ex:EX-01", "rationale": "Epochs and batch size are given."},\n'
+    ' {"check_id": "EX-02", "paper_quote": "", "verdict": "fail", '
+    '"guideline_chunk_id": "ex:EX-02", "rationale": "No seeds or variance are mentioned."}\n'
+    "]}\n"
+    "Use the real check ids and guideline ids from the user message, never EX-01 or ex:..."
+)
+
+
 def compliance_messages(section: Section, checks: list[ChecklistItem], passages: list[RetrievedPassage],
                         venue: str) -> tuple[str, str]:
     system = (
@@ -47,9 +61,11 @@ def compliance_messages(section: Section, checks: list[ChecklistItem], passages:
         "- pass: this section meets the rule; paper_quote must show the evidence.\n"
         "- fail: the rule applies to this section but is not met.\n"
         "- not_applicable: the rule cannot apply to what this section covers.\n"
+        "For each check, find the quote first; if you cannot quote supporting text, the verdict is "
+        "fail or not_applicable, never pass.\n"
         "Cite the guideline passage you relied on (each check's own rule is listed as a passage). "
         "Keep the rationale to one or two sentences. Do not output ratings or numbers of any kind.\n"
-        + _EVIDENCE_RULES
+        + _EVIDENCE_RULES + "\n\n" + _COMPLIANCE_EXAMPLE
     )
     check_lines = "\n".join(f"- {c.id} (rule passage [{venue}:{c.id}]): {c.rule}" for c in checks)
     user = (

@@ -23,9 +23,11 @@ class SectionReview(BaseModel):
 
 
 class CheckVerdict(BaseModel):
+    # Field order matters: the model should write its evidence before it decides. Ollama emits required
+    # fields first (optional ones last), so paper_quote is required ("" when there is no quote).
     check_id: str
+    paper_quote: str = Field(max_length=300, description="Verbatim quote from the section, or an empty string.")
     verdict: Literal["pass", "fail", "not_applicable"]
-    paper_quote: str = Field(default="", max_length=300, description="Verbatim quote from the section.")
     guideline_chunk_id: str = Field(description="One of the bracketed guideline ids.")
     rationale: str = Field(min_length=5, max_length=300)
 

@@ -92,7 +92,7 @@ class _RuleBound:
         else:
             ids = _re.findall(r"^- (\S+) \(rule passage \[(\S+?)\]\)", user, _re.M)
             out = ComplianceVerdicts(verdicts=[
-                CheckVerdict(check_id=cid, verdict="not_applicable", guideline_chunk_id=chunk,
+                CheckVerdict(check_id=cid, paper_quote="", verdict="not_applicable", guideline_chunk_id=chunk,
                              rationale="Fake model: not applicable.")
                 for cid, chunk in ids
             ])

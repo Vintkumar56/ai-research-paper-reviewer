@@ -167,3 +167,15 @@ def test_bracketed_chunk_id_verdict_is_valid():
     s = _split(_v("ARR-REPRO-05", chunk="[arr:ARR-REPRO-05]"), _v("ARR-REPRO-06", "fail", "", chunk="[arr:cfp#3]"))
     assert s.invalid == {}
     assert [v.guideline_chunk_id for v in s.valid] == ["arr:ARR-REPRO-05", "arr:cfp#3"]
+
+
+def test_quote_field_comes_before_verdict_in_schema():
+    """Ollama generates JSON fields in schema order, so the model writes its evidence before deciding."""
+    schema = CheckVerdict.model_json_schema()
+    props = list(schema["properties"])
+    assert props.index("paper_quote") < props.index("verdict")
+    assert props[0] == "check_id"
+    # Ollama emits required fields first (probe on llama3, 2026-11-29: an optional paper_quote came last),
+    # so paper_quote must be required for the order to hold in real output.
+    required = schema["required"]
+    assert "paper_quote" in required and required.index("paper_quote") < required.index("verdict")
