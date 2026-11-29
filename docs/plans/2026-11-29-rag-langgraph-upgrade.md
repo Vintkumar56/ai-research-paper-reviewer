@@ -939,6 +939,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-11-29 · Eval results are never overwritten (owner).** The results file name carries the run's start date and time, `eval/results/2026-11-29T1830_llama3.json`. A second run in the same minute gets `_2`, then `_3`. The JSON gains `started_at` (ISO, seconds) next to `date`. Tests: `test_results_file_name_has_date_and_time`, `test_runs_at_different_times_keep_both_files`, `test_runs_in_the_same_minute_never_overwrite`.
 
+- **2026-11-29 · Eval papers (owner's choice; open question 1 decided).** The owner chose four ACL 2023 short papers (CC BY 4.0), listed in `eval/papers/CHOSEN_PAPERS.md`: `2023.acl-short.1`, `.20`, `.60`, `.110`, venue `arr`. The owner decided to commit the PDFs. Claude downloaded `.20`, `.60` and `.110` from aclanthology.org under the names in that file and checked each first-page title against it. `SOURCES.md` rows and `expected_issues.yaml` remain the owner's to write.
+
 ## Risks & open questions
 
 **Risks**
@@ -956,7 +958,7 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 11. **llama3 answers "pass" without a quote (A14, 2026-11-29). Mitigated 2026-11-29 by (a), (b), (c) + quote matching: unverified LLM checks 12/13 → 5/13 on the A14 paper (Decision log, run 3); (d) deferred.** In the after run, 6 of 7 failed compliance calls failed only because every verdict was "pass" with an empty `paper_quote`, even after the retry, so 12 of 13 ARR LLM checks were unverified. The rule "pass needs a verified quote" stays (owner). *Options for the owner, none taken yet:* (a) make the reason name the check id (a fix-2 defect, small); (b) prompt wording: put `paper_quote` before `verdict` in the schema field order and/or add a one-line example of a pass with a quote (prompt wording is "left to the builder", but this changes measured behaviour, so ask first); (c) strip surrounding `[ ]` in `normalize_chunk_id` (seen once); (d) one check per call for checks that failed (more calls, slower). Decide before B1, because B1's assertions need at least one validated verdict (`any(o.review ...)` is fine, but the eval needs LLM checks that resolve).
 
 **Open questions for the owner**
-1. Should eval PDFs (CC-BY) be committed, or kept local with only `SOURCES.md` committed? The plan allows both; decide at B4.
+1. ~~Should eval PDFs (CC-BY) be committed, or kept local with only `SOURCES.md` committed?~~ **Decided 2026-11-29 (owner): commit them.** All four ACL 2023 short papers (CC BY 4.0) are committed in `eval/papers/`; see Decision log.
 2. If A14 timing is poor, is a smaller or faster model acceptable, or must it stay `llama3`?
 3. Is the stretch goal C6 wanted even if a three-venue run takes 3× as long?
 4. Checklist weights (1–3): accept my drafted weights, or set them yourself during review?
