@@ -23,3 +23,41 @@ class HashEmbedder:
         norms = np.linalg.norm(out, axis=1, keepdims=True)
         norms[norms == 0] = 1.0
         return out / norms
+
+
+class _Bound:
+    def __init__(self, owner: "ScriptedLLM"):
+        self.owner = owner
+
+    def invoke(self, messages):
+        from langchain_core.messages import AIMessage
+        from pydantic import BaseModel
+
+        self.owner.calls.append(list(messages))
+        if not self.owner.responses:
+            raise AssertionError("ScriptedLLM ran out of scripted responses")
+        item = self.owner.responses.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        if isinstance(item, BaseModel):
+            return {"raw": AIMessage(content=item.model_dump_json()), "parsed": item, "parsing_error": None}
+        tag, raw = item
+        assert tag == "bad"
+        return {"raw": AIMessage(content=raw), "parsed": None, "parsing_error": ValueError(f"could not parse: {raw}")}
+
+
+class ScriptedLLM:
+    """Stands in for ChatOllama: returns scripted structured outputs in order.
+
+    Each response is a BaseModel (parsed OK), ("bad", raw_text) (parsing_error),
+    or an Exception (raised).
+    """
+
+    def __init__(self, responses: list):
+        self.responses = list(responses)
+        self.bindings: list[tuple] = []
+        self.calls: list[list] = []
+
+    def with_structured_output(self, schema, *, method="json_schema", include_raw=False, **kw):
+        self.bindings.append((schema, method, include_raw))
+        return _Bound(self)
