@@ -1,0 +1,123 @@
+"""Render the review report (Markdown + JSON) from graph state only. Nothing is invented here."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from src.config import Settings
+from src.llm.prompts import VENUE_NAMES
+from src.rag.checklist import Checklist
+from src.rag.store import GuidelineStore
+
+DISCLAIMER = ("Automated review by local llama3; verdicts can be wrong. "
+              "Every point below links to its check and guideline source.")
+ARR_NOTE = ("ARR checks assume an anonymized review version; "
+            "camera-ready papers will fail anonymity checks by design.")
+SCHEMA_VERSION = 1
+
+
+def _citation(store: GuidelineStore, chunk_id: str | None) -> str:
+    if not chunk_id:
+        return ""
+    try:
+        return store.get(chunk_id).citation
+    except KeyError:
+        return chunk_id
+
+
+def _cell(text: str | None) -> str:
+    return " ".join((text or "").split()).replace("|", "\\|")
+
+
+def _notes(venue: str) -> list[str]:
+    return [DISCLAIMER] + ([ARR_NOTE] if venue == "arr" else [])
+
+
+def _score_text(cs) -> str:
+    if cs.score is None:
+        return "n/a (no applicable checks)"
+    return (f"{cs.score} / 100 ({cs.passed_weight}/{cs.applicable_weight} weighted points; "
+            f"{cs.passed} passed, {cs.failed} failed)")
+
+
+def report_to_json(state, checklist: Checklist, store: GuidelineStore, settings: Settings) -> dict:
+    venue = state["venue"]
+    rules = {i.id: i.rule for i in checklist.items}
+    checks = [
+        {**r.model_dump(), "rule": rules.get(r.check_id, ""), "citation": _citation(store, r.guideline_chunk_id)}
+        for r in state.get("check_results", [])
+    ]
+    sections = []
+    for o in state.get("outcomes", []):
+        comments = [
+            {**c.model_dump(), "citation": _citation(store, c.guideline_chunk_id)}
+            for c in (o.review.comments if o.review else [])
+        ]
+        sections.append({"label": o.section.label, "name": o.section.name, "errors": o.errors, "comments": comments})
+    paper = state.get("paper")
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "notes": _notes(venue),
+        "venue": venue,
+        "venue_name": VENUE_NAMES.get(venue, venue),
+        "model": settings.model,
+        "file": Path(state.get("file_path", "")).name,
+        "score": state["score"].model_dump() if state.get("score") else None,
+        "checks": checks,
+        "sections": sections,
+        "references": paper.references if paper else [],
+        "timings": [t.model_dump() for t in state.get("timings", [])],
+        "index": store.manifest,
+    }
+
+
+def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings: Settings) -> str:
+    data = report_to_json(state, checklist, store, settings)
+    score = state["score"]
+    lines = [f"# Review report: {data['file']}", ""]
+    lines += [f"> {n}" for n in data["notes"]]
+    lines += ["", f"- **Venue:** {data['venue_name']}", f"- **Model:** {data['model']} (local, via Ollama)",
+              f"- **File:** {data['file']}", "", "## Score", "",
+              f"**Overall:** {_score_text(score.overall)}", ""]
+    lines += ["| Category | Score |", "|---|---|"]
+    lines += [f"| {cat} | {_score_text(cs)} |" for cat, cs in score.by_category.items()]
+
+    lines += ["", "## Checks", "",
+              "| Check | Rule | Verdict | Method | Evidence | Guideline |", "|---|---|---|---|---|---|"]
+    for c in data["checks"]:
+        evidence = c["evidence_quote"]
+        if c["evidence_section"]:
+            evidence = f"{evidence} ({c['evidence_section']})" if evidence else f"({c['evidence_section']})"
+        lines.append(
+            f"| {c['check_id']} | {_cell(c['rule'])} | **{c['verdict']}**: {_cell(c['rationale'])} | "
+            f"{c['method']} | {_cell(evidence)} | {_cell(c['citation'])} |"
+        )
+    lines += ["", f"**Unverified (excluded from score):** {', '.join(score.unverified) or 'none'}",
+              f"**Not applicable (excluded from score):** {', '.join(score.not_applicable) or 'none'}"]
+
+    lines += ["", "## Section comments (not scored)", ""]
+    for s in data["sections"]:
+        lines.append(f"### {s['label']}")
+        for err in s["errors"]:
+            lines.append(f"- _LLM error:_ {_cell(err)}")
+        if not s["comments"] and not s["errors"]:
+            lines.append("- (no comments)")
+        for c in s["comments"]:
+            extra = []
+            if c["paper_quote"]:
+                extra.append(f'quote: "{_cell(c["paper_quote"])}"')
+            if c["citation"]:
+                extra.append(f"guideline: {_cell(c['citation'])}")
+            suffix = f" ({'; '.join(extra)})" if extra else ""
+            lines.append(f"- **{c['kind']}**: {_cell(c['text'])}{suffix}")
+        lines.append("")
+
+    refs = data["references"]
+    lines += [f"## References found in the paper: {len(refs)}", "", "<details><summary>Show list</summary>", ""]
+    lines += [f"{n}. {_cell(r)}" for n, r in enumerate(refs, start=1)]
+    lines += ["", "</details>", "", "## Run details", "", "| Step | Item | Seconds |", "|---|---|---|"]
+    lines += [f"| {t['node']} | {_cell(t['label'])} | {t['seconds']} |" for t in data["timings"]]
+    idx = data["index"] or {}
+    lines += ["", f"Guideline index: {idx.get('count', '?')} chunks, built {idx.get('built_at', '?')}, "
+                  f"fingerprint {str(idx.get('fingerprint', '?'))[:12]}, embeddings {idx.get('embed_model', '?')}."]
+    return "\n".join(lines) + "\n"

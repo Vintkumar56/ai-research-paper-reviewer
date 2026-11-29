@@ -1,0 +1,77 @@
+import json
+
+import pytest
+
+from src.graph.state import NodeTiming, SectionOutcome
+from src.llm.schemas import ReviewComment, SectionReview
+from src.report import ARR_NOTE, render_markdown, report_to_json
+from src.scoring.score import CheckResult, compute_score
+
+
+def _result(check_id, verdict, method="llm", quote="", section=None):
+    return CheckResult(check_id=check_id, category="ethics_reproducibility", weight=2, method=method,
+                       verdict=verdict, rationale=f"rationale for {check_id}", evidence_quote=quote,
+                       evidence_section=section, guideline_chunk_id=f"arr:{check_id}")
+
+
+@pytest.fixture
+def state(sample_paper):
+    results = [
+        _result("ARR-STRUCT-01", "pass", "deterministic"),
+        _result("ARR-STRUCT-02", "fail", "deterministic"),
+        _result("ARR-REPRO-01", "pass", quote="learning rate of 3e-5", section="2 Method"),
+        _result("ARR-REPRO-02", "unverified"),
+    ]
+    review = SectionReview(comments=[ReviewComment(kind="weakness", text="Seeds are not reported here.",
+                                                   paper_quote="learning rate", guideline_chunk_id="arr:ARR-REPRO-01")])
+    return {
+        "file_path": "C:/papers/my paper.pdf", "venue": "arr", "paper": sample_paper,
+        "outcomes": [SectionOutcome(section=sample_paper.sections[2], passages=[], review=review, verdicts=[], errors=[])],
+        "check_results": results, "score": compute_score(results),
+        "timings": [NodeTiming(node="parse", label="parse", seconds=0.5)],
+    }
+
+
+def test_report_every_failed_check_has_citation(state, fixture_checklist, hash_store, settings):
+    md = render_markdown(state, fixture_checklist, hash_store, settings)
+    fail_rows = [line for line in md.splitlines() if line.startswith("| ARR-STRUCT-02")]
+    assert fail_rows
+    for row in fail_rows:
+        assert " § " in row and "tests/fixtures/checklists/test.yaml" in row
+
+
+def test_report_lists_unverified(state, fixture_checklist, hash_store, settings):
+    md = render_markdown(state, fixture_checklist, hash_store, settings)
+    assert "Unverified" in md and "ARR-REPRO-02" in md.split("Unverified", 1)[1]
+
+
+def test_report_has_no_numbers_not_in_state(state, fixture_checklist, hash_store, settings):
+    md = render_markdown(state, fixture_checklist, hash_store, settings)
+    assert f"{state['score'].overall.score}" in md
+    assert f"{state['score'].overall.passed_weight}/{state['score'].overall.applicable_weight}" in md
+
+
+def test_report_arr_header_has_anonymity_note(state, fixture_checklist, hash_store, settings):
+    md = render_markdown(state, fixture_checklist, hash_store, settings)
+    assert ARR_NOTE == ("ARR checks assume an anonymized review version; "
+                        "camera-ready papers will fail anonymity checks by design.")
+    assert ARR_NOTE in md.split("## Score", 1)[0]
+    ieee_md = render_markdown({**state, "venue": "ieee"}, fixture_checklist, hash_store, settings)
+    assert ARR_NOTE not in ieee_md
+
+
+def test_report_shows_comments_with_quote_and_citation(state, fixture_checklist, hash_store, settings):
+    md = render_markdown(state, fixture_checklist, hash_store, settings)
+    assert "Seeds are not reported here." in md
+    assert "learning rate" in md
+
+
+def test_report_json_roundtrip(state, fixture_checklist, hash_store, settings):
+    data = report_to_json(state, fixture_checklist, hash_store, settings)
+    text = json.dumps(data)
+    assert data["schema_version"] == 1
+    assert data["score"]["overall"]["score"] == state["score"].overall.score
+    assert {c["check_id"] for c in data["checks"]} == {r.check_id for r in state["check_results"]}
+    assert data["sections"][0]["comments"][0]["kind"] == "weakness"
+    assert data["sections"][0]["name"] == "methods"
+    assert "my paper.pdf" in text
