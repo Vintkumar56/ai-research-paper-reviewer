@@ -77,10 +77,16 @@ class _RuleBound:
         user = messages[1].content
         with self.owner._lock:
             self.owner.calls.append((self.schema.__name__, _re.search(r"^SECTION: (.*)$", user, _re.M).group(1)))
-        if self.owner.delay:
-            import time as _time
+            self.owner.active += 1
+            self.owner.max_active = max(self.owner.max_active, self.owner.active)
+        try:
+            if self.owner.delay:
+                import time as _time
 
-            _time.sleep(self.owner.delay)  # test double only: lets parallel workers overlap if unguarded
+                _time.sleep(self.owner.delay)  # test double only: lets parallel workers overlap if unguarded
+        finally:
+            with self.owner._lock:
+                self.owner.active -= 1
         if self.schema is SectionReview:
             out = SectionReview(comments=[])
         else:
@@ -95,13 +101,15 @@ class _RuleBound:
 
 class RuleBasedLLM:
     """Answers from the prompt itself: empty reviews, not_applicable for every listed check.
-    Records (schema name, section label) per call, in call order."""
+    Records (schema name, section label) per call, in call order, and the most calls in flight at once."""
 
     def __init__(self, delay: float = 0.0):
         import threading
 
         self.calls: list[tuple[str, str]] = []
         self.delay = delay
+        self.active = 0       # calls in flight right now
+        self.max_active = 0   # most calls ever in flight at once
         self._lock = threading.Lock()
 
     def with_structured_output(self, schema, *, method="json_schema", include_raw=False, **kw):

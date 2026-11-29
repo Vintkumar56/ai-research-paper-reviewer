@@ -891,6 +891,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-11-29 · A14 fix 4: timing that adds up.** A `review_section` step's `seconds` is measured only while it holds the LLM lock (guideline retrieval moved inside the lock, so nothing runs in parallel unmeasured). Time spent waiting for the lock is reported separately as `lock_wait` and is never added, because it overlaps another section's step. Each step also records `llm_calls` (requests actually sent, retries included) via a `CountingLLM` wrapper that `GraphDeps` applies. The CLI prints sum of steps + overhead (graph scheduling between steps) = wall clock, and writes the same numbers to `report.json["run"]` and a closing line in `report.md`. *Why:* the first A14 run printed section times summing to more than wall clock (with `max_concurrency=2` each section also counted its wait for the other section's lock), so its per-section numbers can't be quoted.
 
+- **2026-11-29 · A14 fix 5: a stronger sequential-LLM test.** `RuleBasedLLM` counts calls in flight (`active`, `max_active`) and can wait briefly inside each call (`delay`, test code only; `src/` still has no sleeps). `test_llm_work_is_sequential_per_section` now asserts `max_active == 1` on a run with `max_concurrency=2`. A guard test removes `llm_lock` and asserts `max_active == 2`, which proves the probe can see overlap. *Why:* the old test only checked call order, which the lock could break without the test noticing when calls were instant.
+
 ## Risks & open questions
 
 **Risks**

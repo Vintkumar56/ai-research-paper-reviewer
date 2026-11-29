@@ -47,8 +47,11 @@ def test_stream_emits_update_per_section_and_custom_status(deps, paper_path):
     assert any(c["type"] == "custom" for c in chunks)
 
 
-def test_llm_work_is_sequential_per_section(deps, paper_path):
+def test_llm_work_is_sequential_per_section(make_deps, paper_path):
+    # The fake waits briefly inside each call, so two unguarded workers would overlap.
+    deps = replace(make_deps([]), llm=RuleBasedLLM(delay=0.02))
     run_review(build_graph(deps), paper_path, "arr")
+    assert deps.llm.max_active == 1, "two LLM calls were in flight at once"
     labels = [label for _, label in deps.llm.calls]
     seen, previous = set(), None
     for label in labels:
@@ -56,6 +59,15 @@ def test_llm_work_is_sequential_per_section(deps, paper_path):
             assert label not in seen, f"calls for {label} were interleaved with another section"
             seen.add(label)
             previous = label
+
+
+def test_concurrency_probe_detects_overlap_without_the_lock(make_deps, paper_path):
+    """Guards the test above: with the lock removed, max_concurrency=2 really does overlap calls."""
+    import contextlib
+
+    deps = replace(make_deps([]), llm=RuleBasedLLM(delay=0.02), llm_lock=contextlib.nullcontext())
+    run_review(build_graph(deps), paper_path, "arr")
+    assert deps.llm.max_active == 2
 
 
 def test_step_times_add_up_to_wall_clock(make_deps, paper_path):
