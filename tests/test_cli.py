@@ -1,0 +1,72 @@
+import json
+from dataclasses import replace
+
+import pytest
+
+import src.cli as cli
+from src.llm.client import OllamaUnavailableError
+from src.rag.store import StaleIndexError
+from tests.fakes import RuleBasedLLM
+from tests.graph.test_build import PAPER_MD
+
+
+@pytest.fixture
+def paper(tmp_path):
+    p = tmp_path / "my paper.md"
+    p.write_text(PAPER_MD, encoding="utf-8")
+    return p
+
+
+@pytest.fixture
+def fake_env(monkeypatch, make_deps):
+    deps = replace(make_deps([]), llm=RuleBasedLLM())
+    monkeypatch.setattr(cli, "default_deps", lambda settings: deps)
+    monkeypatch.setattr(cli, "check_ollama", lambda settings: None)
+    return deps
+
+
+def test_cli_review_writes_outputs(fake_env, paper, tmp_path, capsys):
+    md, js = tmp_path / "r.md", tmp_path / "r.json"
+    code = cli.main(["review", str(paper), "--venue", "arr", "--out-md", str(md), "--out-json", str(js)])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert md.read_text(encoding="utf-8").startswith("# Review report")
+    assert json.loads(js.read_text(encoding="utf-8"))["schema_version"] == 1
+    assert "review_section" in out and "Overall" in out
+
+
+def test_cli_exit_code_when_ollama_down(fake_env, paper, monkeypatch, capsys):
+    def down(settings):
+        raise OllamaUnavailableError("Ollama is not running at http://localhost:11434. Start it with: ollama serve")
+
+    monkeypatch.setattr(cli, "check_ollama", down)
+    assert cli.main(["review", str(paper), "--venue", "arr"]) == 3
+    err = capsys.readouterr().err
+    assert "ollama serve" in err and "Traceback" not in err
+
+
+def test_cli_exit_code_stale_index(fake_env, paper, monkeypatch, capsys):
+    def stale(venue):
+        raise StaleIndexError("Guideline index for 'arr' is out of date. Run: python scripts\\build_index.py --venue arr")
+
+    monkeypatch.setattr(fake_env, "store_for", stale)
+    assert cli.main(["review", str(paper), "--venue", "arr"]) == 4
+    assert "build_index.py" in capsys.readouterr().err
+
+
+def test_cli_exit_code_no_text(fake_env, tmp_path, capsys):
+    empty = tmp_path / "scan.txt"
+    empty.write_text("tiny", encoding="utf-8")
+    assert cli.main(["review", str(empty), "--venue", "arr"]) == 2
+    assert "OCR" in capsys.readouterr().err
+
+
+def test_cli_missing_file(fake_env, tmp_path, capsys):
+    assert cli.main(["review", str(tmp_path / "nope.pdf"), "--venue", "arr"]) == 2
+    assert "not found" in capsys.readouterr().err
+
+
+def test_cli_rejects_unknown_venue(fake_env, paper):
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["review", str(paper), "--venue", "neurips"])
+    assert exc.value.code == 2
