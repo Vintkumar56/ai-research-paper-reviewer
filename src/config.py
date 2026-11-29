@@ -23,6 +23,7 @@ class Settings:
     vector_dir: Path = Path("data/vector_store")
     section_token_budget: int = 2500
     top_k: int = 4
+    max_checks_per_call: int = 4  # compliance checks per LLM call; larger sets are batched
 
 
 def load_settings() -> Settings:

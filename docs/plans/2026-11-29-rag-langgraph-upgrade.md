@@ -887,6 +887,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-11-29 · A14 fix 2: per-verdict validation.** Each `CheckVerdict` is validated on its own (`split_verdicts`). An invalid verdict (pass without a verified quote, a quote not in the section, an unknown chunk id, a duplicate) makes only that check `unverified` for that section, with the reason in `SectionOutcome.invalid_checks` and in the check's rationale ("LLM output invalid for: <section> (<reason>)"). Check ids missing from the answer are unverified for those ids only, and ids the model wasn't asked about are ignored. The one retry happens only when the output is unparseable or no verdict at all is usable. A whole-call failure marks every check in that call invalid. The score still uses only validated verdicts. *Why:* before this, one bad verdict threw away the whole answer for a section and spent a retry, so good verdicts were lost and calls were wasted.
 
+- **2026-11-29 · A14 fix 3: batch compliance checks.** At most `Settings.max_checks_per_call = 4` checks per LLM call; larger sets are split in checklist order (ARR: Methods 7 → 4+3, Experiments 8 → 4+4; IEEE/ACM never exceed 3 per section, so they are unchanged). Each batch is validated and retried on its own, and shows only its own checks' rule passages. A failed batch marks only its own checks unverified. *Why:* long multi-check prompts gave llama3 8B more chances to drop, duplicate or mix up verdicts, and one failure took down every check in the section.
+
 ## Risks & open questions
 
 **Risks**

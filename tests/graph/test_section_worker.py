@@ -125,3 +125,38 @@ def test_whole_output_failure_marks_each_check_invalid(make_deps):
     (outcome,) = review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)["outcomes"]
     assert set(outcome.invalid_checks) == {"ARR-REPRO-01", "ARR-REPRO-02"}
     assert outcome.compliance_failed and outcome.verdicts == []
+
+
+def test_batches_split_at_most_n():
+    from src.graph.section_worker import batches
+
+    assert [len(b) for b in batches(list(range(9)), 4)] == [4, 4, 1]
+    assert [len(b) for b in batches(list(range(4)), 4)] == [4]
+    assert batches([], 4) == []
+
+
+def _one_per_batch(make_deps, responses):
+    from dataclasses import replace
+
+    deps = make_deps(responses)
+    return replace(deps, settings=replace(deps.settings, max_checks_per_call=1))
+
+
+def test_checks_are_judged_in_batches(make_deps, fixture_checklist):
+    deps = _one_per_batch(make_deps, [ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "fail", "")]),
+                                      ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-02", "fail", "")])])
+    checks = checks_for_section(fixture_checklist, EXPERIMENTS)
+    out = judge_section_checks(EXPERIMENTS, checks, [], "arr", deps)
+    assert len(deps.llm.calls) == 2
+    first, second = (c[-1].content for c in deps.llm.calls)
+    assert "- ARR-REPRO-01 (" in first and "- ARR-REPRO-02 (" not in first
+    assert "- ARR-REPRO-02 (" in second and "- ARR-REPRO-01 (" not in second
+    assert [v.check_id for v in out.verdicts] == ["ARR-REPRO-01", "ARR-REPRO-02"] and out.invalid == {}
+
+
+def test_failed_batch_marks_only_its_own_checks(make_deps, fixture_checklist):
+    deps = _one_per_batch(make_deps, [("bad", "{"), ("bad", "{"),
+                                      ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-02", "fail", "")])])
+    out = judge_section_checks(EXPERIMENTS, checks_for_section(fixture_checklist, EXPERIMENTS), [], "arr", deps)
+    assert list(out.invalid) == ["ARR-REPRO-01"] and len(out.errors) == 1
+    assert [v.check_id for v in out.verdicts] == ["ARR-REPRO-02"]

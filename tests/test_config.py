@@ -16,3 +16,9 @@ def test_env_override(monkeypatch):
     s = load_settings()
     assert s.model == "llama3:8b"
     assert s.ollama_url == "http://127.0.0.1:9999"
+
+
+def test_at_most_four_checks_per_llm_call_by_default():
+    from src.config import Settings
+
+    assert Settings().max_checks_per_call == 4

@@ -36,6 +36,10 @@ def _writer():
         return lambda _payload: None
 
 
+def batches(items: list, size: int) -> list[list]:
+    return [items[i:i + size] for i in range(0, len(items), size)]
+
+
 def checks_for_section(checklist: Checklist, section: Section) -> list[ChecklistItem]:
     return [i for i in checklist.items if i.method == "llm" and section.name in i.applies_to]
 
@@ -66,14 +70,15 @@ def judge_section_checks(section: Section, checks: list[ChecklistItem], passages
     if not checks:
         return None
     out = JudgedChecks()
-    try:
-        split = _judge_call(section, checks, passages, venue, deps)
-    except (LLMOutputError, PromptTooLongError) as e:
-        out.errors.append(f"compliance: {e}")
-        out.invalid.update({c.id: f"whole LLM answer unusable: {e}" for c in checks})
-        return out
-    out.verdicts.extend(split.valid)
-    out.invalid.update(split.invalid)
+    for batch in batches(checks, deps.settings.max_checks_per_call):
+        try:
+            split = _judge_call(section, batch, passages, venue, deps)
+        except (LLMOutputError, PromptTooLongError) as e:
+            out.errors.append(f"compliance: {e}")
+            out.invalid.update({c.id: f"whole LLM answer unusable: {e}" for c in batch})
+            continue
+        out.verdicts.extend(split.valid)
+        out.invalid.update(split.invalid)
     return out
 
 
