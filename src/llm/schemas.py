@@ -65,6 +65,28 @@ def _check_quote(where: str, quote: str, ctx: OutputContext) -> None:
         )
 
 
+def normalize_chunk_id(chunk_id: str | None, allowed: frozenset[str]) -> str | None:
+    """Add a missing "<venue>:" prefix when that, and only that, makes the id an allowed one."""
+    if chunk_id is None or chunk_id in allowed or ":" in chunk_id:
+        return chunk_id
+    matches = [a for a in allowed if a.partition(":")[2] == chunk_id]
+    return matches[0] if len(matches) == 1 else chunk_id
+
+
+def normalize_review(review: SectionReview, ctx: OutputContext) -> SectionReview:
+    return review.model_copy(update={"comments": [
+        c.model_copy(update={"guideline_chunk_id": normalize_chunk_id(c.guideline_chunk_id, ctx.allowed_chunk_ids)})
+        for c in review.comments
+    ]})
+
+
+def normalize_verdicts(v: ComplianceVerdicts, ctx: OutputContext) -> ComplianceVerdicts:
+    return v.model_copy(update={"verdicts": [
+        x.model_copy(update={"guideline_chunk_id": normalize_chunk_id(x.guideline_chunk_id, ctx.allowed_chunk_ids)})
+        for x in v.verdicts
+    ]})
+
+
 def _check_chunk(where: str, chunk_id: str | None, ctx: OutputContext) -> None:
     if chunk_id is not None and chunk_id not in ctx.allowed_chunk_ids:
         raise InvalidOutput(
@@ -74,12 +96,14 @@ def _check_chunk(where: str, chunk_id: str | None, ctx: OutputContext) -> None:
 
 
 def validate_review(review: SectionReview, ctx: OutputContext) -> None:
+    review = normalize_review(review, ctx)
     for n, c in enumerate(review.comments):
         _check_quote(f"comments[{n}]", c.paper_quote, ctx)
         _check_chunk(f"comments[{n}]", c.guideline_chunk_id, ctx)
 
 
 def validate_verdicts(v: ComplianceVerdicts, ctx: OutputContext) -> None:
+    v = normalize_verdicts(v, ctx)
     ids = [x.check_id for x in v.verdicts]
     dupes = sorted(i for i, n in Counter(ids).items() if n > 1)
     if dupes:

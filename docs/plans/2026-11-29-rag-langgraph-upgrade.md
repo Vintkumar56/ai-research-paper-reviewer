@@ -879,6 +879,12 @@ git log --oneline main..HEAD                # one commit per step
 
 ---
 
+## Decision log
+
+Dated entries for changes approved by the owner after the plan was written. Newest last.
+
+- **2026-11-29 · A14 fix 1: normalize cited chunk ids.** If a cited `guideline_chunk_id` is missing only the `"<venue>:"` prefix and the prefixed id is in the allowed set, the prefix is added deterministically (`normalize_chunk_id`). Applies to review comments and check verdicts, before validation. An id with a wrong venue, or whose prefixed form is not allowed, is left unchanged and still fails validation. *Why:* llama3 often wrote `ARR-REPRO-05` for `arr:ARR-REPRO-05`, which cost a retry or an unverified check for a citation that was unambiguous.
+
 ## Risks & open questions
 
 **Risks**

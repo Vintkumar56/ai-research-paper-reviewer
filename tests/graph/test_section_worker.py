@@ -80,3 +80,12 @@ def test_ollama_down_propagates(make_deps):
     deps = make_deps([httpx.ConnectError("refused")])
     with pytest.raises(OllamaUnavailableError):
         review_section_node({"section": METHODS, "venue": "arr"}, deps)
+
+
+def test_worker_returns_normalized_chunk_ids(make_deps):
+    unprefixed = ComplianceVerdicts(verdicts=[VERDICTS.verdicts[0].model_copy(update={"guideline_chunk_id": "ARR-REPRO-01"})])
+    deps = make_deps([REVIEW, unprefixed])
+    (outcome,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["outcomes"]
+    assert outcome.errors == []
+    assert outcome.verdicts[0].guideline_chunk_id == "arr:ARR-REPRO-01"
+    assert len(deps.llm.calls) == 2  # accepted first time, no retry

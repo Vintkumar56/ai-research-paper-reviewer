@@ -12,6 +12,8 @@ from src.llm.schemas import (
     ComplianceVerdicts,
     OutputContext,
     SectionReview,
+    normalize_review,
+    normalize_verdicts,
     validate_review,
     validate_verdicts,
 )
@@ -45,8 +47,9 @@ def review_section_text(section: Section, passages: list[RetrievedPassage], venu
     system, user = review_messages(section, passages, venue)
     ctx = OutputContext(section_text=section.text,
                         allowed_chunk_ids=frozenset(p.chunk.chunk_id for p in passages))
-    return structured_call(deps.llm, SectionReview, system, user, settings=deps.settings,
-                           validate=lambda r: validate_review(r, ctx))
+    review = structured_call(deps.llm, SectionReview, system, user, settings=deps.settings,
+                             validate=lambda r: validate_review(r, ctx))
+    return normalize_review(review, ctx)
 
 
 def judge_section_checks(section: Section, checks: list[ChecklistItem], passages: list[RetrievedPassage],
@@ -64,8 +67,9 @@ def judge_section_checks(section: Section, checks: list[ChecklistItem], passages
     system, user = compliance_messages(section, checks, shown, venue)
     ctx = OutputContext(section_text=section.text, allowed_chunk_ids=frozenset(have),
                         expected_check_ids=frozenset(c.id for c in checks))
-    return structured_call(deps.llm, ComplianceVerdicts, system, user, settings=deps.settings,
-                           validate=lambda v: validate_verdicts(v, ctx))
+    verdicts = structured_call(deps.llm, ComplianceVerdicts, system, user, settings=deps.settings,
+                               validate=lambda v: validate_verdicts(v, ctx))
+    return normalize_verdicts(verdicts, ctx)
 
 
 def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:

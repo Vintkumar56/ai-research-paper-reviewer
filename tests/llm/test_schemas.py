@@ -98,3 +98,29 @@ def test_review_comment_max_six():
     c = ReviewComment(kind="suggestion", text="Add error bars to the table.")
     with pytest.raises(ValidationError):
         SectionReview(comments=[c] * 7)
+
+
+def test_normalize_chunk_id_adds_missing_venue_prefix_only_when_allowed():
+    from src.llm.schemas import normalize_chunk_id
+
+    allowed = frozenset({"arr:ARR-REPRO-05", "arr:cfp#3"})
+    assert normalize_chunk_id("ARR-REPRO-05", allowed) == "arr:ARR-REPRO-05"
+    assert normalize_chunk_id("cfp#3", allowed) == "arr:cfp#3"
+    assert normalize_chunk_id("arr:cfp#3", allowed) == "arr:cfp#3"
+    assert normalize_chunk_id("ARR-NOPE-01", allowed) == "ARR-NOPE-01"   # prefixed id not allowed: unchanged
+    assert normalize_chunk_id("acm:cfp#3", allowed) == "acm:cfp#3"       # wrong venue is not "missing prefix"
+    assert normalize_chunk_id(None, allowed) is None
+
+
+def test_validation_accepts_and_normalizes_unprefixed_ids():
+    from src.llm.schemas import normalize_review, normalize_verdicts
+
+    out = ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", chunk="ARR-REPRO-05"), _v("ARR-REPRO-06", "fail", "", chunk="cfp#3")])
+    validate_verdicts(out, CTX)
+    assert [v.guideline_chunk_id for v in normalize_verdicts(out, CTX).verdicts] == ["arr:ARR-REPRO-05", "arr:cfp#3"]
+    assert out.verdicts[0].guideline_chunk_id == "ARR-REPRO-05"  # the original is not mutated
+
+    review = SectionReview(comments=[ReviewComment(kind="strength", text="Tuning split is stated clearly.",
+                                                   guideline_chunk_id="cfp#3")])
+    validate_review(review, CTX)
+    assert normalize_review(review, CTX).comments[0].guideline_chunk_id == "arr:cfp#3"
