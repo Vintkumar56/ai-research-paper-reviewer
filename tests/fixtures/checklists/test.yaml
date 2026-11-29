@@ -1,0 +1,43 @@
+# SYNTHETIC TEST DATA: not a real venue checklist. Used only by unit tests.
+venue: arr
+title: Test checklist (synthetic)
+drafted_note: "Synthetic fixture for tests; AI-drafted, reviewed by nobody."
+sources:
+  - title: Example formatting page
+    url: https://example.org/formatting
+    save_as: formatting.md
+items:
+  - id: ARR-STRUCT-01
+    category: structure
+    rule: The paper has an abstract section.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: abstract}}
+    weight: 2
+    source_url: https://example.org/formatting
+    source_section: Abstract
+  - id: ARR-STRUCT-02
+    category: structure
+    rule: The paper has a limitations section.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: limitations}}
+    weight: 3
+    source_url: https://example.org/formatting
+    source_section: Limitations
+  - id: ARR-REPRO-01
+    category: ethics_reproducibility
+    rule: The methods describe hyperparameters and how they were chosen.
+    applies_to: [methods, experiments]
+    method: llm
+    weight: 2
+    source_url: https://example.org/checklist
+    source_section: Reproducibility
+  - id: ARR-REPRO-02
+    category: ethics_reproducibility
+    rule: The experiments report results over multiple runs or give variance.
+    applies_to: [experiments]
+    method: llm
+    weight: 1
+    source_url: https://example.org/checklist
+    source_section: Reproducibility
