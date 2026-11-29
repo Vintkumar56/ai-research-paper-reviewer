@@ -49,3 +49,7 @@ data/guidelines/raw/*
 
 # Unpublished papers used for eval
 eval/papers/private/
+
+# CLI review outputs (local runs)
+report.md
+report.json
