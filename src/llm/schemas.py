@@ -66,8 +66,12 @@ def _check_quote(where: str, quote: str, ctx: OutputContext) -> None:
 
 
 def normalize_chunk_id(chunk_id: str | None, allowed: frozenset[str]) -> str | None:
-    """Add a missing "<venue>:" prefix when that, and only that, makes the id an allowed one."""
-    if chunk_id is None or chunk_id in allowed or ":" in chunk_id:
+    """Strip surrounding whitespace and square brackets (the prompt shows ids as "[arr:x#1]"), then add
+    a missing "<venue>:" prefix when that, and only that, makes the id an allowed one."""
+    if chunk_id is None:
+        return None
+    chunk_id = chunk_id.strip().strip("[]").strip()
+    if chunk_id in allowed or ":" in chunk_id:
         return chunk_id
     matches = [a for a in allowed if a.partition(":")[2] == chunk_id]
     return matches[0] if len(matches) == 1 else chunk_id

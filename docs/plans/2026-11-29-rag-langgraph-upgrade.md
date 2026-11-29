@@ -914,6 +914,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-11-29 · Risks #11 (a): name the check in the pass-without-quote reason.** The reason is now `verdict <ID>: a pass verdict needs a paper_quote showing the evidence`, like the other per-verdict reasons. The retry message (`structured_call` sends "Your previous output was invalid: …" with the full reason list) therefore names every check that passed without a quote. Owner decision 2026-11-29.
 
+- **2026-11-29 · Risks #11 (c): strip brackets and whitespace from cited ids.** `normalize_chunk_id` first strips surrounding whitespace and square brackets (the prompt shows ids as `[arr:x#1]`, and llama3 copied the brackets once: `[arr:ARR-REPRO-04]`), then applies the missing-prefix rule from fix 1. A cleaned id that still isn't allowed stays invalid. Owner decision 2026-11-29.
+
 ## Risks & open questions
 
 **Risks**

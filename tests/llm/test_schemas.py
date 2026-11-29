@@ -150,3 +150,20 @@ def test_pass_without_quote_reason_names_the_check():
     with pytest.raises(InvalidOutput, match="verdict ARR-REPRO-05: a pass verdict needs a paper_quote"):
         validate_verdicts(ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", quote=""),
                                                        _v("ARR-REPRO-06", quote="")]), CTX)
+
+
+def test_normalize_chunk_id_strips_brackets_and_whitespace_first():
+    from src.llm.schemas import normalize_chunk_id
+
+    allowed = frozenset({"arr:ARR-REPRO-05", "arr:cfp#3"})
+    assert normalize_chunk_id("[arr:ARR-REPRO-05]", allowed) == "arr:ARR-REPRO-05"
+    assert normalize_chunk_id("  arr:cfp#3 ", allowed) == "arr:cfp#3"
+    assert normalize_chunk_id("[ARR-REPRO-05]", allowed) == "arr:ARR-REPRO-05"   # then the prefix rule
+    assert normalize_chunk_id(" [ cfp#3 ] ", allowed) == "arr:cfp#3"
+    assert normalize_chunk_id("[arr:made-up#9]", allowed) == "arr:made-up#9"     # cleaned, still not allowed
+
+
+def test_bracketed_chunk_id_verdict_is_valid():
+    s = _split(_v("ARR-REPRO-05", chunk="[arr:ARR-REPRO-05]"), _v("ARR-REPRO-06", "fail", "", chunk="[arr:cfp#3]"))
+    assert s.invalid == {}
+    assert [v.guideline_chunk_id for v in s.valid] == ["arr:ARR-REPRO-05", "arr:cfp#3"]
