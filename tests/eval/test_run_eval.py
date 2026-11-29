@@ -1,6 +1,9 @@
 """Eval runner with a fake review_fn. All papers and expectations are synthetic tmp_path files."""
 
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -101,6 +104,20 @@ def test_writes_results_json_with_n_papers(layout, capsys, monkeypatch):
     assert t["found"] + t["missed"] == t["expected"]
     printed = capsys.readouterr().out
     assert "synthetic.txt" in printed and "expected" in printed
+
+
+def test_runs_as_module_from_repo_root(layout):
+    _, papers, out, expected = layout
+    expected.write_text("papers: []\n", encoding="utf-8")
+    proc = subprocess.run([sys.executable, "-m", "eval.run_eval", *_args(expected, papers, out)],
+                          capture_output=True, text=True)
+    assert proc.returncode == 2, proc.stderr
+    assert "has no papers yet" in proc.stderr
+
+
+def test_does_not_modify_sys_path():
+    source = Path("eval/run_eval.py").read_text(encoding="utf-8")
+    assert "sys.path" not in source
 
 
 def test_ollama_down_exit_3(layout, capsys):

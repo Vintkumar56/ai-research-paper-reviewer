@@ -697,7 +697,7 @@ def run_review(graph, file_path: str, venue: str) -> ReviewState   # consumes st
 
 # Phase B: Tests + eval (CV tracker task 7)
 
-Phase B is done when `pytest -m ollama` passes against the real model, and `python eval\run_eval.py` runs on the owner's papers and writes a results JSON (or refuses clearly if `expected_issues.yaml` is still empty).
+Phase B is done when `pytest -m ollama` passes against the real model, and `python -m eval.run_eval` runs on the owner's papers and writes a results JSON (or refuses clearly if `expected_issues.yaml` is still empty).
 
 ### Task B1: Real-model integration test
 
@@ -754,7 +754,7 @@ def match_paper(exp: PaperExpectation, raised: list[RaisedIssue]) -> PaperEvalRe
 
 **Interfaces:**
 - Produces: `main(argv=None, review_fn: Callable[[str, str], dict] | None = None) -> int`. `review_fn(file, venue)` returns report JSON. The default builds real deps and calls `run_review`.
-  - `python eval\run_eval.py [--expected eval/expected_issues.yaml] [--out-dir eval/results]`
+  - `python -m eval.run_eval [--expected eval/expected_issues.yaml] [--papers-dir eval/papers] [--out-dir eval/results]` (run from the repo root; no `sys.path` change in the script)
   - Empty `papers` → stderr `"eval/expected_issues.yaml has no papers yet. The owner writes it by hand; nothing was run."`, exit 2. Missing paper file → exit 2 naming it.
   - Writes `eval/results/<YYYY-MM-DD>_<model>.json`: `{"date","git_commit","model","settings","n_papers","papers":[PaperEvalResult...],"totals":{"expected","found","missed","extra"}}`, and prints a per-paper table: `file | expected | found | missed | extra`.
 - `eval/expected_issues.yaml` content is exactly a header comment ("Written by hand by the repository owner. Tools must never fill this in."), a commented-out example entry showing both match styles, and `papers: []`.
@@ -763,7 +763,7 @@ def match_paper(exp: PaperExpectation, raised: list[RaisedIssue]) -> PaperEvalRe
 - [ ] **Step 1: Failing tests** (`tmp_path` files, a fake `review_fn`): `test_refuses_empty_expected_file` (exit 2, no results file written); `test_missing_paper_file_exit_2`; `test_writes_results_json_with_n_papers` (one synthetic paper → `n_papers == 1`, totals add up).
 - [ ] **Step 2:** `python -m pytest tests/eval/test_run_eval.py -v` → FAIL.
 - [ ] **Step 3:** Implement and write the templates.
-- [ ] **Step 4:** → PASS; also `python eval\run_eval.py` → exit 2 with the "no papers yet" message.
+- [ ] **Step 4:** → PASS; also `python -m eval.run_eval` → exit 2 with the "no papers yet" message.
 - [ ] **Step 5:** `git add eval tests/eval; git commit -m "feat(eval): eval runner and empty owner-written templates"`
 
 ### Task B4: OWNER ONLY: choose papers, write expected issues, run eval
@@ -771,7 +771,7 @@ def match_paper(exp: PaperExpectation, raised: list[RaisedIssue]) -> PaperEvalRe
 The implementer must not do any part of this task.
 - [ ] Owner adds 3–5 papers to `eval/papers/` (CC-BY or own; unpublished → `eval/papers/private/`) and fills in `SOURCES.md`.
 - [ ] Owner writes `eval/expected_issues.yaml`.
-- [ ] Owner runs `python eval\run_eval.py` with Ollama running, then commits `eval/expected_issues.yaml`, `eval/papers/SOURCES.md`, licence-permitted PDFs, and `eval/results/*.json`.
+- [ ] Owner runs `python -m eval.run_eval` with Ollama running, then commits `eval/expected_issues.yaml`, `eval/papers/SOURCES.md`, licence-permitted PDFs, and `eval/results/*.json`.
 
 ---
 
@@ -934,6 +934,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   Unverified LLM checks went from 12/13 to 5/13 (not more than half), so the conditional llama3.1:8b comparison run was **not** done (owner's rule). No whole call failed. All 5 rejections were per verdict, for a quote not found in the section. Diagnosis against the full parsed paper: 3 of 5 rejected "quotes" are the checklist rule text copied back (ARR-REPRO-03/04/05), and 2 appear nowhere in the paper (ARR-ANON-03, ARR-REPRO-06; likely paraphrases). No pass-without-quote rejections remained. **Caution on the 5 LLM passes:** quotes are verified to exist, not to support the verdict (fix 6). At least one is weak: ARR-REPRO-01 (credit datasets/code with versions) passed on a quote describing tokenization notation. The higher score is partly more resolved checks, not proven correctness. That is what the B4 eval must measure.
 
 - **2026-11-29 · Risks #11 status.** (a), (b), (c) and quote matching are done. (d) one check per call: not now (owner). Remaining failure modes on this paper: rule text quoted as evidence (3) and paraphrased quotes (2). Both are rejected correctly; no change proposed.
+
+- **2026-11-29 · B1–B3 owner decisions: run the eval as a module; extras approved.** The eval runner is started only as `python -m eval.run_eval` from the repo root. The script no longer edits `sys.path` (it had a guarded line so `python eval\run_eval.py` could work). Tests: `test_runs_as_module_from_repo_root`, `test_does_not_modify_sys_path`. Approved additions to B3's interface: `--papers-dir` (default `eval/papers`), exit 3 when Ollama is down and 4 when an index is missing or stale (same codes as the CLI), `:` and `/` in the model name replaced by `-` in the results file name, and an expected issue's `section` may be a section name (`methods`, `front matter`) or a heading (`2 Method`). B1 measured: 5 passed on `tests/fixtures/mini_paper.md` (ARR, llama3, n = 1), 363.0 s wall clock, 13 LLM calls.
 
 ## Risks & open questions
 

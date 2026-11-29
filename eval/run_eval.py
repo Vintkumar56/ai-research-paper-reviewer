@@ -1,6 +1,6 @@
 """Run the reviewer on the owner's eval papers and compare raised issues with eval/expected_issues.yaml.
 
-    python eval\\run_eval.py [--expected eval/expected_issues.yaml] [--papers-dir eval/papers] [--out-dir eval/results]
+    python -m eval.run_eval [--expected eval/expected_issues.yaml] [--papers-dir eval/papers] [--out-dir eval/results]
 
 Writes eval/results/<YYYY-MM-DD>_<model>.json. These numbers are the only eval numbers the project may quote.
 Exit codes: 0 ok, 2 bad input (empty/invalid expected file, missing paper), 3 Ollama unavailable,
@@ -18,16 +18,13 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-if __package__ in (None, ""):  # run as a script (`python eval\run_eval.py`): make `src` and `eval` importable
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import yaml
+from pydantic import ValidationError
 
-import yaml  # noqa: E402
-from pydantic import ValidationError  # noqa: E402
-
-from eval.matching import ExpectedFile, match_paper, raised_issues  # noqa: E402
-from src.config import Settings, load_settings  # noqa: E402
-from src.llm.client import OllamaUnavailableError  # noqa: E402
-from src.rag.store import IndexMissingError, StaleIndexError  # noqa: E402
+from eval.matching import ExpectedFile, match_paper, raised_issues
+from src.config import Settings, load_settings
+from src.llm.client import OllamaUnavailableError
+from src.rag.store import IndexMissingError, StaleIndexError
 
 ReviewFn = Callable[[str, str], dict]
 
@@ -69,7 +66,7 @@ def _settings_json(settings: Settings) -> dict:
 
 
 def main(argv: list[str] | None = None, review_fn: ReviewFn | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python eval\\run_eval.py", description="Expected-vs-raised issue eval")
+    ap = argparse.ArgumentParser(prog="python -m eval.run_eval", description="Expected-vs-raised issue eval")
     ap.add_argument("--expected", default="eval/expected_issues.yaml")
     ap.add_argument("--papers-dir", default="eval/papers")
     ap.add_argument("--out-dir", default="eval/results")
