@@ -1,7 +1,7 @@
 # Phase A (RAG + LangGraph reviewer, CLI) done; A14 fixes landed; Phase B ready to start
 
 **Date:** 2026-11-29
-**Status:** COMPLETED (Phase A + Risks #11 fixes) · Phase B NOT STARTED, unblocked (Risks #11 mitigated; see "Update: Risks #11 round")
+**Status:** COMPLETED (Phase A + Risks #11 fixes + Phase B tasks B1–B3) · **B4 (OWNER ONLY) next**; see "Update: Phase B round"
 **Bead(s):** none (no `bd` on this machine)
 **Epic:** RAG + LangGraph upgrade, `docs/plans/2026-11-29-rag-langgraph-upgrade.md`
 **Chain:** `standalone-a79a248c` seq `1`
@@ -64,6 +64,43 @@ Commits in this round:
 **Quote normalization before this round** (the owner asked to see it): `_norm` = translate “ ” ‘ ’ – — → ASCII, `casefold()`, collapse whitespace. It lacked hyphenation joining, NFKC, soft-hyphen removal and other dash variants. `casefold` already expanded the `ﬁ` ligature, so that one case passed.
 
 Tests now: **169 passed, 1 xfailed** (`-m "not ollama"`).
+
+## Update: Phase B round (B1–B3 done, owner decisions applied; later on 2026-11-29)
+
+Every task was done test-first, one commit per step, never pushed. Tests: **193 passed, 1 xfailed** (`-m "not ollama"`). With `-m ollama` and Ollama running: **5 passed**.
+
+| Hash | Change |
+|---|---|
+| `edbabeb` | **B1:** `tests/fixtures/mini_paper.md` (synthetic, ~780 words, header comment says so) + `tests/integration/test_ollama_e2e.py`. A module fixture skips on `OllamaUnavailableError`, builds a real MiniLM ARR index in a tmp dir, and runs the graph with the real `make_llm`. Five structure-only tests; the timings table prints with `-s`. |
+| `3994d65` | **B2:** `eval/matching.py`. Raised issues = failed checks + weakness comments (ref `"<label>: weakness N"`, section = the canonical name). Duplicate matches are allowed, and one raised issue can satisfy several expectations. 14 tests. |
+| `d5437c7` | **B3:** `eval/run_eval.py` + templates (`expected_issues.yaml` with only the header, a commented example and `papers: []`; `SOURCES.md` with only the header; `results/.gitkeep`). |
+| `ab837a0` | Owner decision: run only as **`python -m eval.run_eval`**. The script's `sys.path` line is gone, and the plan's commands are updated. Tests: run as a module via subprocess; no `sys.path` in the source. |
+| `63dc9bf` | Owner decision: results are named **`eval/results/<YYYY-MM-DD>T<HHMM>_<model>.json`** (run start time), and a same-minute rerun gets `_2`, `_3`, so nothing is overwritten. The JSON gains `started_at`. The clock is the module's `_now()`, monkeypatched in tests. |
+| `511052a` | Owner's `eval/papers/CHOSEN_PAPERS.md` + the four CC BY 4.0 PDFs committed (`acl2023-short-1/-20/-60/-110.pdf`). Claude downloaded 20/60/110 from aclanthology.org and checked each first-page title. Plan open question 1 marked decided. |
+| (this commit) | this handoff update |
+
+**B1 measured** (ARR, llama3, n = 1, i7-12700H / RTX 3050 4 GB): wall clock 363.0 s = steps 363.0 + overhead 0.0. 13 LLM calls. Front matter 45.9 s / 2 calls, Abstract 25.8 / 1, Introduction 43.0 / 2, Method 84.2 / 3, Experiments 103.0 / 3, Limitations 60.9 / 2. The skip path was checked with `REVIEWER_OLLAMA_URL=http://localhost:9`, not by stopping Ollama: "SKIPPED … Ollama is not running at http://localhost:9. Start it with: ollama serve".
+
+**Owner-approved additions beyond the plan's B3 interface:** `--papers-dir` (default `eval/papers`; a paper's `file` is relative to it, so `private/x.pdf` works); exit 3 when Ollama is down and 4 when an index is missing or stale (same as the CLI); `:` and `/` in the model name become `-` in the file name; an expected issue's `section` may be a section name (`methods`, `front matter`) or a heading (`2 Method`). All papers are checked to exist before any review starts, and nothing is written on exit 2, 3 or 4.
+
+**Gotcha:** the RTK hook mangles backslashes in heredocs *and* in `sed` expressions (`eval\run_eval` replacements silently did nothing). Use the Edit tool for any text with backslashes.
+
+**Not done, on purpose:** `SOURCES.md` has no rows and `expected_issues.yaml` is still the empty template (both the owner's). The eval has not been run.
+
+### B4: what the owner does
+
+1. Add the four rows to `eval/papers/SOURCES.md` (`| file | title | source URL | licence | why allowed |`). `CHOSEN_PAPERS.md` has the details.
+2. Write `eval/expected_issues.yaml` by hand: one entry per paper, `venue: arr`, `file:` = the name in `eval/papers/`. Each issue uses exactly one of:
+   - `check_id:` an exact id from `data/guidelines/checklists/arr.yaml`. It counts as found only if that check **fails**. `unverified` or `not_applicable` doesn't count.
+   - `section:` + `keywords: [...]`: found if a **weakness** comment on that section contains every keyword (case-insensitive). Only the comment text is searched, not its quote.
+3. With Ollama running, from the repo root:
+   ```powershell
+   .\venv\Scripts\Activate.ps1
+   python -m src.cli doctor
+   python -m eval.run_eval
+   ```
+   An invalid YAML or a missing paper → exit 2 naming it. Results go to `eval/results/<date>T<HHMM>_llama3.json` and are never overwritten.
+4. Commit `eval/expected_issues.yaml`, `eval/papers/SOURCES.md` and `eval/results/*.json` (the PDFs are already committed).
 
 ## Where We Are (as of the first round; see the update above for later changes)
 
@@ -234,17 +271,17 @@ Front matter 110.9, Abstract 80.3, Intro 105.7, Methodology 271.7, Experiments 3
 ## Where We're Going (Phase B handoff)
 
 0. ~~Owner decision on Risks #11~~: **done** ((a), (b), (c) + quote matching; (d) deferred). The default model stays `llama3`; the owner decides any switch. Still optional: ask the owner to delete the 2 breadcrumb lines in the ACM raw file, then rebuild ACM.
-1. **B1:** `tests/fixtures/mini_paper.md` (synthetic, ~700 words), plus `tests/integration/test_ollama_e2e.py` marked `ollama`. It skips when Ollama is down and builds a real ARR index in `tmp_path` with `MiniLMEmbedder`. Assert structure only (plan lines ~709–722). Check: skip with Ollama stopped; PASS with it running; print timings with `-s`.
-2. **B2:** `eval/__init__.py`, `eval/matching.py` (`ExpectedIssue`, `PaperExpectation`, `ExpectedFile`, `RaisedIssue`, `PaperEvalResult`, `raised_issues`, `match_paper`), plus tests in `tests/eval/`. Synthetic data only.
-3. **B3:** `eval/run_eval.py` (exit 2 on empty `papers`), `eval/expected_issues.yaml` (header + commented example + `papers: []`), `eval/papers/SOURCES.md` (header only), `eval/results/.gitkeep`.
-4. **B4:** OWNER ONLY. Don't touch. Note: `eval/papers/acl2023-short-1.pdf` is already there, untracked. Leave it untracked until the owner decides (open question 1).
+1. ~~B1~~ **done** (`edbabeb`). See "Update: Phase B round" below.
+2. ~~B2~~ **done** (`3994d65`).
+3. ~~B3~~ **done** (`d5437c7`, then `ab837a0` and `63dc9bf` after the owner's decisions).
+4. **B4: OWNER ONLY, next.** The four papers are committed (`511052a`). The owner fills in the `SOURCES.md` rows and writes `expected_issues.yaml`, then runs `python -m eval.run_eval` (steps in "B4: what the owner does" below). The implementer touches none of it.
 5. Then Phase C (C1 progress adapter → C2 Streamlit app → C3 deletions, which needs owner approval → C4 README → C5 demo).
 
 ## Risks & Blockers
 
 - **Risks #11:** mitigated (unverified LLM checks 12/13 → 5/13). The remaining rejections are rule text quoted as evidence and paraphrased quotes, both rejected correctly. The new risk is the other direction: weak-but-real quotes now pass (ARR-REPRO-01 example). B4's eval is the only measure of verdict correctness.
 - **B1 fakes:** `CheckVerdict.paper_quote` is now required, so any new fake or fixture must pass `paper_quote=""` explicitly.
-- **Speed (Risks #1):** ~12.5 min per short paper; 27 calls at 7–80 s each. B1 on the mini paper should take a few minutes.
+- **Speed (Risks #1):** ~12.5 min per short paper; 27 calls at 7–80 s each. B1 on the mini paper took 363.0 s (13 calls). The four-paper eval should take roughly 45–60 min (estimate from the A14 paper, not measured).
 - **n = 1:** the 68.8 → 64.3 difference is not meaningful. The prompts changed (batching), so outputs differ even at temperature 0.
 - **RTK hook:** heredocs with escaped Python sometimes fail to parse. Use the Write tool + `python script.py`.
 
@@ -252,7 +289,7 @@ Front matter 110.9, Abstract 80.3, Intro 105.7, Methodology 271.7, Experiments 3
 
 - ~~Risks #11 options~~: answered (a/b/c yes, d not now). Open: should the README's Performance section quote run 3 (the code that ships), or wait for B1 timings? The plan allows A14/B1 numbers with hardware and n.
 - Does the owner want to try `llama3.1:8b` anyway? The conditional run wasn't triggered, so there's no data on it.
-- Commit eval PDFs or keep them local (plan open question 1, B4)?
+- ~~Commit eval PDFs or keep them local (plan open question 1)?~~ Answered: commit them (done, `511052a`).
 - Should the ACM breadcrumb lines (`ACM Logo`, `HomePublicationsPolicies…`) be removed?
 
 ## Quick Start for Next Session
@@ -266,9 +303,11 @@ src/graph/section_worker.py   src/llm/schemas.py   src/llm/client.py   src/graph
 
 # Verify current state (venv)
 source venv/Scripts/activate
-python -m pytest -m "not ollama" -q      # expect 169 passed, 1 xfailed
+python -m pytest -m "not ollama" -q      # expect 193 passed, 1 xfailed
+python -m pytest -m ollama -v -s         # real llama3, ~6 min; skips if Ollama is down
 python -m src.cli doctor                 # expect all [ok]
+python -m eval.run_eval                  # exit 2 until the owner writes expected_issues.yaml
 
 # Next action
-# Start Task B1 (tests/fixtures/mini_paper.md + tests/integration/test_ollama_e2e.py, marked ollama).
+# B4 is the OWNER's. After B4 is committed: Phase C, Task C1 (progress adapter).
 ```
