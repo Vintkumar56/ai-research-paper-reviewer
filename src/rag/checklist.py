@@ -12,7 +12,9 @@ from pydantic import BaseModel, Field, HttpUrl, model_validator
 from src.parsing.sections import CANONICAL
 
 Category = Literal["formatting", "structure", "ethics_reproducibility", "presentation"]
-DeterministicKind = Literal["section_present", "abstract_max_words", "front_matter_label", "min_references"]
+DeterministicKind = Literal[
+    "section_present", "section_absent", "abstract_max_words", "front_matter_label", "min_references"
+]
 MAX_LLM_ITEMS_PER_SECTION = 8
 _PREFIX = {"ieee": "IEEE", "acm": "ACM", "arr": "ARR"}
 

@@ -16,7 +16,6 @@ PRESENT = [v for v in VENUES if (CHECKLIST_DIR / f"{v}.yaml").exists()]
 MIN_ITEMS = {"ieee": 12, "acm": 9, "arr": 12}
 
 
-@pytest.mark.xfail(strict=True, reason="checklists are committed one at a time after owner review (Task A4)")
 def test_all_three_checklists_exist():
     assert PRESENT == list(VENUES)
 

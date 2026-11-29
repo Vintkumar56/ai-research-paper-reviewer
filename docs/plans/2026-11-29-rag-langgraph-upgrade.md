@@ -347,7 +347,7 @@ def parse_paper(path: Path) -> ParsedPaper
 - Produces:
 ```python
 Category = Literal["formatting", "structure", "ethics_reproducibility", "presentation"]
-DeterministicKind = Literal["section_present", "abstract_max_words", "front_matter_label", "min_references"]
+DeterministicKind = Literal["section_present", "section_absent", "abstract_max_words", "front_matter_label", "min_references"]  # section_absent added 2026-11-29 (owner)
 class DeterministicSpec(BaseModel): kind: DeterministicKind; params: dict[str, str | int]
 class ChecklistItem(BaseModel):
     id: str                      # ^(IEEE|ACM|ARR)-[A-Z]+-\d{2}$
@@ -531,7 +531,7 @@ def run_deterministic(item: ChecklistItem, paper: ParsedPaper, venue: str) -> Ch
 ```
 - `score = round(100 * passed_weight / applicable_weight, 1)`; `None` when `applicable_weight == 0`.
 - `merge_llm_verdicts`: the tuple's `str` is the section label. Use the merge rule from the Design. When the list is empty: `unverified` with rationale `"no matching section found in paper"`, or, if `failed_sections` is non-empty, `"LLM output invalid for: <labels>"`. Evidence comes from the deciding verdict. `guideline_chunk_id` is the deciding verdict's chunk id.
-- Deterministic kinds: `section_present{section}` (pass if any section has that canonical name and ≥ 30 words); `abstract_max_words{max_words}` (n/a when there's no abstract, so that it isn't double-penalised; abstract presence is its own `section_present` check); `front_matter_label{pattern}` (case-insensitive regex in `front_matter` + `abstract` + first 4000 chars); `min_references{min}`. `guideline_chunk_id = f"{venue}:{item.id}"`. Rationale states the measured value (e.g. `"abstract has 287 words; limit 250"`).
+- Deterministic kinds: `section_present{section}` (pass if any section has that canonical name and ≥ 30 words); `section_absent{section}` (pass if no section has that canonical name; on fail the rationale names the heading found, e.g. `"found section 'Acknowledgments'"`); `abstract_max_words{max_words}` (n/a when there's no abstract, so that it isn't double-penalised; abstract presence is its own `section_present` check); `front_matter_label{pattern}` (case-insensitive regex in `front_matter` + `abstract` + first 4000 chars); `min_references{min}`. `guideline_chunk_id = f"{venue}:{item.id}"`. Rationale states the measured value (e.g. `"abstract has 287 words; limit 250"`).
 
 - [ ] **Step 1: Failing tests:**
 ```python
@@ -542,7 +542,7 @@ def test_compute_score_weighted_excludes_na_and_unverified():
     assert s.unverified == ["E"] and s.not_applicable == ["D"]
 def test_compute_score_none_when_nothing_applicable(): ...
 ```
-plus `test_by_category_scores`, `test_merge_llm_verdicts_across_parts` (part1 fail + part2 pass → pass, evidence from part2), `test_merge_all_fail`, `test_merge_empty_is_unverified`, `test_merge_failed_sections_rationale`, and for deterministic: `test_section_present_pass_and_fail`, `test_abstract_max_words_reports_count`, `test_front_matter_label_index_terms`, `test_min_references`.
+plus `test_by_category_scores`, `test_merge_llm_verdicts_across_parts` (part1 fail + part2 pass → pass, evidence from part2), `test_merge_all_fail`, `test_merge_empty_is_unverified`, `test_merge_failed_sections_rationale`, and for deterministic: `test_section_present_pass_and_fail`, `test_section_absent_pass_and_fail` (fail rationale contains the found heading), `test_abstract_max_words_reports_count`, `test_front_matter_label_index_terms`, `test_min_references`.
 - [ ] **Step 2:** `python -m pytest tests/scoring -v` → FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** → PASS.
@@ -630,7 +630,7 @@ def report_to_json(state: ReviewState, checklist: Checklist, store: GuidelineSto
 ```
 - `compliance_node` runs every deterministic item. For every llm item it collects `(outcome.section.label, verdict)` from outcomes whose section name is in `applies_to`, and passes the labels of outcomes with errors as `failed_sections` → `merge_llm_verdicts`.
 - Report (Markdown) contents, built from state only:
-  1. A disclaimer line ("Automated review by local llama3; verdicts can be wrong. Every point below links to its check and guideline source.").
+  1. A disclaimer line ("Automated review by local llama3; verdicts can be wrong. Every point below links to its check and guideline source."). For venue `arr`, also the line "ARR checks assume an anonymized review version; camera-ready papers will fail anonymity checks by design." (owner, 2026-11-29; test `test_report_arr_header_has_anonymity_note`).
   2. Venue, model, file name.
   3. Overall + per-category score with `passed_weight/applicable_weight` and check counts.
   4. A check table: id, rule, verdict, method, evidence quote + section, guideline citation `source_file § section`.
@@ -844,7 +844,7 @@ Main:    [Venue ▼ IEEE / ACM / ARR]  [Upload PDF/DOCX/TXT/MD]  [Review]
 - [ ] **Step 3:** Run `python scripts\export_mermaid.py`, then rewrite `README.md` with these sections:
   1. **What it does**, one paragraph, factual.
   2. **How it works**: the Mermaid block and a node-by-node table (what each node does, which make LLM calls).
-  3. **Guideline corpus**: three venues, paraphrased checklists AI-drafted and owner-reviewed, how to add official docs with `guideline_sources.py` / `build_index.py`, the copyright note.
+  3. **Guideline corpus**: three venues, paraphrased checklists AI-drafted and owner-reviewed, the ARR note "ARR checks assume an anonymized review version; camera-ready papers will fail anonymity checks by design.", how to add official docs with `guideline_sources.py` / `build_index.py`, the copyright note.
   4. **Scoring**: the formula, and that `n/a` and `unverified` are excluded.
   5. **Run on Windows**: install Ollama, `ollama pull llama3`, create the venv, install CPU torch first, then `pip install -r requirements.txt`, `python scripts\build_index.py --venue all`, `python run_app.py` or `python -m src.cli review ...`, `python -m src.cli doctor`, the install size/time measured in Task 0.
   6. **Tests**: `pytest -m "not ollama"` and `pytest -m ollama`.
@@ -891,6 +891,7 @@ git log --oneline main..HEAD                # one commit per step
 7. **Version drift.** LangGraph/langchain APIs change quickly. *Mitigation:* exact pins, and `structured_call` is the only place touching langchain-ollama.
 8. **Eval size.** 3–5 papers is a tiny sample. *Mitigation:* the README always states *n* and makes no generalised accuracy claims.
 9. **ACM checklist is smaller (9 items: 4 deterministic, 5 LLM).** ACM's official pages contain fewer rules checkable from a paper's text; the owner decided (2026-11-29) not to pad it, dropping two weak items and the "ACM Reference Format" check (review versions often lack it). The minimum item count for ACM is therefore 9, not 12. *Effect:* ACM scores rest on fewer checks than IEEE/ARR, so they are less comparable across venues; the report shows the check count next to every score.
+10. **ARR AI-use disclosure is out of scope.** ARR collects AI-assistant disclosure in the submission form (Responsible NLP checklist E1), and review versions must not contain Acknowledgments, so it cannot be checked from review-version text. The owner dropped ARR-ETHICS-04 (2026-11-29). The README limitations must say so.
 
 **Open questions for the owner**
 1. Should eval PDFs (CC-BY) be committed, or kept local with only `SOURCES.md` committed? The plan allows both; decide at B4.

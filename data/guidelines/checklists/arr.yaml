@@ -1,0 +1,172 @@
+# ACL Rolling Review checklist: rules paraphrased in our own words from the official ACL/ARR
+# pages listed under `sources`. Not a copy of ACL/ARR text.
+# Only rules that can be checked from a paper's extracted text are included; page limits,
+# fonts, margins, A4 size, line-number ruler, text-reuse caps and OpenReview profile rules are out of scope.
+# The tool treats every paper as a REVIEW version (pre-submission).
+venue: arr
+title: "ACL Rolling Review paper checklist (paraphrased). ARR checks assume an anonymized review version; camera-ready papers will fail anonymity checks by design."
+drafted_note: "AI-drafted from the listed sources on 2026-11-29; reviewed by Vinit Kumar on 2026-11-29. ARR checks assume an anonymized review version; camera-ready papers will fail anonymity checks by design."
+sources:
+  - title: ACL paper formatting guidelines (ACLPUB)
+    url: https://acl-org.github.io/ACLPUB/formatting.html
+    save_as: formatting.md
+  - title: ACL Rolling Review - Call for Papers
+    url: https://aclrollingreview.org/cfp
+    save_as: cfp.md
+  - title: ARR Responsible NLP Research checklist
+    url: https://aclrollingreview.org/responsibleNLPresearch/
+    save_as: responsible-nlp-checklist.md
+
+items:
+  # ---------- deterministic (plain Python) ----------
+  - id: ARR-STRUCT-01
+    category: structure
+    rule: The paper includes an abstract.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: abstract}}
+    weight: 2
+    source_url: https://acl-org.github.io/ACLPUB/formatting.html
+    source_section: Abstract
+  - id: ARR-FORMAT-01
+    category: formatting
+    rule: The abstract has no more than 200 words.
+    applies_to: [abstract]
+    method: deterministic
+    deterministic: {kind: abstract_max_words, params: {max_words: 200}}
+    weight: 2
+    source_url: https://acl-org.github.io/ACLPUB/formatting.html
+    source_section: Abstract
+  - id: ARR-STRUCT-02
+    category: structure
+    rule: The paper has a section titled "Limitations" (papers without one are desk rejected).
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: limitations}}
+    weight: 3
+    source_url: https://aclrollingreview.org/cfp
+    source_section: Limitations (required section)
+  - id: ARR-STRUCT-03
+    category: structure
+    rule: The paper has a reference list for the prior and related work it uses.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: min_references, params: {min: 1}}
+    weight: 2
+    source_url: https://acl-org.github.io/ACLPUB/formatting.html
+    source_section: Citations
+  - id: ARR-STRUCT-05
+    category: structure
+    rule: The review version has no Acknowledgments section.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_absent, params: {section: acknowledgments}}
+    weight: 2
+    source_url: https://acl-org.github.io/ACLPUB/formatting.html
+    source_section: Acknowledgments
+
+  # ---------- llm-judged (one section at a time) ----------
+  - id: ARR-STRUCT-04
+    category: structure
+    rule: The Limitations section only discusses limitations of the work already presented; it adds no new experiments, figures, methods or results.
+    applies_to: [limitations]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/cfp
+    source_section: Limitations (required section)
+  - id: ARR-ETHICS-01
+    category: ethics_reproducibility
+    rule: The limitations name the strong assumptions behind the results and how far the claims reach (e.g. how many datasets, languages or runs were tested).
+    applies_to: [limitations]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: A1. Limitations
+  - id: ARR-ETHICS-02
+    category: ethics_reproducibility
+    rule: The paper discusses possible risks of the work, such as misuse, harm, environmental cost, fairness, privacy or security concerns.
+    applies_to: [ethics, limitations, discussion, conclusion]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: A2. Risks
+  - id: ARR-ANON-01
+    category: formatting
+    rule: The review version does not name the authors or their affiliations.
+    applies_to: [front_matter]
+    method: llm
+    weight: 3
+    source_url: https://aclrollingreview.org/cfp
+    source_section: Instructions for Two-Way Anonymized Review
+  - id: ARR-ANON-02
+    category: formatting
+    rule: Citations of the authors' own earlier work are written in the third person ("Smith showed"), not in a way that reveals who the authors are ("we previously showed").
+    applies_to: [introduction, related_work]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/cfp
+    source_section: Instructions for Two-Way Anonymized Review
+  - id: ARR-ANON-03
+    category: formatting
+    rule: Links to code, data or other material are anonymized and accessible to reviewers; no download-tracking file hosts (e.g. Dropbox) or "available on request" resources are relied on.
+    applies_to: [methods, experiments]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/cfp
+    source_section: Instructions for Two-Way Anonymized Review
+  - id: ARR-REPRO-01
+    category: ethics_reproducibility
+    rule: Datasets, code or models taken from others are credited to their creators, with the version used. Not applicable if no existing artifacts are used.
+    applies_to: [methods, experiments]
+    method: llm
+    weight: 1
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: B1. Citing artifact creators
+  - id: ARR-REPRO-02
+    category: ethics_reproducibility
+    rule: The licence or terms of use of each artifact used or released are stated. Not applicable if no artifacts are used or released.
+    applies_to: [methods, experiments]
+    method: llm
+    weight: 1
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: B2. Licences and terms of use
+  - id: ARR-REPRO-03
+    category: ethics_reproducibility
+    rule: The data is documented, including its language and domain and the number of examples in each train / dev / test split. Not applicable if no datasets are used.
+    applies_to: [methods, experiments]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: B5-B6. Artifact documentation and statistics
+  - id: ARR-REPRO-04
+    category: ethics_reproducibility
+    rule: For computational experiments, the paper reports model sizes (parameter counts), the compute used (e.g. GPU hours) and the hardware. Not applicable if there are no computational experiments.
+    applies_to: [methods, experiments]
+    method: llm
+    weight: 1
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: C1. Parameters and compute budget
+  - id: ARR-REPRO-05
+    category: ethics_reproducibility
+    rule: The experimental setup is described, including the hyperparameter search, the chosen values and which data split was used for tuning (not the test set). Not applicable if there are no computational experiments.
+    applies_to: [methods, experiments]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: C2. Experimental setup and hyperparameters
+  - id: ARR-REPRO-06
+    category: ethics_reproducibility
+    rule: Reported results say whether they come from a single run or are aggregated (mean, max over seeds), ideally with error bars or other summary statistics.
+    applies_to: [experiments]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: C3. Descriptive statistics
+  - id: ARR-ETHICS-03
+    category: ethics_reproducibility
+    rule: If human annotators or participants were involved, the paper reports how they were recruited and paid, how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.
+    applies_to: [methods, experiments, ethics]
+    method: llm
+    weight: 2
+    source_url: https://aclrollingreview.org/responsibleNLPresearch/
+    source_section: D. Human annotators and participants

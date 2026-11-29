@@ -78,3 +78,15 @@ def test_max_eight_llm_items_per_section():
     raw["items"].append(_llm_item(8))  # 9 on methods
     with pytest.raises(ValidationError, match="at most 8"):
         Checklist.model_validate(raw)
+
+
+def test_section_absent_kind_accepted():
+    raw = _raw()
+    raw["items"].append({
+        "id": "ARR-STRUCT-09", "category": "structure", "rule": "No acknowledgments in review version.",
+        "applies_to": ["paper"], "method": "deterministic",
+        "deterministic": {"kind": "section_absent", "params": {"section": "acknowledgments"}},
+        "weight": 2, "source_url": "https://example.org/formatting", "source_section": "Acknowledgments",
+    })
+    cl = Checklist.model_validate(raw)
+    assert cl.items[-1].deterministic.kind == "section_absent"
