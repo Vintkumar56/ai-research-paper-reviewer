@@ -12,6 +12,8 @@ from src.rag.checklist import load_checklist
 CHECKLIST_DIR = Path("data/guidelines/checklists")
 RAW_DIR = Path("data/guidelines/raw")
 PRESENT = [v for v in VENUES if (CHECKLIST_DIR / f"{v}.yaml").exists()]
+# ACM's sources contain fewer text-checkable rules; owner decided 2026-11-29 not to pad it.
+MIN_ITEMS = {"ieee": 12, "acm": 9, "arr": 12}
 
 
 @pytest.mark.xfail(strict=True, reason="checklists are committed one at a time after owner review (Task A4)")
@@ -23,7 +25,7 @@ def test_all_three_checklists_exist():
 def test_checklist_is_complete(venue):
     cl = load_checklist(venue, CHECKLIST_DIR)
     assert cl.venue == venue
-    assert len(cl.items) >= 12
+    assert len(cl.items) >= MIN_ITEMS[venue]
     assert sum(i.method == "deterministic" for i in cl.items) >= 4
     assert all(i.source_url and i.source_section for i in cl.items)
     assert "AI-drafted" in cl.drafted_note and "reviewed by" in cl.drafted_note

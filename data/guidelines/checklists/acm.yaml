@@ -1,0 +1,106 @@
+# ACM checklist: rules paraphrased in our own words from the official ACM pages and the
+# acmart user guide listed under `sources`. Not a copy of ACM text.
+# Only rules that can be checked from a paper's extracted text are included; template
+# mechanics (fonts, margins, CCSXML metadata, \Description alt text, TAPS workflow) are out of scope.
+venue: acm
+title: ACM paper checklist (paraphrased)
+drafted_note: "AI-drafted from the listed sources on 2026-11-29; reviewed by Vinit Kumar on 2026-11-29."
+sources:
+  - title: ACM Primary Article Template (proceedings-template page)
+    url: https://www.acm.org/publications/proceedings-template
+    save_as: proceedings-template.txt
+    notes: Page now describes the new review / final-submission workflow; sigconf for proceedings.
+  - title: The 2012 ACM Computing Classification System
+    url: https://www.acm.org/publications/class-2012
+    save_as: ccs-2012.txt
+  - title: ACM Policy on Authorship (updated 2026-05-14)
+    url: https://www.acm.org/publications/policies/new-acm-policy-on-authorship
+    save_as: authorship-policy.md
+  - title: ACM Publications Policy on Research Involving Human Participants and Subjects
+    url: https://www.acm.org/publications/policies/research-involving-human-participants-and-subjects
+    save_as: human-participants-policy.txt
+  - title: acmart LaTeX class - User's guide (CTAN, v2.22)
+    url: https://ctan.org/pkg/acmart
+    save_as: acmart-guide.txt
+    notes: Section 2 (User's guide) only.
+
+items:
+  # ---------- deterministic (plain Python) ----------
+  - id: ACM-STRUCT-01
+    category: structure
+    rule: The paper includes an abstract.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: section_present, params: {section: abstract}}
+    weight: 2
+    source_url: https://ctan.org/pkg/acmart
+    source_section: 2.3 Top matter
+  - id: ACM-FORMAT-01
+    category: formatting
+    rule: The paper lists ACM CCS concepts.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: front_matter_label, params: {pattern: "ccs concepts"}}
+    weight: 3
+    source_url: https://ctan.org/pkg/acmart
+    source_section: 2.3 Top matter
+  - id: ACM-FORMAT-02
+    category: formatting
+    rule: The paper lists keywords.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: front_matter_label, params: {pattern: "keywords"}}
+    weight: 2
+    source_url: https://ctan.org/pkg/acmart
+    source_section: 2.3 Top matter
+  - id: ACM-STRUCT-02
+    category: structure
+    rule: The paper has a reference list documenting the prior publications it builds on.
+    applies_to: [paper]
+    method: deterministic
+    deterministic: {kind: min_references, params: {min: 1}}
+    weight: 2
+    source_url: https://www.acm.org/publications/policies/new-acm-policy-on-authorship
+    source_section: Criteria for Submission
+
+  # ---------- llm-judged (one section at a time) ----------
+  - id: ACM-ETHICS-01
+    category: ethics_reproducibility
+    rule: If AI tools were used to carry out the research (e.g. data generation, coding, analysis, experiments), the methods describe that use in detail. AI used only to help write the paper needs no disclosure. Not applicable if no such use is indicated.
+    applies_to: [methods]
+    method: llm
+    weight: 2
+    source_url: https://www.acm.org/publications/policies/new-acm-policy-on-authorship
+    source_section: Use of Artificial Intelligence
+  - id: ACM-ETHICS-02
+    category: ethics_reproducibility
+    rule: If the work extends the authors' earlier publication (e.g. a journal version of a conference paper), that earlier work is cited and the new contribution is explained. Not applicable when nothing indicates an earlier version.
+    applies_to: [introduction, related_work]
+    method: llm
+    weight: 1
+    source_url: https://www.acm.org/publications/policies/new-acm-policy-on-authorship
+    source_section: Criteria for Submission
+  - id: ACM-ETHICS-03
+    category: ethics_reproducibility
+    rule: People who helped but are not authors are thanked at the end of the paper, before the references, with their roles described.
+    applies_to: [acknowledgments]
+    method: llm
+    weight: 1
+    source_url: https://www.acm.org/publications/policies/new-acm-policy-on-authorship
+    source_section: Criteria for Authorship
+  - id: ACM-ETHICS-04
+    category: ethics_reproducibility
+    rule: If the research involved human participants or their identifiable data, the paper indicates it met ethical standards such as review-board approval where required, informed consent and privacy protection. Not applicable otherwise.
+    applies_to: [methods, ethics]
+    method: llm
+    weight: 2
+    source_url: https://www.acm.org/publications/policies/research-involving-human-participants-and-subjects
+    source_section: Policy Statement
+  - id: ACM-ETHICS-05
+    category: ethics_reproducibility
+    rule: Funding and grant sponsors are acknowledged in the Acknowledgments section rather than in title-area footnotes. Not applicable when there is no indication of funding.
+    applies_to: [acknowledgments, front_matter]
+    method: llm
+    weight: 1
+    source_url: https://ctan.org/pkg/acmart
+    source_section: 2.14 Acknowledgments

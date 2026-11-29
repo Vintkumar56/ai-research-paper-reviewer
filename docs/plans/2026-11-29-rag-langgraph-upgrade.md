@@ -371,7 +371,7 @@ def load_checklist(venue: str, checklist_dir: Path) -> Checklist
 - [ ] **Step 2:** `python -m pytest tests/rag/test_checklist.py -v` → FAIL.
 - [ ] **Step 3:** Implement `src/rag/checklist.py`.
 - [ ] **Step 4:** Same command → PASS. Commit: `git add src/rag tests/rag tests/fixtures; git commit -m "feat(rag): checklist schema and loader"`.
-- [ ] **Step 5: Write `tests/rag/test_real_checklists.py`**, parametrized over `VENUES`: loads without error; ≥ 12 items; ≥ 4 deterministic; every item has `source_url` and `source_section`; `drafted_note` mentions "AI-drafted" and "reviewed by". Plus `test_rules_are_paraphrased`: for each venue, if `data/guidelines/raw/<venue>/` holds text files, no rule shares a run of 8 consecutive words (lowercased, punctuation stripped) with them (`pytest.skip` when raw docs are absent).
+- [ ] **Step 5: Write `tests/rag/test_real_checklists.py`**, parametrized over `VENUES`: loads without error; ≥ 12 items (ACM: ≥ 9, owner decision 2026-11-29, see Risks #9); ≥ 4 deterministic; every item has `source_url` and `source_section`; `drafted_note` mentions "AI-drafted" and "reviewed by". Plus `test_rules_are_paraphrased`: for each venue, if `data/guidelines/raw/<venue>/` holds text files, no rule shares a run of 8 consecutive words (lowercased, punctuation stripped) with them (`pytest.skip` when raw docs are absent).
 - [ ] **Step 6: Draft `ieee.yaml`.** Read the official IEEE conference author pages (candidates, verify at drafting time: `https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/` and the IEEE conference template page `https://www.ieee.org/conferences/publishing/templates.html`). Write every `rule` in your own words. Take numeric values (abstract word limits etc.) only from the page, and cite the section heading. Fill `sources` with each URL and `save_as`. `drafted_note: "AI-drafted from the listed sources on <date>; reviewed by <owner> on <date>."`
 - [ ] **Step 7: OWNER REVIEW.** Show the owner the file. The owner edits and approves. Do not commit before an explicit approval. Then run `python -m pytest tests/rag/test_real_checklists.py -k ieee -v` → PASS, then `git add data/guidelines/checklists/ieee.yaml; git commit -m "data: IEEE conference checklist (paraphrased, owner-reviewed)"`.
 - [ ] **Step 8: Draft `acm.yaml`** the same way (candidates: `https://www.acm.org/publications/proceedings-template` for `acmart`/sigconf requirements incl. CCS concepts and keywords; `https://www.acm.org/publications/policies` for authorship/citation policies).
@@ -620,7 +620,7 @@ def review_section_node(task: SectionTask, deps: GraphDeps) -> dict   # {"outcom
 ```python
 def timed(node: str): ...   # decorator: appends NodeTiming(node, node, seconds) to the returned dict's "timings"
 def parse_node(state: ReviewState, deps: GraphDeps) -> dict              # {"paper": parse_paper(Path(file_path))}
-def split_node(state: ReviewState, deps: GraphDeps) -> dict              # {"section_parts": fit_to_budget(sections minus references/acknowledgments, budget)}
+def split_node(state: ReviewState, deps: GraphDeps) -> dict              # {"section_parts": fit_to_budget(sections minus references ONLY, budget)}  # acknowledgments stay reviewable (owner, 2026-11-29)
 def route_sections(state: ReviewState) -> list[Send] | str               # [Send("review_section", {"section": s, "venue": v})], or "compliance" if no parts
 def compliance_node(state: ReviewState, deps: GraphDeps) -> dict         # {"check_results": [...]} in checklist order
 def aggregate_node(state: ReviewState, deps: GraphDeps) -> dict          # {"score": compute_score(check_results)}
@@ -641,7 +641,7 @@ def report_to_json(state: ReviewState, checklist: Checklist, store: GuidelineSto
   9. Index manifest (fingerprint, built_at).
 - JSON contains the same data (Pydantic `model_dump`) plus `schema_version: 1`.
 
-- [ ] **Step 1: Failing tests:** `test_split_node_drops_references_and_respects_budget`; `test_route_sections_sends_one_per_part`; `test_route_sections_no_parts_goes_to_compliance`; `test_compliance_node_merges_and_runs_deterministic` (outcomes for 2 parts of methods → 1 merged result per llm check, plus deterministic results); `test_compliance_marks_unverified_on_errors`; `test_aggregate_matches_compute_score`; `test_report_every_failed_check_has_citation` (each fail row contains `" § "` and the chunk's `source_file`); `test_report_lists_unverified`; `test_report_has_no_numbers_not_in_state` (the score string in Markdown equals `state["score"].overall.score`); `test_report_json_roundtrip` (`json.dumps` succeeds; `schema_version == 1`).
+- [ ] **Step 1: Failing tests:** `test_split_node_drops_references_and_respects_budget`; `test_split_node_keeps_acknowledgments` (IEEE-ETHICS-02, ACM-ETHICS-03/05 read it); `test_route_sections_sends_one_per_part`; `test_route_sections_no_parts_goes_to_compliance`; `test_compliance_node_merges_and_runs_deterministic` (outcomes for 2 parts of methods → 1 merged result per llm check, plus deterministic results); `test_compliance_marks_unverified_on_errors`; `test_aggregate_matches_compute_score`; `test_report_every_failed_check_has_citation` (each fail row contains `" § "` and the chunk's `source_file`); `test_report_lists_unverified`; `test_report_has_no_numbers_not_in_state` (the score string in Markdown equals `state["score"].overall.score`); `test_report_json_roundtrip` (`json.dumps` succeeds; `schema_version == 1`).
 - [ ] **Step 2:** `python -m pytest tests/graph/test_nodes.py tests/test_report.py -v` → FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** → PASS.
@@ -890,6 +890,7 @@ git log --oneline main..HEAD                # one commit per step
 6. **Windows install pain.** torch/faiss wheel availability for cp312 at execution time, long paths, the space in the user path. *Mitigation:* CPU torch installed first and checked, FAISS index I/O via Python bytes, tests use paths containing spaces.
 7. **Version drift.** LangGraph/langchain APIs change quickly. *Mitigation:* exact pins, and `structured_call` is the only place touching langchain-ollama.
 8. **Eval size.** 3–5 papers is a tiny sample. *Mitigation:* the README always states *n* and makes no generalised accuracy claims.
+9. **ACM checklist is smaller (9 items: 4 deterministic, 5 LLM).** ACM's official pages contain fewer rules checkable from a paper's text; the owner decided (2026-11-29) not to pad it, dropping two weak items and the "ACM Reference Format" check (review versions often lack it). The minimum item count for ACM is therefore 9, not 12. *Effect:* ACM scores rest on fewer checks than IEEE/ARR, so they are less comparable across venues; the report shows the check count next to every score.
 
 **Open questions for the owner**
 1. Should eval PDFs (CC-BY) be committed, or kept local with only `SOURCES.md` committed? The plan allows both; decide at B4.
