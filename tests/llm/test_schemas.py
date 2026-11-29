@@ -45,37 +45,55 @@ def test_validate_verdicts_accepts_good_output():
     validate_verdicts(ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05"), _v("ARR-REPRO-06", "fail", "")]), CTX)
 
 
-def test_validate_verdicts_rejects_fabricated_quote():
-    out = ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", quote="we used five random seeds"), _v("ARR-REPRO-06", "fail", "")])
-    with pytest.raises(InvalidOutput, match="paper_quote"):
-        validate_verdicts(out, CTX)
+def _split(*verdicts):
+    from src.llm.schemas import split_verdicts
+
+    return split_verdicts(ComplianceVerdicts(verdicts=list(verdicts)), CTX)
 
 
-def test_validate_verdicts_rejects_unknown_chunk_id():
-    out = ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", chunk="arr:made-up#9"), _v("ARR-REPRO-06", "fail", "")])
-    with pytest.raises(InvalidOutput, match="arr:made-up#9"):
-        validate_verdicts(out, CTX)
+def test_fabricated_quote_invalidates_only_that_verdict():
+    s = _split(_v("ARR-REPRO-05", quote="we used five random seeds"), _v("ARR-REPRO-06", "fail", ""))
+    assert [v.check_id for v in s.valid] == ["ARR-REPRO-06"]
+    assert list(s.invalid) == ["ARR-REPRO-05"] and "paper_quote" in s.invalid["ARR-REPRO-05"]
+    validate_verdicts(ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", quote="five seeds"), _v("ARR-REPRO-06", "fail", "")]), CTX)
 
 
-def test_validate_verdicts_rejects_missing_and_extra_check_ids():
-    with pytest.raises(InvalidOutput, match="missing.*ARR-REPRO-06"):
-        validate_verdicts(ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05")]), CTX)
-    extra = ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05"), _v("ARR-REPRO-06", "fail", ""), _v("ARR-XX-01", "fail", "")])
-    with pytest.raises(InvalidOutput, match="unexpected.*ARR-XX-01"):
-        validate_verdicts(extra, CTX)
-    dup = ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05"), _v("ARR-REPRO-05"), _v("ARR-REPRO-06", "fail", "")])
-    with pytest.raises(InvalidOutput, match="duplicate"):
-        validate_verdicts(dup, CTX)
+def test_unknown_chunk_id_invalidates_only_that_verdict():
+    s = _split(_v("ARR-REPRO-05", chunk="arr:made-up#9"), _v("ARR-REPRO-06", "fail", ""))
+    assert [v.check_id for v in s.valid] == ["ARR-REPRO-06"]
+    assert "arr:made-up#9" in s.invalid["ARR-REPRO-05"]
 
 
-def test_pass_requires_quote():
-    out = ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", quote=""), _v("ARR-REPRO-06", "fail", "")])
-    with pytest.raises(InvalidOutput, match="pass.*quote"):
-        validate_verdicts(out, CTX)
+def test_pass_without_quote_invalidates_only_that_verdict():
+    s = _split(_v("ARR-REPRO-05", quote=""), _v("ARR-REPRO-06", "fail", ""))
+    assert [v.check_id for v in s.valid] == ["ARR-REPRO-06"]
+    assert "pass" in s.invalid["ARR-REPRO-05"] and "quote" in s.invalid["ARR-REPRO-05"]
+
+
+def test_missing_ids_are_invalid_and_extra_ids_ignored():
+    s = _split(_v("ARR-REPRO-05"), _v("ARR-XX-01", "fail", ""))
+    assert [v.check_id for v in s.valid] == ["ARR-REPRO-05"]
+    assert set(s.invalid) == {"ARR-REPRO-06"} and "no verdict" in s.invalid["ARR-REPRO-06"]
+    assert s.ignored == ["ARR-XX-01"]
+
+
+def test_duplicate_verdicts_make_that_check_invalid():
+    s = _split(_v("ARR-REPRO-05"), _v("ARR-REPRO-05", "fail", ""), _v("ARR-REPRO-06", "fail", ""))
+    assert [v.check_id for v in s.valid] == ["ARR-REPRO-06"]
+    assert "duplicate" in s.invalid["ARR-REPRO-05"]
+
+
+def test_validate_verdicts_raises_only_when_every_verdict_invalid():
+    with pytest.raises(InvalidOutput, match="ARR-REPRO-05.*paper_quote"):
+        validate_verdicts(ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", quote="five seeds"),
+                                                       _v("ARR-REPRO-06", quote="")]), CTX)
+    with pytest.raises(InvalidOutput, match="no verdict"):
+        validate_verdicts(ComplianceVerdicts(verdicts=[_v("ARR-XX-01", "fail", "")]), CTX)
 
 
 def test_fail_without_quote_ok():
-    validate_verdicts(ComplianceVerdicts(verdicts=[_v("ARR-REPRO-05", "fail", ""), _v("ARR-REPRO-06", "not_applicable", "")]), CTX)
+    s = _split(_v("ARR-REPRO-05", "fail", ""), _v("ARR-REPRO-06", "not_applicable", ""))
+    assert len(s.valid) == 2 and s.invalid == {}
 
 
 def test_validate_review_rejects_unknown_chunk_id():

@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass, field
 
 from src.graph.deps import GraphDeps
 from src.graph.state import NodeTiming, SectionOutcome, SectionTask
 from src.llm.client import LLMOutputError, PromptTooLongError, structured_call
 from src.llm.prompts import compliance_messages, review_messages
 from src.llm.schemas import (
+    CheckVerdict,
     ComplianceVerdicts,
     OutputContext,
     SectionReview,
     normalize_review,
-    normalize_verdicts,
+    split_verdicts,
     validate_review,
     validate_verdicts,
 )
@@ -52,10 +54,31 @@ def review_section_text(section: Section, passages: list[RetrievedPassage], venu
     return normalize_review(review, ctx)
 
 
+@dataclass
+class JudgedChecks:
+    verdicts: list[CheckVerdict] = field(default_factory=list)   # validated only
+    invalid: dict[str, str] = field(default_factory=dict)        # check id -> reason it is unverified here
+    errors: list[str] = field(default_factory=list)              # whole-call failures
+
+
 def judge_section_checks(section: Section, checks: list[ChecklistItem], passages: list[RetrievedPassage],
-                         venue: str, deps: GraphDeps) -> ComplianceVerdicts | None:
+                         venue: str, deps: GraphDeps) -> JudgedChecks | None:
     if not checks:
         return None
+    out = JudgedChecks()
+    try:
+        split = _judge_call(section, checks, passages, venue, deps)
+    except (LLMOutputError, PromptTooLongError) as e:
+        out.errors.append(f"compliance: {e}")
+        out.invalid.update({c.id: f"whole LLM answer unusable: {e}" for c in checks})
+        return out
+    out.verdicts.extend(split.valid)
+    out.invalid.update(split.invalid)
+    return out
+
+
+def _judge_call(section: Section, checks: list[ChecklistItem], passages: list[RetrievedPassage],
+                venue: str, deps: GraphDeps):
     store = deps.store_for(venue)
     shown = list(passages)
     have = {p.chunk.chunk_id for p in shown}
@@ -67,9 +90,9 @@ def judge_section_checks(section: Section, checks: list[ChecklistItem], passages
     system, user = compliance_messages(section, checks, shown, venue)
     ctx = OutputContext(section_text=section.text, allowed_chunk_ids=frozenset(have),
                         expected_check_ids=frozenset(c.id for c in checks))
-    verdicts = structured_call(deps.llm, ComplianceVerdicts, system, user, settings=deps.settings,
-                               validate=lambda v: validate_verdicts(v, ctx))
-    return normalize_verdicts(verdicts, ctx)
+    answer = structured_call(deps.llm, ComplianceVerdicts, system, user, settings=deps.settings,
+                             validate=lambda v: validate_verdicts(v, ctx))
+    return split_verdicts(answer, ctx)
 
 
 def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
@@ -82,8 +105,7 @@ def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
     passages = retrieve_guidelines(section, deps.store_for(venue), deps.settings.top_k)
     errors: list[str] = []
     review = None
-    verdicts = []
-    compliance_failed = False
+    judged = JudgedChecks()
     checks = checks_for_section(deps.checklist_for(venue), section)
     with deps.llm_lock:
         status("reviewing")
@@ -93,12 +115,9 @@ def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
             errors.append(f"review: {e}")
         if checks:
             status("checking")
-            try:
-                verdicts = judge_section_checks(section, checks, passages, venue, deps).verdicts
-            except (LLMOutputError, PromptTooLongError) as e:
-                errors.append(f"compliance: {e}")
-                compliance_failed = True
-    outcome = SectionOutcome(section=section, passages=passages, review=review, verdicts=verdicts,
-                             errors=errors, compliance_failed=compliance_failed)
+            judged = judge_section_checks(section, checks, passages, venue, deps)
+    outcome = SectionOutcome(section=section, passages=passages, review=review, verdicts=judged.verdicts,
+                             errors=errors + judged.errors, compliance_failed=bool(judged.errors),
+                             invalid_checks=judged.invalid)
     timing = NodeTiming(node="review_section", label=section.label, seconds=round(time.perf_counter() - t0, 3))
     return {"outcomes": [outcome], "timings": [timing]}

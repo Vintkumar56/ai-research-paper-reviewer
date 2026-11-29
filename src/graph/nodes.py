@@ -49,6 +49,10 @@ def route_sections(state: ReviewState) -> list[Send] | str:
     return [Send("review_section", {"section": s, "venue": state["venue"]}) for s in parts]
 
 
+def _short(reason: str, limit: int = 160) -> str:
+    return reason if len(reason) <= limit else reason[: limit - 1] + "…"
+
+
 @timed("compliance")
 def compliance_node(state: ReviewState, deps: GraphDeps) -> dict:
     venue = state["venue"]
@@ -61,7 +65,8 @@ def compliance_node(state: ReviewState, deps: GraphDeps) -> dict:
             continue
         relevant = [o for o in outcomes if o.section.name in item.applies_to]
         pairs = [(o.section.label, v) for o in relevant for v in o.verdicts if v.check_id == item.id]
-        failed = [o.section.label for o in relevant if o.compliance_failed]
+        failed = [f"{o.section.label} ({_short(o.invalid_checks[item.id])})"
+                  for o in relevant if item.id in o.invalid_checks]
         results.append(merge_llm_verdicts(item, venue, pairs, failed))
     return {"check_results": results}
 

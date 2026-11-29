@@ -885,6 +885,8 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-11-29 · A14 fix 1: normalize cited chunk ids.** If a cited `guideline_chunk_id` is missing only the `"<venue>:"` prefix and the prefixed id is in the allowed set, the prefix is added deterministically (`normalize_chunk_id`). Applies to review comments and check verdicts, before validation. An id with a wrong venue, or whose prefixed form is not allowed, is left unchanged and still fails validation. *Why:* llama3 often wrote `ARR-REPRO-05` for `arr:ARR-REPRO-05`, which cost a retry or an unverified check for a citation that was unambiguous.
 
+- **2026-11-29 · A14 fix 2: per-verdict validation.** Each `CheckVerdict` is validated on its own (`split_verdicts`). An invalid verdict (pass without a verified quote, a quote not in the section, an unknown chunk id, a duplicate) makes only that check `unverified` for that section, with the reason in `SectionOutcome.invalid_checks` and in the check's rationale ("LLM output invalid for: <section> (<reason>)"). Check ids missing from the answer are unverified for those ids only, and ids the model wasn't asked about are ignored. The one retry happens only when the output is unparseable or no verdict at all is usable. A whole-call failure marks every check in that call invalid. The score still uses only validated verdicts. *Why:* before this, one bad verdict threw away the whole answer for a section and spent a retry, so good verdicts were lost and calls were wasted.
+
 ## Risks & open questions
 
 **Risks**

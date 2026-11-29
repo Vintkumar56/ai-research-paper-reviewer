@@ -31,7 +31,8 @@ class SectionOutcome(BaseModel):
     review: SectionReview | None
     verdicts: list[CheckVerdict]
     errors: list[str]
-    compliance_failed: bool = False
+    compliance_failed: bool = False  # a whole compliance call failed (its checks are in invalid_checks)
+    invalid_checks: dict[str, str] = {}  # check id -> why this section has no validated verdict for it
 
 
 class ReviewState(TypedDict, total=False):

@@ -12,11 +12,10 @@ def verdict(check_id, v, quote=""):
                         guideline_chunk_id=f"arr:{check_id}", rationale="reason given")
 
 
-def outcome(name, title, verdicts=(), part=1, total=1, compliance_failed=False):
+def outcome(name, title, verdicts=(), part=1, total=1, invalid=None):
     sec = Section(name=name, title=title, text="text", part=part, total_parts=total)
     return SectionOutcome(section=sec, passages=[], review=None, verdicts=list(verdicts),
-                          errors=["compliance: boom"] if compliance_failed else [],
-                          compliance_failed=compliance_failed)
+                          errors=[], invalid_checks=invalid or {})
 
 
 def test_parse_node_reads_file(tmp_path, make_deps):
@@ -71,11 +70,13 @@ def test_compliance_node_merges_and_runs_deterministic(sample_paper, make_deps):
 
 
 def test_compliance_marks_unverified_on_errors(sample_paper, make_deps):
-    outcomes = [outcome("experiments", "3 Experiments", compliance_failed=True)]
+    outcomes = [outcome("experiments", "3 Experiments", [verdict("ARR-REPRO-01", "fail")],
+                        invalid={"ARR-REPRO-02": "pass verdict without a paper_quote"})]
     results = compliance_node({"paper": sample_paper, "venue": "arr", "outcomes": outcomes}, make_deps([]))["check_results"]
     by_id = {r.check_id: r for r in results}
     assert by_id["ARR-REPRO-02"].verdict == "unverified"
-    assert "LLM output invalid for: 3 Experiments" in by_id["ARR-REPRO-02"].rationale
+    assert "LLM output invalid for: 3 Experiments (pass verdict without a paper_quote)" in by_id["ARR-REPRO-02"].rationale
+    assert by_id["ARR-REPRO-01"].verdict == "fail"  # the other check in the same answer still counts
 
 
 def test_aggregate_matches_compute_score(sample_paper, make_deps):

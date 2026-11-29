@@ -102,21 +102,48 @@ def validate_review(review: SectionReview, ctx: OutputContext) -> None:
         _check_chunk(f"comments[{n}]", c.guideline_chunk_id, ctx)
 
 
-def validate_verdicts(v: ComplianceVerdicts, ctx: OutputContext) -> None:
+@dataclass(frozen=True)
+class VerdictSplit:
+    """Each verdict checked on its own: one bad verdict does not discard the others."""
+    valid: list[CheckVerdict]      # normalized; at most one per expected check id
+    invalid: dict[str, str]        # expected check id -> why it has no usable verdict
+    ignored: list[str]             # check ids the model was not asked about
+
+
+def _verdict_problem(x: CheckVerdict, ctx: OutputContext) -> str | None:
+    if x.verdict == "pass" and not x.paper_quote.strip():
+        return "a pass verdict needs a paper_quote showing the evidence"
+    try:
+        _check_quote(f"verdict {x.check_id}", x.paper_quote, ctx)
+        _check_chunk(f"verdict {x.check_id}", x.guideline_chunk_id, ctx)
+    except InvalidOutput as e:
+        return str(e)
+    return None
+
+
+def split_verdicts(v: ComplianceVerdicts, ctx: OutputContext) -> VerdictSplit:
     v = normalize_verdicts(v, ctx)
-    ids = [x.check_id for x in v.verdicts]
-    dupes = sorted(i for i, n in Counter(ids).items() if n > 1)
-    if dupes:
-        raise InvalidOutput(f"duplicate verdicts for check ids {dupes}; give exactly one per check")
-    missing = sorted(ctx.expected_check_ids - set(ids))
-    if missing:
-        raise InvalidOutput(f"missing verdicts for check ids {missing}")
-    extra = sorted(set(ids) - ctx.expected_check_ids)
-    if extra:
-        raise InvalidOutput(f"unexpected check ids {extra}; only judge {sorted(ctx.expected_check_ids)}")
+    counts = Counter(x.check_id for x in v.verdicts)
+    valid: list[CheckVerdict] = []
+    invalid: dict[str, str] = {}
+    ignored: list[str] = []
     for x in v.verdicts:
-        where = f"verdict {x.check_id}"
-        if x.verdict == "pass" and not x.paper_quote.strip():
-            raise InvalidOutput(f"{where}: a pass verdict needs a paper_quote showing the evidence")
-        _check_quote(where, x.paper_quote, ctx)
-        _check_chunk(where, x.guideline_chunk_id, ctx)
+        if x.check_id not in ctx.expected_check_ids:
+            ignored.append(x.check_id)
+        elif counts[x.check_id] > 1:
+            invalid[x.check_id] = f"verdict {x.check_id}: duplicate verdicts for this check"
+        elif (problem := _verdict_problem(x, ctx)) is not None:
+            invalid[x.check_id] = problem
+        else:
+            valid.append(x)
+    for cid in sorted(ctx.expected_check_ids - set(counts)):
+        invalid[cid] = f"verdict {cid}: no verdict returned for this check"
+    return VerdictSplit(valid=valid, invalid=invalid, ignored=ignored)
+
+
+def validate_verdicts(v: ComplianceVerdicts, ctx: OutputContext) -> None:
+    """Reject (and so retry) only when no verdict at all is usable."""
+    split = split_verdicts(v, ctx)
+    if not split.valid:
+        reasons = "; ".join(split.invalid.values()) or "no verdicts returned"
+        raise InvalidOutput(f"no usable verdict: {reasons}. Give exactly one verdict per listed check id.")

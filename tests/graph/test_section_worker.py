@@ -89,3 +89,39 @@ def test_worker_returns_normalized_chunk_ids(make_deps):
     assert outcome.errors == []
     assert outcome.verdicts[0].guideline_chunk_id == "arr:ARR-REPRO-01"
     assert len(deps.llm.calls) == 2  # accepted first time, no retry
+
+
+NO_COMMENTS = SectionReview(comments=[])
+
+
+def _verdict(check_id, verdict, quote, chunk=None):
+    return CheckVerdict(check_id=check_id, verdict=verdict, paper_quote=quote,
+                        guideline_chunk_id=chunk or f"arr:{check_id}", rationale="Reason given here.")
+
+
+def test_one_invalid_verdict_is_unverified_only_for_that_check(make_deps):
+    mixed = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "pass", "we used ten seeds"),
+                                         _verdict("ARR-REPRO-02", "fail", "")])
+    deps = make_deps([NO_COMMENTS, mixed])
+    (outcome,) = review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)["outcomes"]
+    assert len(deps.llm.calls) == 2  # no retry: one verdict was valid
+    assert [v.check_id for v in outcome.verdicts] == ["ARR-REPRO-02"]
+    assert list(outcome.invalid_checks) == ["ARR-REPRO-01"]
+    assert "paper_quote" in outcome.invalid_checks["ARR-REPRO-01"]
+    assert outcome.errors == [] and not outcome.compliance_failed
+
+
+def test_retries_once_when_every_verdict_invalid(make_deps):
+    bad = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "pass", ""), _verdict("ARR-REPRO-02", "pass", "")])
+    good = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "fail", ""), _verdict("ARR-REPRO-02", "fail", "")])
+    deps = make_deps([NO_COMMENTS, bad, good])
+    (outcome,) = review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)["outcomes"]
+    assert len(deps.llm.calls) == 3
+    assert len(outcome.verdicts) == 2 and outcome.invalid_checks == {}
+
+
+def test_whole_output_failure_marks_each_check_invalid(make_deps):
+    deps = make_deps([NO_COMMENTS, ("bad", "{"), ("bad", "{")])
+    (outcome,) = review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)["outcomes"]
+    assert set(outcome.invalid_checks) == {"ARR-REPRO-01", "ARR-REPRO-02"}
+    assert outcome.compliance_failed and outcome.verdicts == []
