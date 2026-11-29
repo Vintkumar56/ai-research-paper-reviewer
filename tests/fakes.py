@@ -61,3 +61,43 @@ class ScriptedLLM:
     def with_structured_output(self, schema, *, method="json_schema", include_raw=False, **kw):
         self.bindings.append((schema, method, include_raw))
         return _Bound(self)
+
+
+class _RuleBound:
+    def __init__(self, owner: "RuleBasedLLM", schema):
+        self.owner, self.schema = owner, schema
+
+    def invoke(self, messages):
+        import re as _re
+
+        from langchain_core.messages import AIMessage
+
+        from src.llm.schemas import CheckVerdict, ComplianceVerdicts, SectionReview
+
+        user = messages[1].content
+        with self.owner._lock:
+            self.owner.calls.append((self.schema.__name__, _re.search(r"^SECTION: (.*)$", user, _re.M).group(1)))
+        if self.schema is SectionReview:
+            out = SectionReview(comments=[])
+        else:
+            ids = _re.findall(r"^- (\S+) \(rule passage \[(\S+?)\]\)", user, _re.M)
+            out = ComplianceVerdicts(verdicts=[
+                CheckVerdict(check_id=cid, verdict="not_applicable", guideline_chunk_id=chunk,
+                             rationale="Fake model: not applicable.")
+                for cid, chunk in ids
+            ])
+        return {"raw": AIMessage(content=out.model_dump_json()), "parsed": out, "parsing_error": None}
+
+
+class RuleBasedLLM:
+    """Answers from the prompt itself: empty reviews, not_applicable for every listed check.
+    Records (schema name, section label) per call, in call order."""
+
+    def __init__(self):
+        import threading
+
+        self.calls: list[tuple[str, str]] = []
+        self._lock = threading.Lock()
+
+    def with_structured_output(self, schema, *, method="json_schema", include_raw=False, **kw):
+        return _RuleBound(self, schema)

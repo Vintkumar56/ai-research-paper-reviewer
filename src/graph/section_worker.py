@@ -78,21 +78,22 @@ def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
     passages = retrieve_guidelines(section, deps.store_for(venue), deps.settings.top_k)
     errors: list[str] = []
     review = None
-    status("reviewing")
-    try:
-        review = review_section_text(section, passages, venue, deps)
-    except (LLMOutputError, PromptTooLongError) as e:
-        errors.append(f"review: {e}")
     verdicts = []
     compliance_failed = False
     checks = checks_for_section(deps.checklist_for(venue), section)
-    if checks:
-        status("checking")
+    with deps.llm_lock:
+        status("reviewing")
         try:
-            verdicts = judge_section_checks(section, checks, passages, venue, deps).verdicts
+            review = review_section_text(section, passages, venue, deps)
         except (LLMOutputError, PromptTooLongError) as e:
-            errors.append(f"compliance: {e}")
-            compliance_failed = True
+            errors.append(f"review: {e}")
+        if checks:
+            status("checking")
+            try:
+                verdicts = judge_section_checks(section, checks, passages, venue, deps).verdicts
+            except (LLMOutputError, PromptTooLongError) as e:
+                errors.append(f"compliance: {e}")
+                compliance_failed = True
     outcome = SectionOutcome(section=section, passages=passages, review=review, verdicts=verdicts,
                              errors=errors, compliance_failed=compliance_failed)
     timing = NodeTiming(node="review_section", label=section.label, seconds=round(time.perf_counter() - t0, 3))
