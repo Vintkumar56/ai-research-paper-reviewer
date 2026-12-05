@@ -1,23 +1,94 @@
-# Written by hand by the repository owner. Tools must never fill this in.
+# Expected issues for the eval. Drafting was AI-assisted; every issue was checked against the
+# paper by the repository owner, who chose what to keep. Tools must not change this file.
 #
-# One entry per paper in eval/papers/ (unpublished own papers: eval/papers/private/).
 # Each expected issue uses exactly one of two match styles:
 #   - check_id: found if that checklist check failed in the review.
 #   - section + keywords: found if a "weakness" comment on that section contains every keyword
 #     (case-insensitive). section may be a name (methods, experiments, front matter) or a heading (2 Method).
 #
-# Example (commented out; the file names, ids and keywords are placeholders):
-#
-# papers:
-#   - file: example-paper.pdf
-#     venue: arr            # ieee | acm | arr
-#     expected_issues:
-#       - id: ex-1
-#         check_id: ARR-XXX-00
-#         note: why I expect this check to fail
-#       - id: ex-2
-#         section: experiments
-#         keywords: [placeholder, words]
-#         note: what the weakness is
+# Owner decisions (2026-12-05):
+#   - Borderline candidates were dropped; only clear-cut issues are listed.
+#   - Camera-ready items (author names, acknowledgments) are not listed. These papers are published
+#     versions, so ARR-ANON-01 and ARR-STRUCT-05 fail by design and show up as "extra".
+#   - acl2023-short-1.pdf was also used during development (Phase A test runs).
 
-papers: []
+papers:
+
+  - file: acl2023-short-1.pdf
+    venue: arr
+    expected_issues:
+      - id: p1-limitations-scope
+        check_id: ARR-ETHICS-01
+        note: >-
+          The Limitations section only discusses run-time cost. It never says the results come from
+          two fairly small models (GPT-2 126M, BLOOM 1.7B) and 100 sequences per dataset, or that the
+          conclusion may not hold for larger LMs.
+      - id: p1-only-small-models
+        section: experiments
+        keywords: [larger, models]
+        note: >-
+          Only GPT-2 (126M) and BLOOM (1.7B) are tested; no evidence the small gap holds for larger,
+          more commonly used LMs.
+
+  - file: acl2023-short-20.pdf
+    venue: arr
+    expected_issues:
+      - id: p20-compute-vague
+        check_id: ARR-REPRO-04
+        note: >-
+          Compute is only "several minutes on standard GPUs"; no GPU type or hours, and the T5-xxl
+          models' parameter count is never stated.
+      - id: p20-annotator-details
+        check_id: ARR-ETHICS-03
+        note: >-
+          The main text only says "We use 3 annotators per question." Appendix B says they were
+          "paid by the hour" (no rate, no adequacy discussion) and that the work was exempt from an
+          ethics review board because "There are no special ethical sensitivities", which reads as
+          the authors' own judgment, not a board's determination.
+      - id: p20-limitations-scope
+        check_id: ARR-ETHICS-01
+        note: >-
+          Limitations list method limits but not evaluation scope: the system is evaluated only on
+          200 SNLI premise/hypothesis pairs, not on real student answers, the motivating use case.
+      - id: p20-no-agreement
+        section: experiments
+        keywords: [agreement]
+        note: >-
+          The 1-5 human ratings (3 annotators per question) are averaged, but no inter-annotator
+          agreement is reported.
+
+  # Position/survey paper: most REPRO checks should be not applicable; REPRO failures here count as extra.
+  - file: acl2023-short-60.pdf
+    venue: arr
+    expected_issues:
+      - id: p60-informal-selection
+        section: related work
+        keywords: [selection]
+        note: >-
+          The review covers only 14 papers chosen by an "informal procedure", yet draws field-wide
+          conclusions ("8 out of 14 reviewed works ..."). Limitations admit missed papers but not the
+          informal selection itself.
+
+  - file: acl2023-short-110.pdf
+    venue: arr
+    expected_issues:
+      - id: p110-dataset-licence
+        check_id: ARR-REPRO-02
+        note: >-
+          The paper releases the A3DS dataset but never states its licence in the paper; the checklist
+          answer says it is only "provided in the online repository".
+      - id: p110-no-risks
+        check_id: ARR-ETHICS-02
+        note: >-
+          No risk discussion in the paper (checklist A2 answered "No"; the justification appears only
+          in the checklist, not the paper).
+      - id: p110-no-hyperparameters
+        check_id: ARR-REPRO-05
+        note: >-
+          No hyperparameter search or chosen values beyond the speaker-loss weight; "Further
+          architectural and training details followed Lazaridou et al. (2020)".
+      - id: p110-single-run
+        check_id: ARR-REPRO-06
+        note: >-
+          Table 1 doesn't say whether results are from a single training run or several seeds, and
+          gives no error bars, although the checklist claims descriptive statistics.

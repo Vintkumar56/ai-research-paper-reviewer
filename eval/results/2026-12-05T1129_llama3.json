@@ -1,0 +1,380 @@
+{
+ "date": "2026-12-05",
+ "started_at": "2026-12-05T11:29:05",
+ "git_commit": "afe48d9",
+ "model": "llama3",
+ "settings": {
+  "ollama_url": "http://localhost:11434",
+  "model": "llama3",
+  "num_ctx": 8192,
+  "output_reserve_tokens": 1024,
+  "temperature": 0.0,
+  "seed": 42,
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "checklist_dir": "data\\guidelines\\checklists",
+  "raw_dir": "data\\guidelines\\raw",
+  "vector_dir": "data\\vector_store",
+  "section_token_budget": 2500,
+  "top_k": 4,
+  "max_checks_per_call": 4
+ },
+ "n_papers": 4,
+ "papers": [
+  {
+   "file": "acl2023-short-1.pdf",
+   "found": [],
+   "missed": [
+    "p1-limitations-scope",
+    "p1-only-small-models"
+   ],
+   "extra": [
+    {
+     "kind": "check",
+     "ref": "ARR-STRUCT-05",
+     "section": "Acknowledgements",
+     "text": "found section 'Acknowledgements'"
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-ANON-01",
+     "section": "Front matter",
+     "text": "The authors' names and affiliations are listed."
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-REPRO-02",
+     "section": "3 Experiments",
+     "text": "No licence or terms of use are stated for the datasets used."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 1",
+     "section": "front_matter",
+     "text": "The section lacks any discussion of potential risks or ethical considerations."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 2",
+     "section": "front_matter",
+     "text": "The section does not appear to discuss the ethical impact of the work or potential applications."
+    },
+    {
+     "kind": "comment",
+     "ref": "Abstract: weakness 1",
+     "section": "abstract",
+     "text": "The abstract could benefit from a clearer explanation of the importance-sampling-based algorithm."
+    },
+    {
+     "kind": "comment",
+     "ref": "1 Introduction: weakness 1",
+     "section": "introduction",
+     "text": "The authors' discussion of the limitations of their work is somewhat brief and could be expanded upon."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Methodology: weakness 1",
+     "section": "methods",
+     "text": "The section could benefit from more visual aids, such as diagrams or flowcharts, to help illustrate the algorithm."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Experiments: weakness 1",
+     "section": "experiments",
+     "text": "The section could benefit from a clearer explanation of the importance sampling estimate and its relationship to the BPC gap."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Experiments: weakness 2",
+     "section": "experiments",
+     "text": "The section could be improved by providing more details about the hyperparameters used in the experiments."
+    },
+    {
+     "kind": "comment",
+     "ref": "4 Related Work: weakness 1",
+     "section": "related_work",
+     "text": "The section could benefit from more explicit connections to the research questions and contributions of the proposed approach."
+    },
+    {
+     "kind": "comment",
+     "ref": "5 Conclusion: weakness 1",
+     "section": "conclusion",
+     "text": "The conclusion could benefit from a clearer explanation of the significance of the results."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgements: weakness 1",
+     "section": "acknowledgments",
+     "text": "The acknowledgement section does not count towards the page limit, but it is still a good idea to keep it concise."
+    }
+   ]
+  },
+  {
+   "file": "acl2023-short-20.pdf",
+   "found": [],
+   "missed": [
+    "p20-compute-vague",
+    "p20-annotator-details",
+    "p20-limitations-scope",
+    "p20-no-agreement"
+   ],
+   "extra": [
+    {
+     "kind": "check",
+     "ref": "ARR-STRUCT-05",
+     "section": "Acknowledgments",
+     "text": "found section 'Acknowledgments'"
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-ANON-01",
+     "section": "Front matter",
+     "text": "The authors' names and affiliations are listed."
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-REPRO-02",
+     "section": "5 Experiments",
+     "text": "No licence or terms of use are stated for the used dataset."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 1",
+     "section": "front_matter",
+     "text": "The section does not report the number of parameters in the models used."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 2",
+     "section": "front_matter",
+     "text": "The section does not provide documentation of the artifacts."
+    },
+    {
+     "kind": "comment",
+     "ref": "Abstract: weakness 1",
+     "section": "abstract",
+     "text": "The abstract could benefit from a clearer explanation of the problem being addressed and its significance."
+    },
+    {
+     "kind": "comment",
+     "ref": "1 Introduction: weakness 1",
+     "section": "introduction",
+     "text": "The section could benefit from a clearer explanation of the formal traditional approach to representing the dialogic information gap."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Related work: weakness 1",
+     "section": "related_work",
+     "text": "The section could benefit from a clearer organization and structure, as some of the paragraphs seem to blend together."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Criteria for Gap-Focused Questions: weakness 1",
+     "section": "other",
+     "text": "The section could benefit from more concrete examples to illustrate the desired properties of gap-focused questions."
+    },
+    {
+     "kind": "comment",
+     "ref": "4 The GFQs Generation approach: weakness 1",
+     "section": "methods",
+     "text": "The section could benefit from more concrete examples or visual aids to illustrate the concepts."
+    },
+    {
+     "kind": "comment",
+     "ref": "5 Experiments: weakness 1",
+     "section": "experiments",
+     "text": "The section could benefit from more context about the SNLI dataset and its relevance to the evaluation."
+    },
+    {
+     "kind": "comment",
+     "ref": "6 Conclusion: weakness 1",
+     "section": "conclusion",
+     "text": "The conclusion could benefit from more explicit connections to the broader literature on question generation and cooperative conversation."
+    },
+    {
+     "kind": "comment",
+     "ref": "Limitations: weakness 1",
+     "section": "limitations",
+     "text": "The authors do not provide a clear justification for why they did not address multi-turn dialogue or multiple student answers in their study."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgments: weakness 1",
+     "section": "acknowledgments",
+     "text": "The authors do not explicitly discuss the ethical considerations of their approach, which is an important aspect of responsible research."
+    }
+   ]
+  },
+  {
+   "file": "acl2023-short-60.pdf",
+   "found": [],
+   "missed": [
+    "p60-informal-selection"
+   ],
+   "extra": [
+    {
+     "kind": "check",
+     "ref": "ARR-STRUCT-05",
+     "section": "Acknowledgements",
+     "text": "found section 'Acknowledgements'"
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-ANON-01",
+     "section": "Front matter",
+     "text": "The section text contains author names and affiliations."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 1",
+     "section": "front_matter",
+     "text": "The author list and affiliations are not formatted according to the guidelines."
+    },
+    {
+     "kind": "comment",
+     "ref": "Abstract: weakness 1",
+     "section": "abstract",
+     "text": "The abstract could benefit from a clearer statement of the paper's main findings and their significance."
+    },
+    {
+     "kind": "comment",
+     "ref": "Abstract: weakness 2",
+     "section": "abstract",
+     "text": "The abstract does not provide a clear indication of the paper's scope or the specific contributions made."
+    },
+    {
+     "kind": "comment",
+     "ref": "1 Introduction: weakness 1",
+     "section": "introduction",
+     "text": "The section could benefit from more explicit discussion of the implications of gloss-based approaches for sign language expertise and best practices in the MT community."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Related work (part 1/2): weakness 1",
+     "section": "related_work",
+     "text": "The authors' informal procedure for selecting papers may raise concerns about the representativeness of the reviewed works."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Related work (part 1/2): weakness 2",
+     "section": "related_work",
+     "text": "The authors' criticism of the overuse of PHOENIX may be perceived as too harsh, as the dataset has been widely used and has contributed to the development of the field."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Related work (part 2/2): weakness 1",
+     "section": "related_work",
+     "text": "The section could benefit from more concrete recommendations for modeling and training decisions in low-resource gloss translation scenarios."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Recommendations for gloss translation: weakness 1",
+     "section": "other",
+     "text": "The section could benefit from a clearer explanation of the limitations of PHOENIX and the importance of using well-established metrics in MT."
+    },
+    {
+     "kind": "comment",
+     "ref": "4 Alternatives to gloss translation: weakness 1",
+     "section": "other",
+     "text": "The section could benefit from more concrete examples or case studies to illustrate the potential of these alternative approaches."
+    },
+    {
+     "kind": "comment",
+     "ref": "Limitations: weakness 1",
+     "section": "limitations",
+     "text": "The section could benefit from more specific details on how the limitations might impact the conclusions or recommendations."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgements: weakness 1",
+     "section": "acknowledgments",
+     "text": "The section could benefit from a clearer explanation of the role of each funding source and how it contributed to the research."
+    }
+   ]
+  },
+  {
+   "file": "acl2023-short-110.pdf",
+   "found": [
+    "p110-dataset-licence",
+    "p110-single-run"
+   ],
+   "missed": [
+    "p110-no-risks",
+    "p110-no-hyperparameters"
+   ],
+   "extra": [
+    {
+     "kind": "check",
+     "ref": "ARR-STRUCT-05",
+     "section": "Acknowledgements",
+     "text": "found section 'Acknowledgements'"
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-ANON-01",
+     "section": "Front matter",
+     "text": "The authors' names and affiliations are mentioned."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 1",
+     "section": "front_matter",
+     "text": "The authors' affiliations and email addresses are not formatted according to the formatting guidelines."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 2",
+     "section": "front_matter",
+     "text": "The section does not provide any information about the language data used in the paper."
+    },
+    {
+     "kind": "comment",
+     "ref": "Abstract: weakness 1",
+     "section": "abstract",
+     "text": "The abstract could benefit from a clearer explanation of the model's fine-tuning process and its relevance to the evaluation."
+    },
+    {
+     "kind": "comment",
+     "ref": "1 Introduction and Related Work: weakness 1",
+     "section": "related_work",
+     "text": "The section could benefit from a clearer explanation of the challenges in evaluating the pragmatic qualities of models' predictions."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Methods (part 1/2): weakness 1",
+     "section": "methods",
+     "text": "The section could benefit from a clearer explanation of the importance of the A3DS dataset and its annotations in the context of the paper's contributions."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Methods (part 2/2): weakness 1",
+     "section": "methods",
+     "text": "The section does not provide information about the language and domain of the data, or the number of examples in each train, dev, and test split."
+    },
+    {
+     "kind": "comment",
+     "ref": "4 Conclusion: weakness 1",
+     "section": "conclusion",
+     "text": "The conclusion could be more concise and focused on the main contributions of the paper."
+    },
+    {
+     "kind": "comment",
+     "ref": "Limitations: weakness 1",
+     "section": "limitations",
+     "text": "The section could benefit from more explicit connections to the broader literature on biases in NLP models."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgements: weakness 1",
+     "section": "acknowledgments",
+     "text": "It would be helpful to include a brief description of the Machine Learning Cluster of Excellence and its relevance to the research."
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "expected": 11,
+  "found": 2,
+  "missed": 9,
+  "extra": 51
+ }
+}
