@@ -962,6 +962,29 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
   The one change: p60-informal-selection (`related work`, keyword `selection`) now matches "2 Related work (part 1/2): weakness 1: The authors' informal procedure for selecting papers may raise concerns about the representativeness of the reviewed works.", a genuine hit that strict matching missed on the word form. This rematch shows only the matching change. Improvements 2 and 3 change the review itself and need a new eval run (owner).
 
+- **2026-12-05 · Second eval run, after Improvements 2–4 (owner).** `eval/results/2026-12-05T1311_llama3.json` with reports in `2026-12-05T1311_llama3_reports/`, code `9e33034`, llama3, ARR, 4 papers, stemmed matching. **2 of 11 found, 9 missed, 42 extra** (baseline strict 2 / 9 / 51; baseline stem-rematched 3 / 8 / 50, the fair comparison because both use stemmed matching).
+
+  | Paper | Baseline (stemmed): found / missed / extra (checks + comments) | This run: found / missed / extra (checks + comments) | Comments rejected |
+  |---|---|---|---|
+  | acl2023-short-1 | 0 / 2 / 13 (3 + 10) | 0 / 2 / 9 (2 + 7) | 22 (11 generic, 8 no quote, 3 quote not in section) |
+  | acl2023-short-20 | 0 / 4 / 14 (3 + 11) | 0 / 4 / 8 (2 + 6) | 18 (7 / 7 / 4) |
+  | acl2023-short-60 | 1 / 0 / 12 (2 + 10) | 0 / 1 / 15 (5 + 10) | 18 (11 / 4 / 3) |
+  | acl2023-short-110 | 2 / 2 / 11 (2 + 9) | 2 / 2 / 10 (2 + 8) | 13 (4 / 7 / 2) |
+  | **Total** | **3 / 8 / 50 (10 + 40)** | **2 / 9 / 42 (11 + 31)** | **71** |
+
+  Paper by paper:
+  - **short-1.** Same issues missed. The false ARR-REPRO-02 fail is gone, because the licence is in Appendix A, now reviewed (Improvement 3). Comment extras 10 → 7. Two of the remaining 7 are the same text ("does not discuss potential risks or ethical considerations") from two front-matter parts.
+  - **short-20.** Same 4 missed. The false ARR-REPRO-02 fail is gone (licences in appendices E/G, Improvement 3). Comment extras 11 → 6, the largest drop.
+  - **short-60 (position paper).** Lost p60-informal-selection. This run's related-work section produced no comment on how the papers were selected. The Appendices part has only a *strength* about "the informal procedure for selecting papers", and strengths are not matched. Three new false check fails, all from the newly reviewed Appendices section: ARR-REPRO-01 ("no existing artifacts are used or credited"), REPRO-05 and REPRO-06. Each should be not_applicable for a position paper. REPRO-05 even quotes "Since our paper is first and foremost a position paper…" as evidence for its fail. REPRO-02 and REPRO-04 were correctly not_applicable on the same section.
+  - **short-110.** Same 2 found (ARR-REPRO-02, REPRO-06 fail with specific rationales) and the same 2 missed. Comment extras 9 → 8.
+
+  **Owner's findings, checked against the reports.**
+  - All 6 check-based misses had verdict **pass**: p1/p20 ARR-ETHICS-01, p20 REPRO-04, p20 ETHICS-03, p110 ETHICS-02, p110 REPRO-05. The other 3 misses (p1-only-small-models, p20-no-agreement, p60-informal-selection) are keyword issues, which have no verdict.
+  - Several of these passes restate the rule as the rationale (rubber-stamping). Both ETHICS-01 passes read "The limitations name the strong assumptions behind the results and how far the claims reach." p20 REPRO-04: "Model sizes, compute used, and hardware are reported." p20 ETHICS-03: "…how annotators were recruited and paid, and how consent was obtained."
+  - The 3 false REPRO fails on the position paper are confirmed (above).
+
+  **Effect of the improvements.** Improvement 2 removed 9 comment extras, through 71 rejected comments across the four papers. Improvement 3 fixed the two REPRO-02 false alarms it targeted, but on short-60 it brought in three new false fails. Recall did not improve: the misses are lenient passes, not missing comments. Next: compare models with no code change (qwen2.5:7b, owner's run), then Phase C2.
+
 ## Risks & open questions
 
 **Risks**

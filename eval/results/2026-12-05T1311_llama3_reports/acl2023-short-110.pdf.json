@@ -1,0 +1,846 @@
+{
+ "schema_version": 1,
+ "notes": [
+  "Automated review by local llama3; verdicts can be wrong. Every point below links to its check and guideline source.",
+  "ARR checks assume an anonymized review version; camera-ready papers will fail anonymity checks by design."
+ ],
+ "venue": "arr",
+ "venue_name": "ACL Rolling Review (ARR)",
+ "model": "llama3",
+ "file": "acl2023-short-110.pdf",
+ "score": {
+  "overall": {
+   "score": 74.2,
+   "passed": 12,
+   "failed": 4,
+   "passed_weight": 23,
+   "applicable_weight": 31
+  },
+  "by_category": {
+   "structure": {
+    "score": 81.8,
+    "passed": 4,
+    "failed": 1,
+    "passed_weight": 9,
+    "applicable_weight": 11
+   },
+   "formatting": {
+    "score": 66.7,
+    "passed": 3,
+    "failed": 1,
+    "passed_weight": 6,
+    "applicable_weight": 9
+   },
+   "ethics_reproducibility": {
+    "score": 72.7,
+    "passed": 5,
+    "failed": 2,
+    "passed_weight": 8,
+    "applicable_weight": 11
+   }
+  },
+  "unverified": [
+   "ARR-REPRO-03"
+  ],
+  "not_applicable": [
+   "ARR-ETHICS-03"
+  ]
+ },
+ "checks": [
+  {
+   "check_id": "ARR-STRUCT-01",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found section 'Abstract' (137 words)",
+   "evidence_quote": "",
+   "evidence_section": "Abstract",
+   "guideline_chunk_id": "arr:ARR-STRUCT-01",
+   "rule": "The paper includes an abstract.",
+   "citation": "data/guidelines/checklists/arr.yaml § Abstract"
+  },
+  {
+   "check_id": "ARR-FORMAT-01",
+   "category": "formatting",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "abstract has 137 words; limit 200",
+   "evidence_quote": "",
+   "evidence_section": "Abstract",
+   "guideline_chunk_id": "arr:ARR-FORMAT-01",
+   "rule": "The abstract has no more than 200 words.",
+   "citation": "data/guidelines/checklists/arr.yaml § Abstract"
+  },
+  {
+   "check_id": "ARR-STRUCT-02",
+   "category": "structure",
+   "weight": 3,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found section 'Limitations' (162 words)",
+   "evidence_quote": "",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-STRUCT-02",
+   "rule": "The paper has a section titled \"Limitations\" (papers without one are desk rejected).",
+   "citation": "data/guidelines/checklists/arr.yaml § Limitations (required section)"
+  },
+  {
+   "check_id": "ARR-STRUCT-03",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found 25 reference(s); need at least 1",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-STRUCT-03",
+   "rule": "The paper has a reference list for the prior and related work it uses.",
+   "citation": "data/guidelines/checklists/arr.yaml § Citations"
+  },
+  {
+   "check_id": "ARR-STRUCT-05",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "fail",
+   "rationale": "found section 'Acknowledgements'",
+   "evidence_quote": "",
+   "evidence_section": "Acknowledgements",
+   "guideline_chunk_id": "arr:ARR-STRUCT-05",
+   "rule": "The review version has no Acknowledgments section.",
+   "citation": "data/guidelines/checklists/arr.yaml § Acknowledgments"
+  },
+  {
+   "check_id": "ARR-STRUCT-04",
+   "category": "structure",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The section only discusses limitations of the work already presented, adding no new experiments, figures, methods or results.",
+   "evidence_quote": "The identified tendencies towards mentioning object-related features and the reliance on the shape as a contrastive feature might be driven by the grammatical structure of the annotations, mostly presenting object features in sentence-initial subject position, although 40% of exhaustive captions...",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-STRUCT-04",
+   "rule": "The Limitations section only discusses limitations of the work already presented; it adds no new experiments, figures, methods or results.",
+   "citation": "data/guidelines/checklists/arr.yaml § Limitations (required section)"
+  },
+  {
+   "check_id": "ARR-ETHICS-01",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The limitations name the strong assumptions behind the results and how far the claims reach.",
+   "evidence_quote": "These results call for investigating the biases of model architectures less sensitive to sentence length than LSTMs, as well as extending the annotations with additional grammars.",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-ETHICS-01",
+   "rule": "The limitations name the strong assumptions behind the results and how far the claims reach (e.g. how many datasets, languages or runs were tested).",
+   "citation": "data/guidelines/checklists/arr.yaml § A1. Limitations"
+  },
+  {
+   "check_id": "ARR-ETHICS-02",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The paper discusses the risk of black box language models and the importance of opening them up.",
+   "evidence_quote": "We hope to inspire research opening up black box language models—an important task in the age of LLMs.",
+   "evidence_section": "4 Conclusion",
+   "guideline_chunk_id": "arr:ARR-ETHICS-02",
+   "rule": "The paper discusses possible risks of the work, such as misuse, harm, environmental cost, fairness, privacy or security concerns.",
+   "citation": "data/guidelines/checklists/arr.yaml § A2. Risks"
+  },
+  {
+   "check_id": "ARR-ANON-01",
+   "category": "formatting",
+   "weight": 3,
+   "method": "llm",
+   "verdict": "fail",
+   "rationale": "The authors' names and affiliations are given.",
+   "evidence_quote": "Polina Tsvilodub** and **Michael Franke** Department of Linguistics University of Tübingen {polina.tsvilodub, michael.franke}@uni-tuebingen.de",
+   "evidence_section": "Front matter",
+   "guideline_chunk_id": "arr:ARR-ANON-01",
+   "rule": "The review version does not name the authors or their affiliations.",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-ANON-02",
+   "category": "formatting",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "Citations of the authors' own earlier work are written in the third person.",
+   "evidence_quote": "Thus, in order to build artificial agents that could be potentially employed in scenarios requiring natural communication with humans, it is crucial to develop approaches for training such agents to communicate about the world in a human-like way (Lake et al., 2017).",
+   "evidence_section": "1 Introduction and Related Work",
+   "guideline_chunk_id": "arr:ARR-ANON-02",
+   "rule": "Citations of the authors' own earlier work are written in the third person (\"Smith showed\"), not in a way that reveals who the authors are (\"we previously showed\").",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-ANON-03",
+   "category": "formatting",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The repository is mentioned as containing endpoints for running model evaluations, and a sandboxed version of the dataset and the pretrained model for easy exploration.",
+   "evidence_quote": "The repository also contains endpoints for running model evaluations described in the next section and a sandboxed version of the dataset and the pretrained model for easy exploration.",
+   "evidence_section": "2 Methods (part 1/2)",
+   "guideline_chunk_id": "arr:ARR-ANON-03",
+   "rule": "Links to code, data or other material are anonymized and accessible to reviewers; no download-tracking file hosts (e.g. Dropbox) or \"available on request\" resources are relied on.",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-REPRO-01",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The dataset 3DShapes is credited to its creators, with the version used.",
+   "evidence_quote": "To enable such evaluation, we provide novel annotations for the dataset 3DShapes (Burgess and Kim, 2018) (introduced in Kim and Mnih (2018)) in the “Annotated 3D Shapes” (A3DS) dataset.",
+   "evidence_section": "2 Methods (part 1/2)",
+   "guideline_chunk_id": "arr:ARR-REPRO-01",
+   "rule": "Datasets, code or models taken from others are credited to their creators, with the version used. Not applicable if no existing artifacts are used.",
+   "citation": "data/guidelines/checklists/arr.yaml § B1. Citing artifact creators"
+  },
+  {
+   "check_id": "ARR-REPRO-02",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "fail",
+   "rationale": "No licence or terms of use are stated for the used artifacts.",
+   "evidence_quote": "",
+   "evidence_section": "2 Methods (part 1/2)",
+   "guideline_chunk_id": "arr:ARR-REPRO-02",
+   "rule": "The licence or terms of use of each artifact used or released are stated. Not applicable if no artifacts are used or released.",
+   "citation": "data/guidelines/checklists/arr.yaml § B2. Licences and terms of use"
+  },
+  {
+   "check_id": "ARR-REPRO-03",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: 2 Methods (part 1/2) (verdict ARR-REPRO-03: paper_quote 'The image dataset consists of 480,000 unique images of 3D geometric objects, con' does not appear verbatim in the section. C…)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-REPRO-03",
+   "rule": "The data is documented, including its language and domain and the number of examples in each train / dev / test split. Not applicable if no datasets are used.",
+   "citation": "data/guidelines/checklists/arr.yaml § B5-B6. Artifact documentation and statistics"
+  },
+  {
+   "check_id": "ARR-REPRO-04",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "Model sizes and compute used are reported.",
+   "evidence_quote": "For each distinct feature value, different natural language descriptions were created.",
+   "evidence_section": "2 Methods (part 1/2)",
+   "guideline_chunk_id": "arr:ARR-REPRO-04",
+   "rule": "For computational experiments, the paper reports model sizes (parameter counts), the compute used (e.g. GPU hours) and the hardware. Not applicable if there are no computational experiments.",
+   "citation": "data/guidelines/checklists/arr.yaml § C1. Parameters and compute budget"
+  },
+  {
+   "check_id": "ARR-REPRO-05",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The experimental setup is described, including the hyperparameter search.",
+   "evidence_quote": "the agents saw pairs of (distinct) images selected at random. In the _similar_ pairs setting (SP), they received images which had at least three overlapping features (e.g., target and distractor depicted the same shape of the same color with background of the same color).",
+   "evidence_section": "2 Methods (part 2/2)",
+   "guideline_chunk_id": "arr:ARR-REPRO-05",
+   "rule": "The experimental setup is described, including the hyperparameter search, the chosen values and which data split was used for tuning (not the test set). Not applicable if there are no computational experiments.",
+   "citation": "data/guidelines/checklists/arr.yaml § C2. Experimental setup and hyperparameters"
+  },
+  {
+   "check_id": "ARR-REPRO-06",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "fail",
+   "rationale": "The paper does not report whether the results come from a single run or are aggregated, nor does it provide error bars or other summary statistics.",
+   "evidence_quote": "",
+   "evidence_section": "3 Results",
+   "guideline_chunk_id": "arr:ARR-REPRO-06",
+   "rule": "Reported results say whether they come from a single run or are aggregated (mean, max over seeds), ideally with error bars or other summary statistics.",
+   "citation": "data/guidelines/checklists/arr.yaml § C3. Descriptive statistics"
+  },
+  {
+   "check_id": "ARR-ETHICS-03",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "not_applicable",
+   "rationale": "No human annotators or participants were involved.",
+   "evidence_quote": "",
+   "evidence_section": "2 Methods (part 1/2)",
+   "guideline_chunk_id": "arr:ARR-ETHICS-03",
+   "rule": "If human annotators or participants were involved, the paper reports how they were recruited and paid, how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.",
+   "citation": "data/guidelines/checklists/arr.yaml § D. Human annotators and participants"
+  }
+ ],
+ "sections": [
+  {
+   "label": "Front matter",
+   "name": "front_matter",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The title is concise and informative.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors' names and affiliations are clearly listed.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief abstract to provide a summary of the paper.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The metadata section does not provide plain Unicode text only.",
+     "paper_quote": "<<<\n# **Evaluating Pragmatic Abilities of Image Captioners on A3DS** \n",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote '<<<\\n# **Evaluating Pragmatic Abilities of Image Captioners on A3DS** \\n' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not report the language of any language data.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide documentation of the artifacts.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "Abstract",
+   "name": "abstract",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The abstract provides a clear overview of the paper's contributions and significance.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The abstract effectively highlights the novelty and potential impact of the proposed dataset.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief mention of the potential applications or future directions of the proposed evaluation framework.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The abstract does not provide sufficient context about the importance of the pragmatic qualities being evaluated.",
+     "paper_quote": "Evaluating grounded neural language model performance with respect to pragmatic qualities like the trade off between truthfulness, contrastivity and overinformativity of generated utterances remains a challenge",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The abstract effectively showcases the paper's main contributions and highlights the significance of the proposed dataset.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The abstract could benefit from a clearer explanation of the challenges addressed by the proposed evaluation framework.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "1 Introduction and Related Work",
+   "name": "related_work",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The introduction provides a clear overview of the problem and its significance.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors provide a thorough review of the related work, highlighting the limitations of current approaches.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a sentence or two to explicitly state the research question and the significance of the proposed approach.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The use of generative AI tools is not disclosed, which may be a concern according to the AI Writing/Coding Assistance Policy.",
+     "paper_quote": "However, automatically evaluating the human-likeness of a trained system without costly human feedback is a recurring problem in NLP.",
+     "guideline_chunk_id": "arr:cfp#10",
+     "citation": "data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy"
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a clearer explanation of the challenges in evaluating the pragmatic qualities of models' predictions.",
+     "paper_quote": "However, evaluating the pragmatic qualities of models' predictions when they are applied to specific tasks (e.g., referential tasks) remains a challenge.",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "2 Methods (part 1/2)",
+   "name": "methods",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear overview of the A3DS dataset and its annotations.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section explains the importance of the dataset's features and how they are used to evaluate model predictions.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a table or figure to illustrate the different feature values and their corresponding captions.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:formatting#15",
+     "citation": "data/guidelines/raw/arr/formatting.md § Figures and tables"
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from more explicit definitions of the metrics used to evaluate the model's performance.",
+     "paper_quote": "From these categories, we derive the following metrics (higher values are better), where _c_ is the number of contrastive features mentioned in a generated caption _y_ , _k_ is the total number of features mentioned in _y_ , and _z_ is the ground truth number of contrastive features between the",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "2 Methods (part 2/2)",
+   "name": "methods",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The table provides clear and concise results for each model and test set category.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The figure provides a clear visualization of the generation proportions for each feature and model.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief description of the test set categories and their relevance to the task.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide information about the language of the data or the domain of the text.",
+     "paper_quote": "the agents saw pairs of (distinct) images selected at random.",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section does not report the number of parameters in the models used or the total computational budget.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not describe the experimental setup, including hyperparameter search and best-found hyperparameter values.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "3 Results",
+   "name": "experiments",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear overview of the experimental setup and results.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section includes relevant statistics, such as the number of trainable parameters and computational budget.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding more context to the results, such as the language and domain of the data.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:ARR-REPRO-03",
+     "citation": "data/guidelines/checklists/arr.yaml § B5-B6. Artifact documentation and statistics"
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from more details on the hyperparameter search process and best-found values.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not report the exact number of parameters in the models used.",
+     "paper_quote": "The speaker included ≈ 5.3M, the listener ≈ 2.15M trainable parameters.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'The speaker included ≈ 5.3M, the listener ≈ 2.15M trainable parameters.' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "4 Conclusion",
+   "name": "conclusion",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The conclusion effectively summarizes the main findings and contributions of the paper.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors provide a clear direction for future research, which is valuable for the community.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief explanation of the significance of the human-like shape bias and its implications for referential expression generation.",
+     "paper_quote": "While humans have preferences towards certain adjective ordering;",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The authors may want to consider providing more context about the importance of opening up black box language models.",
+     "paper_quote": "with this work we hope to inspire research opening up black box language models—an important task in the age of LLMs.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The conclusion could benefit from a clearer connection to the broader implications of the results for the field of NLP.",
+     "paper_quote": "Although these results are specific to the given architecture,",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "Limitations",
+   "name": "limitations",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear and concise overview of the limitations of the study.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section effectively highlights the potential biases and limitations of the model architectures used.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding more specific details about the grammatical structure of the annotations and how it might impact the results.",
+     "paper_quote": "mostly presenting object features in sentence-initial subject position",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section could be more explicit about the potential biases in the model mechanics and sampling parameters.",
+     "paper_quote": "indicating to which degree potential biases are due to model mechanics in opposition to sampling parameters",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from more explicit discussion of the implications of these limitations on the broader field of NLP.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from more concrete suggestions for future work, rather than just listing potential avenues for investigation.",
+     "paper_quote": "extending the annotations with additional grammars",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "Acknowledgements",
+   "name": "acknowledgments",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "weakness",
+     "text": "The section does not provide relevant statistics like the number of examples, details of train / test / dev splits, etc.",
+     "paper_quote": "We would like to thank Elia Bruni for his support of the work which led to this paper, and Xenia Ohmer and Leon Schmid for helpful discussions.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not disclose the use of generative AI tools for writing or coding.",
+     "paper_quote": "We would like to thank Elia Bruni for his support of the work which led to this paper, and Xenia Ohmer and Leon Schmid for helpful discussions.",
+     "guideline_chunk_id": "arr:cfp#9",
+     "citation": "data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy"
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding details about the experimental setup, including the hyperparameter search, the chosen values, and which data split was used for tuning.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:ARR-REPRO-05",
+     "citation": "data/guidelines/checklists/arr.yaml § C2. Experimental setup and hyperparameters"
+    },
+    {
+     "kind": "strength",
+     "text": "The section provides a clear acknowledgement of the support received from various organizations.",
+     "paper_quote": "We would like to thank Elia Bruni for his support of the work which led to this paper, and Xenia Ohmer and Leon Schmid for helpful discussions.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide information about the number of examples in train / validation / test splits.",
+     "paper_quote": "We would like to thank Elia Bruni for his support of the work which led to this paper, and Xenia Ohmer and Leon Schmid for helpful discussions.",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#10",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B6. Did you report relevant statistics like the number of examples, details of train / test / dev splits, etc.?"
+    },
+    {
+     "kind": "strength",
+     "text": "The section provides a clear acknowledgement of the membership of Michael Franke in the Machine Learning Cluster of Excellence.",
+     "paper_quote": "Michael Franke is a member of the Machine Learning Cluster of Excellence, EXC number 2064/1 – Project number 39072764.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": []
+  }
+ ],
+ "comment_rejections": {
+  "total": 13,
+  "by_reason": {
+   "generic": 4,
+   "no_quote": 7,
+   "quote_not_in_section": 2
+  }
+ },
+ "references": [
+  "Jacob Andreas and Dan Klein. 2016. Reasoning about pragmatics with neural listeners and speakers. In _Proceedings of the 2016 Conference on Empirical Methods in Natural Language Processing_ , pages 1173– 1182, Austin, Texas. Association for Computational Linguistics.",
+  "Satanjeev Banerjee and Alon Lavie. 2005. METEOR: An automatic metric for MT evaluation with improved correlation with human judgments. In _Proceedings of the ACL Workshop on Intrinsic and Extrinsic Evaluation Measures for Machine Translation and/or Summarization_ , pages 65–72, Ann Arbor, Michigan. Association for Computational Linguistics.",
+  "Chris Burgess and Hyunjik Kim. 2018. 3d shapes dataset. https://github.com/deepmind/3dshapesdataset/.",
+  "Reuben Cohn-Gordon, Noah Goodman, and Christopher Potts. 2018. Pragmatically informative image captioning with character-level inference. In _Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 2 (Short Papers)_ , pages 439–443, New Orleans, Louisiana. Association for Computational Linguistics.",
+  "Judith Degen, Robert D Hawkins, Caroline Graf, Elisa Kreiss, and Noah D Goodman. 2020. When redundancy is useful: A Bayesian approach to “overinformative” referring expressions. _Psychological Review_ , 127(4):591.",
+  "Noah D Goodman and Michael C Frank. 2016. Pragmatic language interpretation as probabilistic inference. _Trends in cognitive sciences_ , 20(11):818–829.",
+  "Herbert P Grice. 1975. Logic and conversation. In _Speech acts_ , pages 41–58. Brill.",
+  "Serhii Havrylov and Ivan Titov. 2017. Emergence of language with multi-agent games: Learning to communicate with sequences of symbols. _Advances in neural information processing systems_ , 30.",
+  "Andrej Karpathy, Armand Joulin, and Li F Fei-Fei. 2014. Deep fragment embeddings for bidirectional image sentence mapping. _Advances in neural information processing systems_ , 27.",
+  "Hyunjik Kim and Andriy Mnih. 2018. Disentangling by factorising. In _Proceedings of the 35th International Conference on Machine Learning_ , volume 80 of _Proceedings of Machine Learning Research_ , pages 2649–2658. PMLR.",
+  "Emiel Kramer and Kees van Deemter. 2012. Computational generation of referring expressions: A survey. _Computational Linguistics_ , 38(1):173–218.",
+  "Brenden M. Lake, Tomer D. Ullman, Joshua B. Tenenbaum, and Samuel J. Gershman. 2017. Building machines that learn and think like people. _Behavioral and Brain Sciences_ , 40:e253.",
+  "Angeliki Lazaridou and Marco Baroni. 2020. Emergent multi-agent communication in the deep learning era. _ArXiv_ , abs/2006.02419.",
+  "Angeliki Lazaridou, Alexander Peysakhovich, and Marco Baroni. 2016. Multi-agent cooperation and the emergence of (natural) language. _arXiv preprint arXiv:1612.07182_ .",
+  "Angeliki Lazaridou, Anna Potapenko, and Olivier Tieleman. 2020. Multi-agent communication meets natural language: Synergies between functional and structural language learning. In _Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics_ , pages 7663–7674, Online. Association for Computational Linguistics.",
+  "Chin-Yew Lin. 2004. ROUGE: A package for automatic evaluation of summaries. In _Text Summarization Branches Out_ , pages 74–81, Barcelona, Spain. Association for Computational Linguistics.",
+  "Kishore Papineni, Salim Roukos, Todd Ward, and WeiJing Zhu. 2002. Bleu: a method for automatic evaluation of machine translation. In _Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics_ , pages 311–318, Philadelphia, Pennsylvania, USA. Association for Computational Linguistics.",
+  "Gregory Scontras, Judith Degen, and Noah D Goodman. 2017. Subjectivity predicts adjective ordering preferences. _Open Mind_ , 1(1):53–66.",
+  "John R Searle. 1969. _Speech acts: An essay in the philosophy of language_ , volume 626. Cambridge university press.",
+  "Sheng Shen, Daniel Fried, Jacob Andreas, and Dan Klein. 2019. Pragmatically informative text generation. In _Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long and Short Papers)_ , pages 4060–4067, Minneapolis, Minnesota. Association for Computational Linguistics.",
+  "Ramakrishna Vedantam, Samy Bengio, Kevin Murphy, Devi Parikh, and Gal Chechik. 2017. Context-aware captions from context-agnostic supervision. In _Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition_ , pages 251–260.",
+  "Ramakrishna Vedantam, C Lawrence Zitnick, and Devi Parikh. 2015. Cider: Consensus-based image description evaluation. In _Proceedings of the IEEE conference on computer vision and pattern recognition_ , pages 4566–4575.",
+  "Oriol Vinyals, Alexander Toshev, Samy Bengio, and Dumitru Erhan. 2016. Show and tell: Lessons learned from the 2015 MSCOCO image captioning challenge. _IEEE transactions on pattern analysis and machine intelligence_ , 39(4):652–663.",
+  "Sina Zarrieß, Hendrik Buschmeier, Ting Han, and Simeon Schüz. 2021. Decoding, fast and slow: A case study on balancing trade-offs in incremental, character-level pragmatic reasoning. In _Proceedings of the 14th International Conference on Natural Language Generation_ , pages 371–376, Aberdeen, Scotland, UK. Association for Computational Linguistics.",
+  "Luowei Zhou, Hamid Palangi, Lei Zhang, Houdong Hu, Jason Corso, and Jianfeng Gao. 2020. Unified visionlanguage pre-training for image captioning and VQA. In _Proceedings of the AAAI Conference on Artificial Intelligence_ , volume 34, pages 13041–13049."
+ ],
+ "timings": [
+  {
+   "node": "parse",
+   "label": "parse",
+   "seconds": 8.476,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "split_sections",
+   "label": "split_sections",
+   "seconds": 0.001,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "review_section",
+   "label": "Front matter",
+   "seconds": 109.161,
+   "lock_wait": 0.0,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Abstract",
+   "seconds": 127.096,
+   "lock_wait": 109.163,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "1 Introduction and Related Work",
+   "seconds": 160.606,
+   "lock_wait": 127.107,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "2 Methods (part 1/2)",
+   "seconds": 125.047,
+   "lock_wait": 160.614,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "2 Methods (part 2/2)",
+   "seconds": 83.041,
+   "lock_wait": 125.048,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "3 Results",
+   "seconds": 97.385,
+   "lock_wait": 83.042,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "4 Conclusion",
+   "seconds": 38.194,
+   "lock_wait": 97.386,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Limitations",
+   "seconds": 59.953,
+   "lock_wait": 38.195,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Acknowledgements",
+   "seconds": 46.239,
+   "lock_wait": 59.953,
+   "llm_calls": 1
+  },
+  {
+   "node": "compliance",
+   "label": "compliance",
+   "seconds": 0.001,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "aggregate",
+   "label": "aggregate",
+   "seconds": 0.0,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  }
+ ],
+ "index": {
+  "venue": "arr",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dim": 384,
+  "count": 75,
+  "fingerprint": "d0de1f8b19b6306b289ac881b6b6819cb403fb71fa2605519d7eba28636e2939",
+  "built_at": "2026-11-29T07:42:15+00:00"
+ }
+}

@@ -1,0 +1,394 @@
+{
+ "date": "2026-12-05",
+ "started_at": "2026-12-05T13:11:05",
+ "git_commit": "9e33034",
+ "model": "llama3",
+ "settings": {
+  "ollama_url": "http://localhost:11434",
+  "model": "llama3",
+  "num_ctx": 8192,
+  "output_reserve_tokens": 1024,
+  "temperature": 0.0,
+  "seed": 42,
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "checklist_dir": "data\\guidelines\\checklists",
+  "raw_dir": "data\\guidelines\\raw",
+  "vector_dir": "data\\vector_store",
+  "section_token_budget": 2500,
+  "top_k": 4,
+  "max_checks_per_call": 4
+ },
+ "matching": "stemmed",
+ "n_papers": 4,
+ "papers": [
+  {
+   "file": "acl2023-short-1.pdf",
+   "found": [],
+   "missed": [
+    "p1-limitations-scope",
+    "p1-only-small-models"
+   ],
+   "extra": [
+    {
+     "kind": "check",
+     "ref": "ARR-STRUCT-05",
+     "section": "Acknowledgements",
+     "text": "found section 'Acknowledgements'"
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-ANON-01",
+     "section": "Front matter",
+     "text": "The authors' names and affiliations are listed."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 1",
+     "section": "front_matter",
+     "text": "The section does not discuss potential risks or ethical considerations."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 2",
+     "section": "front_matter",
+     "text": "The section does not discuss potential risks or ethical considerations."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Experiments: weakness 1",
+     "section": "experiments",
+     "text": "The section does not provide translations into English for non-English text, as per the guidelines."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Experiments: weakness 2",
+     "section": "experiments",
+     "text": "The section does not provide documentation of the artifacts, such as coverage of domains, languages, and linguistic phenomena, as per the guidelines."
+    },
+    {
+     "kind": "comment",
+     "ref": "4 Related Work: weakness 1",
+     "section": "related_work",
+     "text": "The section does not provide enough information about the specific heuristics used in the previous study."
+    },
+    {
+     "kind": "comment",
+     "ref": "5 Conclusion: weakness 1",
+     "section": "conclusion",
+     "text": "The paper does not provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgements: weakness 1",
+     "section": "acknowledgments",
+     "text": "The acknowledgement section does not follow the guideline [arr:formatting#21] as it is numbered."
+    }
+   ],
+   "check_verdicts": [
+    {
+     "issue_id": "p1-limitations-scope",
+     "check_id": "ARR-ETHICS-01",
+     "verdict": "pass",
+     "rationale": "The limitations name the strong assumptions behind the results and how far the claims reach.",
+     "evidence_section": "Limitations"
+    }
+   ],
+   "report_file": "2026-12-05T1311_llama3_reports/acl2023-short-1.pdf.json"
+  },
+  {
+   "file": "acl2023-short-20.pdf",
+   "found": [],
+   "missed": [
+    "p20-compute-vague",
+    "p20-annotator-details",
+    "p20-limitations-scope",
+    "p20-no-agreement"
+   ],
+   "extra": [
+    {
+     "kind": "check",
+     "ref": "ARR-STRUCT-05",
+     "section": "Acknowledgments",
+     "text": "found section 'Acknowledgments'"
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-ANON-01",
+     "section": "Front matter",
+     "text": "The authors' names and affiliations are listed."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Criteria for Gap-Focused Questions: weakness 1",
+     "section": "other",
+     "text": "The section does not explicitly state how the model generates gap-focused questions that satisfy these desiderata."
+    },
+    {
+     "kind": "comment",
+     "ref": "6 Conclusion: weakness 1",
+     "section": "conclusion",
+     "text": "The conclusion does not explicitly discuss the potential limitations or challenges of the proposed approach."
+    },
+    {
+     "kind": "comment",
+     "ref": "Limitations: weakness 1",
+     "section": "limitations",
+     "text": "The section does not explicitly discuss the potential biases or risks associated with the study's limitations."
+    },
+    {
+     "kind": "comment",
+     "ref": "Limitations: weakness 2",
+     "section": "limitations",
+     "text": "The section does not provide a clear plan for addressing the limitations in future work, as per the ARR Responsible NLP Checklist."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgments: weakness 1",
+     "section": "acknowledgments",
+     "text": "The section does not explicitly discuss the potential negative societal impacts of the work."
+    },
+    {
+     "kind": "comment",
+     "ref": "Appendices: weakness 1",
+     "section": "appendix",
+     "text": "The paper does not provide sufficient information about the ethics review board and its exemption."
+    }
+   ],
+   "check_verdicts": [
+    {
+     "issue_id": "p20-compute-vague",
+     "check_id": "ARR-REPRO-04",
+     "verdict": "pass",
+     "rationale": "Model sizes, compute used, and hardware are reported.",
+     "evidence_section": "4 The GFQs Generation approach"
+    },
+    {
+     "issue_id": "p20-annotator-details",
+     "check_id": "ARR-ETHICS-03",
+     "verdict": "pass",
+     "rationale": "The paper reports how annotators were recruited and paid, and how consent was obtained.",
+     "evidence_section": "Appendices"
+    },
+    {
+     "issue_id": "p20-limitations-scope",
+     "check_id": "ARR-ETHICS-01",
+     "verdict": "pass",
+     "rationale": "The limitations name the strong assumptions behind the results and how far the claims reach.",
+     "evidence_section": "Limitations"
+    }
+   ],
+   "report_file": "2026-12-05T1311_llama3_reports/acl2023-short-20.pdf.json"
+  },
+  {
+   "file": "acl2023-short-60.pdf",
+   "found": [],
+   "missed": [
+    "p60-informal-selection"
+   ],
+   "extra": [
+    {
+     "kind": "check",
+     "ref": "ARR-STRUCT-05",
+     "section": "Acknowledgements",
+     "text": "found section 'Acknowledgements'"
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-ANON-01",
+     "section": "Front matter",
+     "text": "The section text contains author names and affiliations."
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-REPRO-01",
+     "section": "Appendices",
+     "text": "No existing artifacts are used or credited."
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-REPRO-05",
+     "section": "Appendices",
+     "text": "The paper does not describe the experimental setup or hyperparameter search."
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-REPRO-06",
+     "section": "Appendices",
+     "text": "No descriptive statistics or error bars are provided for the reported results."
+    },
+    {
+     "kind": "comment",
+     "ref": "Front matter: weakness 1",
+     "section": "front_matter",
+     "text": "The section does not provide any information about the language of the glosses or the domains they represent."
+    },
+    {
+     "kind": "comment",
+     "ref": "Abstract: weakness 1",
+     "section": "abstract",
+     "text": "The abstract does not provide a clear indication of the paper's main contributions."
+    },
+    {
+     "kind": "comment",
+     "ref": "1 Introduction: weakness 1",
+     "section": "introduction",
+     "text": "The section does not provide a clear explanation of how the authors' recommendations for future research will address the limitations of gloss-based approaches."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Related work (part 2/2): weakness 1",
+     "section": "related_work",
+     "text": "The section does not provide enough information about the limitations of using BLEU as an evaluation metric for gloss outputs."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Recommendations for gloss translation: weakness 1",
+     "section": "other",
+     "text": "The section does not provide sufficient information about the limitations of gloss approaches, as recommended."
+    },
+    {
+     "kind": "comment",
+     "ref": "3 Recommendations for gloss translation: weakness 2",
+     "section": "other",
+     "text": "The section does not provide sufficient information about the importance of corpus-specific processing of glosses."
+    },
+    {
+     "kind": "comment",
+     "ref": "4 Alternatives to gloss translation: weakness 1",
+     "section": "other",
+     "text": "The section does not provide clear information about the language(s) or domain(s) represented in the alternative approaches."
+    },
+    {
+     "kind": "comment",
+     "ref": "4 Alternatives to gloss translation: weakness 2",
+     "section": "other",
+     "text": "The section does not provide clear documentation of the artifacts, such as the coverage of domains, languages, and linguistic phenomena."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgements: weakness 1",
+     "section": "acknowledgments",
+     "text": "The section does not provide any information about the anonymous reviewers' specific contributions to improving the paper."
+    },
+    {
+     "kind": "comment",
+     "ref": "Appendices: weakness 1",
+     "section": "appendix",
+     "text": "The section does not provide a clear justification for why this particular result is interesting and important."
+    }
+   ],
+   "check_verdicts": [],
+   "report_file": "2026-12-05T1311_llama3_reports/acl2023-short-60.pdf.json"
+  },
+  {
+   "file": "acl2023-short-110.pdf",
+   "found": [
+    "p110-dataset-licence",
+    "p110-single-run"
+   ],
+   "missed": [
+    "p110-no-risks",
+    "p110-no-hyperparameters"
+   ],
+   "extra": [
+    {
+     "kind": "check",
+     "ref": "ARR-STRUCT-05",
+     "section": "Acknowledgements",
+     "text": "found section 'Acknowledgements'"
+    },
+    {
+     "kind": "check",
+     "ref": "ARR-ANON-01",
+     "section": "Front matter",
+     "text": "The authors' names and affiliations are given."
+    },
+    {
+     "kind": "comment",
+     "ref": "Abstract: weakness 1",
+     "section": "abstract",
+     "text": "The abstract does not provide sufficient context about the importance of the pragmatic qualities being evaluated."
+    },
+    {
+     "kind": "comment",
+     "ref": "1 Introduction and Related Work: weakness 1",
+     "section": "related_work",
+     "text": "The use of generative AI tools is not disclosed, which may be a concern according to the AI Writing/Coding Assistance Policy."
+    },
+    {
+     "kind": "comment",
+     "ref": "2 Methods (part 2/2): weakness 1",
+     "section": "methods",
+     "text": "The section does not provide information about the language of the data or the domain of the text."
+    },
+    {
+     "kind": "comment",
+     "ref": "4 Conclusion: weakness 1",
+     "section": "conclusion",
+     "text": "The authors may want to consider providing more context about the importance of opening up black box language models."
+    },
+    {
+     "kind": "comment",
+     "ref": "Limitations: weakness 1",
+     "section": "limitations",
+     "text": "The section could be more explicit about the potential biases in the model mechanics and sampling parameters."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgements: weakness 1",
+     "section": "acknowledgments",
+     "text": "The section does not provide relevant statistics like the number of examples, details of train / test / dev splits, etc."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgements: weakness 2",
+     "section": "acknowledgments",
+     "text": "The section does not disclose the use of generative AI tools for writing or coding."
+    },
+    {
+     "kind": "comment",
+     "ref": "Acknowledgements: weakness 3",
+     "section": "acknowledgments",
+     "text": "The section does not provide information about the number of examples in train / validation / test splits."
+    }
+   ],
+   "check_verdicts": [
+    {
+     "issue_id": "p110-dataset-licence",
+     "check_id": "ARR-REPRO-02",
+     "verdict": "fail",
+     "rationale": "No licence or terms of use are stated for the used artifacts.",
+     "evidence_section": "2 Methods (part 1/2)"
+    },
+    {
+     "issue_id": "p110-no-risks",
+     "check_id": "ARR-ETHICS-02",
+     "verdict": "pass",
+     "rationale": "The paper discusses the risk of black box language models and the importance of opening them up.",
+     "evidence_section": "4 Conclusion"
+    },
+    {
+     "issue_id": "p110-no-hyperparameters",
+     "check_id": "ARR-REPRO-05",
+     "verdict": "pass",
+     "rationale": "The experimental setup is described, including the hyperparameter search.",
+     "evidence_section": "2 Methods (part 2/2)"
+    },
+    {
+     "issue_id": "p110-single-run",
+     "check_id": "ARR-REPRO-06",
+     "verdict": "fail",
+     "rationale": "The paper does not report whether the results come from a single run or are aggregated, nor does it provide error bars or other summary statistics.",
+     "evidence_section": "3 Results"
+    }
+   ],
+   "report_file": "2026-12-05T1311_llama3_reports/acl2023-short-110.pdf.json"
+  }
+ ],
+ "totals": {
+  "expected": 11,
+  "found": 2,
+  "missed": 9,
+  "extra": 42
+ }
+}
