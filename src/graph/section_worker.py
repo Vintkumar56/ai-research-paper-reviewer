@@ -13,8 +13,9 @@ from src.llm.schemas import (
     CheckVerdict,
     ComplianceVerdicts,
     OutputContext,
+    RejectedComment,
     SectionReview,
-    normalize_review,
+    split_review,
     split_verdicts,
     validate_review,
     validate_verdicts,
@@ -49,13 +50,15 @@ def retrieve_guidelines(section: Section, store: GuidelineStore, k: int) -> list
 
 
 def review_section_text(section: Section, passages: list[RetrievedPassage], venue: str,
-                        deps: GraphDeps) -> SectionReview:
+                        deps: GraphDeps) -> tuple[SectionReview, list[RejectedComment]]:
+    """The review with only usable comments, plus the comments rejected from the final answer."""
     system, user = review_messages(section, passages, venue)
     ctx = OutputContext(section_text=section.text,
                         allowed_chunk_ids=frozenset(p.chunk.chunk_id for p in passages))
     review = structured_call(deps.llm, SectionReview, system, user, settings=deps.settings,
                              validate=lambda r: validate_review(r, ctx))
-    return normalize_review(review, ctx)
+    split = split_review(review, ctx)
+    return SectionReview(comments=split.kept), split.rejected
 
 
 @dataclass
@@ -107,6 +110,7 @@ def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
 
     errors: list[str] = []
     review = None
+    rejected: list[RejectedComment] = []
     judged = JudgedChecks()
     checks = checks_for_section(deps.checklist_for(venue), section)
     waiting_since = time.perf_counter()
@@ -117,7 +121,7 @@ def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
         passages = retrieve_guidelines(section, deps.store_for(venue), deps.settings.top_k)
         status("reviewing")
         try:
-            review = review_section_text(section, passages, venue, deps)
+            review, rejected = review_section_text(section, passages, venue, deps)
         except (LLMOutputError, PromptTooLongError) as e:
             errors.append(f"review: {e}")
         if checks:
@@ -127,7 +131,7 @@ def review_section_node(task: SectionTask, deps: GraphDeps) -> dict:
         llm_calls = deps.llm.llm_calls - calls_before
     outcome = SectionOutcome(section=section, passages=passages, review=review, verdicts=judged.verdicts,
                              errors=errors + judged.errors, compliance_failed=bool(judged.errors),
-                             invalid_checks=judged.invalid)
+                             invalid_checks=judged.invalid, rejected_comments=rejected)
     timing = NodeTiming(node="review_section", label=section.label, seconds=round(seconds, 3),
                         lock_wait=round(t0 - waiting_since, 3), llm_calls=llm_calls)
     return {"outcomes": [outcome], "timings": [timing]}

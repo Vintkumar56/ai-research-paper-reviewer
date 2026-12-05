@@ -75,3 +75,18 @@ def test_report_json_roundtrip(state, fixture_checklist, hash_store, settings):
     assert data["sections"][0]["comments"][0]["kind"] == "weakness"
     assert data["sections"][0]["name"] == "methods"
     assert "my paper.pdf" in text
+
+
+def test_report_counts_rejected_comments(state, fixture_checklist, hash_store, settings):
+    from src.llm.schemas import RejectedComment
+
+    o = state["outcomes"][0]
+    state["outcomes"] = [o.model_copy(update={"rejected_comments": [
+        RejectedComment(kind="weakness", text="The section could benefit from more detail.", reason="generic"),
+        RejectedComment(kind="weakness", text="Seeds are missing.", reason="no_quote"),
+    ]})]
+    data = report_to_json(state, fixture_checklist, hash_store, settings)
+    assert [r["reason"] for r in data["sections"][0]["rejected_comments"]] == ["generic", "no_quote"]
+    assert data["comment_rejections"] == {"total": 2, "by_reason": {"generic": 1, "no_quote": 1}}
+    md = render_markdown(state, fixture_checklist, hash_store, settings)
+    assert "Rejected comments: 2 (generic 1, no_quote 1)" in md

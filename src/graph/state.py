@@ -7,7 +7,7 @@ from typing import Annotated, TypedDict
 
 from pydantic import BaseModel
 
-from src.llm.schemas import CheckVerdict, SectionReview
+from src.llm.schemas import CheckVerdict, RejectedComment, SectionReview
 from src.parsing.paper import ParsedPaper
 from src.parsing.sections import Section
 from src.rag.store import RetrievedPassage
@@ -38,6 +38,7 @@ class SectionOutcome(BaseModel):
     errors: list[str]
     compliance_failed: bool = False  # a whole compliance call failed (its checks are in invalid_checks)
     invalid_checks: dict[str, str] = {}  # check id -> why this section has no validated verdict for it
+    rejected_comments: list[RejectedComment] = []  # review comments dropped by split_review (with reasons)
 
 
 class ReviewState(TypedDict, total=False):

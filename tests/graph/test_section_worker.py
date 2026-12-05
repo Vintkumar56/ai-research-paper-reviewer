@@ -192,3 +192,15 @@ def test_retry_message_names_each_check_that_passed_without_quote(make_deps):
     assert "previous output was invalid" in retry_note
     for cid in ("ARR-REPRO-01", "ARR-REPRO-02"):
         assert f"verdict {cid}: a pass verdict needs a paper_quote" in retry_note
+
+
+def test_review_section_node_keeps_rejected_comments_out_and_records_them(make_deps):
+    mixed = SectionReview(comments=[
+        ReviewComment(kind="strength", text="The tuning split is stated.", paper_quote="selected on the development set"),
+        ReviewComment(kind="weakness", text="The section could benefit from more visual aids."),
+    ])
+    deps = make_deps([mixed, VERDICTS])
+    (outcome,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["outcomes"]
+    assert [c.kind for c in outcome.review.comments] == ["strength"]
+    assert [(r.kind, r.reason) for r in outcome.rejected_comments] == [("weakness", "no_quote")]
+    assert len(deps.llm.calls) == 2  # no retry: one comment was usable

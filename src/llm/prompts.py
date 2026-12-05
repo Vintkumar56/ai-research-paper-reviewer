@@ -33,6 +33,9 @@ def review_messages(section: Section, passages: list[RetrievedPassage], venue: s
         "Write at most 6 comments about this section only. Each comment has a kind "
         "(strength, weakness or suggestion), a specific text, a supporting quote and, when the comment "
         "is about a guideline, the id of that guideline passage (otherwise null).\n"
+        "Every weakness must have a paper_quote copied from the section that shows the problem; a weakness "
+        "without one is discarded. Name the concrete problem: weaknesses that only say the section "
+        "\"could benefit from\" more or clearer something are discarded.\n"
         + _EVIDENCE_RULES
     )
     user = f"GUIDELINE PASSAGES:\n{render_passages(passages)}\n\n{_section_block(section)}"

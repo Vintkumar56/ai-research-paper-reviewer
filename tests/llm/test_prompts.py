@@ -77,3 +77,9 @@ def test_compliance_prompt_has_one_synthetic_example_in_field_order():
     assert ex.index('"paper_quote"') < ex.index('"verdict"')
     assert '"verdict": "pass"' in ex and '"verdict": "fail"' in ex
     assert "EXAMPLE" not in user  # the example never mixes with the real section text
+
+
+def test_review_prompt_requires_a_quote_for_each_weakness_and_no_generic_ones():
+    system, _ = review_messages(A, [passage(0)], "arr")
+    assert "Every weakness must have a paper_quote" in system
+    assert "could benefit from" in system

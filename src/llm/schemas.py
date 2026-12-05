@@ -119,11 +119,63 @@ def _check_chunk(where: str, chunk_id: str | None, ctx: OutputContext) -> None:
         )
 
 
-def validate_review(review: SectionReview, ctx: OutputContext) -> None:
+RejectReason = Literal["no_quote", "quote_not_in_section", "generic", "unknown_guideline_id"]
+
+# A weakness that only says the section "could benefit from more/clearer ..." names no concrete problem.
+_GENERIC_WEAKNESS = re.compile(
+    r"\b(could|would|might|may)\s+(also\s+)?benefit\s+from\s+(a\s+|an\s+|some\s+)?"
+    r"(more|clearer|better|additional|further|greater|deeper|extra|detailed)\b",
+    re.IGNORECASE,
+)
+
+
+class RejectedComment(BaseModel):
+    kind: str
+    text: str
+    paper_quote: str = ""
+    reason: RejectReason
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class ReviewSplit:
+    """Each comment checked on its own: a rejected comment does not discard the others."""
+    kept: list[ReviewComment]          # normalized
+    rejected: list[RejectedComment]
+
+
+def _comment_problem(c: ReviewComment, ctx: OutputContext) -> tuple[RejectReason, str] | None:
+    if c.paper_quote and not quote_in_text(c.paper_quote, ctx.section_text):
+        return "quote_not_in_section", f"paper_quote {c.paper_quote[:80]!r} does not appear verbatim in the section"
+    if c.guideline_chunk_id is not None and c.guideline_chunk_id not in ctx.allowed_chunk_ids:
+        return "unknown_guideline_id", f"guideline_chunk_id {c.guideline_chunk_id!r} is not one of the listed ids"
+    if c.kind == "weakness":
+        if not c.paper_quote.strip():
+            return "no_quote", "a weakness needs a verbatim paper_quote showing the problem"
+        if _GENERIC_WEAKNESS.search(c.text):
+            return "generic", "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    return None
+
+
+def split_review(review: SectionReview, ctx: OutputContext) -> ReviewSplit:
     review = normalize_review(review, ctx)
-    for n, c in enumerate(review.comments):
-        _check_quote(f"comments[{n}]", c.paper_quote, ctx)
-        _check_chunk(f"comments[{n}]", c.guideline_chunk_id, ctx)
+    kept, rejected = [], []
+    for c in review.comments:
+        problem = _comment_problem(c, ctx)
+        if problem is None:
+            kept.append(c)
+        else:
+            rejected.append(RejectedComment(kind=c.kind, text=c.text, paper_quote=c.paper_quote,
+                                            reason=problem[0], detail=problem[1]))
+    return ReviewSplit(kept=kept, rejected=rejected)
+
+
+def validate_review(review: SectionReview, ctx: OutputContext) -> None:
+    """Reject (and so retry) only when comments were returned and none is usable."""
+    split = split_review(review, ctx)
+    if review.comments and not split.kept:
+        reasons = "; ".join(f"comments[{n}] ({r.reason}): {r.detail}" for n, r in enumerate(split.rejected))
+        raise InvalidOutput(f"no usable comment: {reasons}. Copy paper_quote word for word from the section.")
 
 
 @dataclass(frozen=True)

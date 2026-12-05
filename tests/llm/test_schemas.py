@@ -179,3 +179,67 @@ def test_quote_field_comes_before_verdict_in_schema():
     # so paper_quote must be required for the order to hold in real output.
     required = schema["required"]
     assert "paper_quote" in required and required.index("paper_quote") < required.index("verdict")
+
+
+# ---------- per-comment validation: weaknesses need a verified quote and must be specific ----------
+
+def _c(kind, text, quote="", chunk=None):
+    return ReviewComment(kind=kind, text=text, paper_quote=quote, guideline_chunk_id=chunk)
+
+
+def _reasons(*comments):
+    from src.llm.schemas import split_review
+
+    s = split_review(SectionReview(comments=list(comments)), CTX)
+    return [c.text for c in s.kept], [(r.text, r.reason) for r in s.rejected]
+
+
+def test_weakness_without_quote_is_rejected():
+    kept, rejected = _reasons(_c("weakness", "No variance over seeds is reported."))
+    assert kept == [] and rejected == [("No variance over seeds is reported.", "no_quote")]
+
+
+def test_weakness_with_quote_not_in_section_is_rejected():
+    _, rejected = _reasons(_c("weakness", "Seeds are not reported anywhere.", quote="five random seeds"))
+    assert rejected == [("Seeds are not reported anywhere.", "quote_not_in_section")]
+
+
+@pytest.mark.parametrize("text", [
+    "The section could benefit from more visual aids, such as diagrams.",
+    "The abstract could benefit from a clearer explanation of the algorithm.",
+    "This part would benefit from additional examples.",
+])
+def test_generic_could_benefit_weakness_is_rejected_even_with_a_quote(text):
+    _, rejected = _reasons(_c("weakness", text, quote="4 epochs"))
+    assert rejected == [(text, "generic")]
+
+
+def test_specific_weakness_with_verified_quote_is_kept():
+    kept, rejected = _reasons(_c("weakness", "Only one learning rate is reported; no search is described.",
+                                 quote="learning rate of 3e-5"))
+    assert kept == ["Only one learning rate is reported; no search is described."] and rejected == []
+
+
+def test_strengths_and_suggestions_may_have_no_quote():
+    kept, rejected = _reasons(_c("strength", "Clear statement of the task."),
+                              _c("suggestion", "Report the variance over several seeds."))
+    assert len(kept) == 2 and rejected == []
+
+
+def test_any_comment_with_bad_quote_or_unknown_id_is_rejected():
+    _, rejected = _reasons(_c("strength", "Tuning split is stated clearly.", quote="test set"),
+                           _c("suggestion", "Report the variance over seeds.", chunk="ieee:nope"))
+    assert [r for _, r in rejected] == ["quote_not_in_section", "unknown_guideline_id"]
+
+
+def test_one_bad_comment_does_not_cause_a_retry():
+    review = SectionReview(comments=[_c("strength", "Tuning split is stated clearly.", quote="development set"),
+                                     _c("weakness", "The section could benefit from more detail.")])
+    validate_review(review, CTX)  # one usable comment: no InvalidOutput, so no retry
+
+
+def test_retry_only_when_no_comment_is_usable():
+    review = SectionReview(comments=[_c("weakness", "No variance over seeds is reported.")])
+    with pytest.raises(InvalidOutput, match="no_quote|paper_quote"):
+        validate_review(review, CTX)
+    validate_review(SectionReview(comments=[]), CTX)  # an empty review is a valid answer

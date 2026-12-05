@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 
 from src.config import Settings
@@ -53,7 +54,9 @@ def report_to_json(state, checklist: Checklist, store: GuidelineStore, settings:
             {**c.model_dump(), "citation": _citation(store, c.guideline_chunk_id)}
             for c in (o.review.comments if o.review else [])
         ]
-        sections.append({"label": o.section.label, "name": o.section.name, "errors": o.errors, "comments": comments})
+        sections.append({"label": o.section.label, "name": o.section.name, "errors": o.errors, "comments": comments,
+                         "rejected_comments": [r.model_dump() for r in o.rejected_comments]})
+    reasons = Counter(r["reason"] for s in sections for r in s["rejected_comments"])
     paper = state.get("paper")
     return {
         "schema_version": SCHEMA_VERSION,
@@ -65,6 +68,7 @@ def report_to_json(state, checklist: Checklist, store: GuidelineStore, settings:
         "score": state["score"].model_dump() if state.get("score") else None,
         "checks": checks,
         "sections": sections,
+        "comment_rejections": {"total": sum(reasons.values()), "by_reason": dict(sorted(reasons.items()))},
         "references": paper.references if paper else [],
         "timings": [t.model_dump() for t in state.get("timings", [])],
         "index": store.manifest,
@@ -95,7 +99,12 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
     lines += ["", f"**Unverified (excluded from score):** {', '.join(score.unverified) or 'none'}",
               f"**Not applicable (excluded from score):** {', '.join(score.not_applicable) or 'none'}"]
 
-    lines += ["", "## Section comments (not scored)", ""]
+    rej = data["comment_rejections"]
+    detail = ", ".join(f"{k} {v}" for k, v in rej["by_reason"].items())
+    lines += ["", "## Section comments (not scored)", "",
+              f"Rejected comments: {rej['total']}" + (f" ({detail})" if detail else "")
+              + ". A weakness needs a verbatim quote from the section and a concrete problem; "
+                "any comment with a quote not in the section or an unknown guideline id is dropped.", ""]
     for s in data["sections"]:
         lines.append(f"### {s['label']}")
         for err in s["errors"]:
@@ -110,6 +119,9 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
                 extra.append(f"guideline: {_cell(c['citation'])}")
             suffix = f" ({'; '.join(extra)})" if extra else ""
             lines.append(f"- **{c['kind']}**: {_cell(c['text'])}{suffix}")
+        if s["rejected_comments"]:
+            lines.append(f"- _Rejected:_ {len(s['rejected_comments'])} ("
+                         + ", ".join(r["reason"] for r in s["rejected_comments"]) + ")")
         lines.append("")
 
     refs = data["references"]
