@@ -1,0 +1,599 @@
+{
+ "label": "baseline",
+ "note": "AI-drafted from the guideline chunks, owner-verified. The drafter saw the chunks, so hit rates may be optimistic.",
+ "started": "2026-12-05T19:30:24",
+ "questions_file": "eval/retrieval/questions.yaml",
+ "questions_sha256": "61210dc4a1798f83e359b40a3d47f493dbd09d88e8b1c678230b1753d69162d9",
+ "k_values": [
+  1,
+  3,
+  4
+ ],
+ "reranker": null,
+ "indexes": {
+  "acm": {
+   "fingerprint": "7c4828a458c43e90ceec353ad25e1ee02e6d7ca0f178fe05a54c9f2e033fc7ee",
+   "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+   "count": 114
+  },
+  "arr": {
+   "fingerprint": "d0de1f8b19b6306b289ac881b6b6819cb403fb71fa2605519d7eba28636e2939",
+   "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+   "count": 75
+  },
+  "ieee": {
+   "fingerprint": "c3bac56de014556e21fcf1472140933f5ef36c5c4a1f3e15706fe9ffaaa8d855",
+   "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+   "count": 39
+  }
+ },
+ "overall": {
+  "n": 30,
+  "hit@1": 0.5333,
+  "hit@3": 0.8,
+  "hit@4": 0.8333,
+  "mrr": 0.675
+ },
+ "by_venue": {
+  "acm": {
+   "n": 10,
+   "hit@1": 0.5,
+   "hit@3": 0.8,
+   "hit@4": 0.9,
+   "mrr": 0.675
+  },
+  "arr": {
+   "n": 10,
+   "hit@1": 0.6,
+   "hit@3": 0.8,
+   "hit@4": 0.8,
+   "mrr": 0.7
+  },
+  "ieee": {
+   "n": 10,
+   "hit@1": 0.5,
+   "hit@3": 0.8,
+   "hit@4": 0.8,
+   "mrr": 0.65
+  }
+ },
+ "by_kind": {
+  "excerpt": {
+   "n": 9,
+   "hit@1": 0.0,
+   "hit@3": 0.3333,
+   "hit@4": 0.4444,
+   "mrr": 0.1944
+  },
+  "question": {
+   "n": 21,
+   "hit@1": 0.7619,
+   "hit@3": 1.0,
+   "hit@4": 1.0,
+   "mrr": 0.881
+  }
+ },
+ "queries": [
+  {
+   "id": "ieee-q01",
+   "venue": "ieee",
+   "kind": "question",
+   "expected": [
+    "ieee:IEEE-FORMAT-01",
+    "ieee:structure-your-paper#2"
+   ],
+   "first_hit_rank": 2,
+   "retrieved": [
+    "ieee:IEEE-STRUCT-05",
+    "ieee:structure-your-paper#2",
+    "ieee:improve-your-graphics#0",
+    "ieee:IEEE-FORMAT-01"
+   ]
+  },
+  {
+   "id": "ieee-q02",
+   "venue": "ieee",
+   "kind": "question",
+   "expected": [
+    "ieee:improve-your-graphics#2"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "ieee:improve-your-graphics#2",
+    "ieee:improve-your-graphics#4",
+    "ieee:meet-ieee-xplore-requirements#1",
+    "ieee:meet-ieee-xplore-requirements#0"
+   ]
+  },
+  {
+   "id": "ieee-q03",
+   "venue": "ieee",
+   "kind": "question",
+   "expected": [
+    "ieee:IEEE-ETHICS-02",
+    "ieee:structure-your-paper#3"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "ieee:structure-your-paper#3",
+    "ieee:IEEE-STRUCT-06",
+    "ieee:IEEE-ETHICS-02",
+    "ieee:structure-your-paper#4"
+   ]
+  },
+  {
+   "id": "ieee-q04",
+   "venue": "ieee",
+   "kind": "question",
+   "expected": [
+    "ieee:IEEE-ETHICS-01",
+    "ieee:structure-your-paper#4"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "ieee:structure-your-paper#4",
+    "ieee:IEEE-ETHICS-01",
+    "ieee:structure-your-paper#2",
+    "ieee:IEEE-STRUCT-01"
+   ]
+  },
+  {
+   "id": "ieee-q05",
+   "venue": "ieee",
+   "kind": "question",
+   "expected": [
+    "ieee:improve-your-graphics#5"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "ieee:improve-your-graphics#5",
+    "ieee:improve-your-graphics#0",
+    "ieee:improve-your-graphics#3",
+    "ieee:improve-your-graphics#2"
+   ]
+  },
+  {
+   "id": "ieee-q06",
+   "venue": "ieee",
+   "kind": "question",
+   "expected": [
+    "ieee:meet-ieee-xplore-requirements#1"
+   ],
+   "first_hit_rank": 2,
+   "retrieved": [
+    "ieee:meet-ieee-xplore-requirements#2",
+    "ieee:meet-ieee-xplore-requirements#1",
+    "ieee:meet-ieee-xplore-requirements#0",
+    "ieee:structure-your-paper#9"
+   ]
+  },
+  {
+   "id": "ieee-q07",
+   "venue": "ieee",
+   "kind": "question",
+   "expected": [
+    "ieee:IEEE-PRES-01",
+    "ieee:structure-your-paper#1"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "ieee:structure-your-paper#1",
+    "ieee:IEEE-PRES-01",
+    "ieee:IEEE-PRES-05",
+    "ieee:IEEE-STRUCT-05"
+   ]
+  },
+  {
+   "id": "ieee-x01",
+   "venue": "ieee",
+   "kind": "excerpt",
+   "expected": [
+    "ieee:IEEE-STRUCT-01",
+    "ieee:IEEE-FORMAT-01",
+    "ieee:IEEE-FORMAT-02",
+    "ieee:IEEE-PRES-02",
+    "ieee:IEEE-PRES-03",
+    "ieee:IEEE-PRES-04",
+    "ieee:structure-your-paper#2"
+   ],
+   "first_hit_rank": 2,
+   "retrieved": [
+    "ieee:IEEE-PRES-06",
+    "ieee:IEEE-FORMAT-01",
+    "ieee:IEEE-PRES-03",
+    "ieee:IEEE-STRUCT-01"
+   ]
+  },
+  {
+   "id": "ieee-x02",
+   "venue": "ieee",
+   "kind": "excerpt",
+   "expected": [
+    "ieee:IEEE-STRUCT-02",
+    "ieee:IEEE-PRES-05",
+    "ieee:IEEE-PRES-06",
+    "ieee:structure-your-paper#5"
+   ],
+   "first_hit_rank": null,
+   "retrieved": [
+    "ieee:IEEE-FORMAT-02",
+    "ieee:IEEE-FORMAT-01",
+    "ieee:improve-your-graphics#5",
+    "ieee:IEEE-PRES-02"
+   ]
+  },
+  {
+   "id": "ieee-x03",
+   "venue": "ieee",
+   "kind": "excerpt",
+   "expected": [
+    "ieee:IEEE-STRUCT-05",
+    "ieee:IEEE-PRES-08",
+    "ieee:structure-your-paper#8"
+   ],
+   "first_hit_rank": null,
+   "retrieved": [
+    "ieee:IEEE-FORMAT-01",
+    "ieee:IEEE-PRES-04",
+    "ieee:IEEE-PRES-01",
+    "ieee:IEEE-FORMAT-02"
+   ]
+  },
+  {
+   "id": "acm-q01",
+   "venue": "acm",
+   "kind": "question",
+   "expected": [
+    "acm:ACM-ETHICS-01",
+    "acm:authorship-policy#5",
+    "acm:authorship-policy#6"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "acm:ACM-ETHICS-01",
+    "acm:authorship-policy#5",
+    "acm:authorship-policy#6",
+    "acm:ACM-ETHICS-04"
+   ]
+  },
+  {
+   "id": "acm-q02",
+   "venue": "acm",
+   "kind": "question",
+   "expected": [
+    "acm:ACM-ETHICS-01",
+    "acm:authorship-policy#6"
+   ],
+   "first_hit_rank": 2,
+   "retrieved": [
+    "acm:acmart-guide#46",
+    "acm:ACM-ETHICS-01",
+    "acm:authorship-policy#6",
+    "acm:human-participants-policy#6"
+   ]
+  },
+  {
+   "id": "acm-q03",
+   "venue": "acm",
+   "kind": "question",
+   "expected": [
+    "acm:ACM-ETHICS-03",
+    "acm:authorship-policy#2",
+    "acm:authorship-policy#3"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "acm:ACM-ETHICS-03",
+    "acm:authorship-policy#3",
+    "acm:authorship-policy#2",
+    "acm:authorship-policy#0"
+   ]
+  },
+  {
+   "id": "acm-q04",
+   "venue": "acm",
+   "kind": "question",
+   "expected": [
+    "acm:ACM-ETHICS-05",
+    "acm:acmart-guide#20",
+    "acm:acmart-guide#47",
+    "acm:acmart-guide#48"
+   ],
+   "first_hit_rank": 2,
+   "retrieved": [
+    "acm:acmart-guide#0",
+    "acm:acmart-guide#48",
+    "acm:acmart-guide#23",
+    "acm:acmart-guide#47"
+   ]
+  },
+  {
+   "id": "acm-q05",
+   "venue": "acm",
+   "kind": "question",
+   "expected": [
+    "acm:ACM-FORMAT-01",
+    "acm:acmart-guide#24",
+    "acm:acmart-guide#25",
+    "acm:ccs-2012#1",
+    "acm:ccs-2012#2",
+    "acm:proceedings-template#5",
+    "acm:proceedings-template#6"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "acm:ccs-2012#1",
+    "acm:acmart-guide#24",
+    "acm:acmart-guide#25",
+    "acm:ACM-FORMAT-01"
+   ]
+  },
+  {
+   "id": "acm-q06",
+   "venue": "acm",
+   "kind": "question",
+   "expected": [
+    "acm:ACM-ETHICS-04",
+    "acm:human-participants-policy#0",
+    "acm:human-participants-policy#2",
+    "acm:human-participants-policy#3",
+    "acm:human-participants-policy#4"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "acm:human-participants-policy#2",
+    "acm:human-participants-policy#0",
+    "acm:human-participants-policy#4",
+    "acm:human-participants-policy#5"
+   ]
+  },
+  {
+   "id": "acm-q07",
+   "venue": "acm",
+   "kind": "question",
+   "expected": [
+    "acm:acmart-guide#38",
+    "acm:acmart-guide#43"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "acm:acmart-guide#43",
+    "acm:proceedings-template#7",
+    "acm:acmart-guide#63",
+    "acm:acmart-guide#40"
+   ]
+  },
+  {
+   "id": "acm-x01",
+   "venue": "acm",
+   "kind": "excerpt",
+   "expected": [
+    "acm:ACM-ETHICS-03",
+    "acm:ACM-ETHICS-05",
+    "acm:acmart-guide#47",
+    "acm:acmart-guide#48",
+    "acm:authorship-policy#2",
+    "acm:authorship-policy#3"
+   ],
+   "first_hit_rank": null,
+   "retrieved": [
+    "acm:ACM-FORMAT-02",
+    "acm:proceedings-template#8",
+    "acm:ccs-2012#2",
+    "acm:acmart-guide#36"
+   ]
+  },
+  {
+   "id": "acm-x02",
+   "venue": "acm",
+   "kind": "excerpt",
+   "expected": [
+    "acm:ACM-ETHICS-04",
+    "acm:human-participants-policy#0",
+    "acm:human-participants-policy#2",
+    "acm:human-participants-policy#3",
+    "acm:human-participants-policy#4"
+   ],
+   "first_hit_rank": 4,
+   "retrieved": [
+    "acm:human-participants-policy#6",
+    "acm:human-participants-policy#7",
+    "acm:human-participants-policy#1",
+    "acm:ACM-ETHICS-04"
+   ]
+  },
+  {
+   "id": "acm-x03",
+   "venue": "acm",
+   "kind": "excerpt",
+   "expected": [
+    "acm:ACM-STRUCT-01",
+    "acm:ACM-FORMAT-01",
+    "acm:ACM-FORMAT-02"
+   ],
+   "first_hit_rank": 2,
+   "retrieved": [
+    "acm:acmart-guide#64",
+    "acm:ACM-FORMAT-02",
+    "acm:acmart-guide#36",
+    "acm:acmart-guide#35"
+   ]
+  },
+  {
+   "id": "arr-q01",
+   "venue": "arr",
+   "kind": "question",
+   "expected": [
+    "arr:ARR-FORMAT-01",
+    "arr:formatting#9"
+   ],
+   "first_hit_rank": 2,
+   "retrieved": [
+    "arr:formatting#19",
+    "arr:ARR-FORMAT-01",
+    "arr:formatting#20",
+    "arr:cfp#12"
+   ]
+  },
+  {
+   "id": "arr-q02",
+   "venue": "arr",
+   "kind": "question",
+   "expected": [
+    "arr:ARR-STRUCT-04",
+    "arr:cfp#11",
+    "arr:cfp#13",
+    "arr:formatting#19"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "arr:ARR-STRUCT-04",
+    "arr:cfp#11",
+    "arr:formatting#24",
+    "arr:responsible-nlp-checklist#4"
+   ]
+  },
+  {
+   "id": "arr-q03",
+   "venue": "arr",
+   "kind": "question",
+   "expected": [
+    "arr:ARR-ANON-02",
+    "arr:cfp#4"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "arr:cfp#4",
+    "arr:cfp#3",
+    "arr:formatting#8",
+    "arr:formatting#18"
+   ]
+  },
+  {
+   "id": "arr-q04",
+   "venue": "arr",
+   "kind": "question",
+   "expected": [
+    "arr:ARR-ANON-03",
+    "arr:cfp#4",
+    "arr:cfp#14"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "arr:ARR-ANON-03",
+    "arr:cfp#4",
+    "arr:formatting#16",
+    "arr:responsible-nlp-checklist#5"
+   ]
+  },
+  {
+   "id": "arr-q05",
+   "venue": "arr",
+   "kind": "question",
+   "expected": [
+    "arr:ARR-REPRO-04",
+    "arr:responsible-nlp-checklist#11"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "arr:ARR-REPRO-04",
+    "arr:responsible-nlp-checklist#11",
+    "arr:ARR-ETHICS-01",
+    "arr:responsible-nlp-checklist#10"
+   ]
+  },
+  {
+   "id": "arr-q06",
+   "venue": "arr",
+   "kind": "question",
+   "expected": [
+    "arr:ARR-REPRO-02",
+    "arr:responsible-nlp-checklist#6"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "arr:responsible-nlp-checklist#6",
+    "arr:ARR-REPRO-01",
+    "arr:responsible-nlp-checklist#7",
+    "arr:ARR-REPRO-02"
+   ]
+  },
+  {
+   "id": "arr-q07",
+   "venue": "arr",
+   "kind": "question",
+   "expected": [
+    "arr:ARR-ETHICS-03"
+   ],
+   "first_hit_rank": 1,
+   "retrieved": [
+    "arr:ARR-ETHICS-03",
+    "arr:ARR-ETHICS-02",
+    "arr:ARR-STRUCT-01",
+    "arr:cfp#7"
+   ]
+  },
+  {
+   "id": "arr-x01",
+   "venue": "arr",
+   "kind": "excerpt",
+   "expected": [
+    "arr:ARR-STRUCT-02",
+    "arr:ARR-STRUCT-04",
+    "arr:ARR-ETHICS-01",
+    "arr:cfp#11",
+    "arr:formatting#19",
+    "arr:responsible-nlp-checklist#2"
+   ],
+   "first_hit_rank": null,
+   "retrieved": [
+    "arr:cfp#0",
+    "arr:cfp#10",
+    "arr:formatting#15",
+    "arr:responsible-nlp-checklist#9"
+   ]
+  },
+  {
+   "id": "arr-x02",
+   "venue": "arr",
+   "kind": "excerpt",
+   "expected": [
+    "arr:ARR-REPRO-04",
+    "arr:ARR-REPRO-05",
+    "arr:ARR-REPRO-06",
+    "arr:responsible-nlp-checklist#11",
+    "arr:responsible-nlp-checklist#12",
+    "arr:responsible-nlp-checklist#13"
+   ],
+   "first_hit_rank": null,
+   "retrieved": [
+    "arr:responsible-nlp-checklist#9",
+    "arr:cfp#0",
+    "arr:formatting#17",
+    "arr:cfp#9"
+   ]
+  },
+  {
+   "id": "arr-x03",
+   "venue": "arr",
+   "kind": "excerpt",
+   "expected": [
+    "arr:ARR-REPRO-01",
+    "arr:ARR-REPRO-02",
+    "arr:ARR-REPRO-03",
+    "arr:responsible-nlp-checklist#4",
+    "arr:responsible-nlp-checklist#5",
+    "arr:responsible-nlp-checklist#6",
+    "arr:responsible-nlp-checklist#9",
+    "arr:responsible-nlp-checklist#10"
+   ],
+   "first_hit_rank": 2,
+   "retrieved": [
+    "arr:formatting#15",
+    "arr:responsible-nlp-checklist#10",
+    "arr:ARR-REPRO-01",
+    "arr:ARR-REPRO-03"
+   ]
+  }
+ ]
+}
