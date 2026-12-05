@@ -26,12 +26,3 @@ loguru==0.8.0
 
 # Tests
 pytest==9.2.0
-
-# Legacy (used only by the old app; removed in Task C3)
-pdfplumber==0.11.11
-matplotlib==3.11.2
-seaborn==0.13.2
-plotly==7.2.0
-networkx==3.7
-wordcloud==1.9.6
-python-dotenv==1.2.4

@@ -89,7 +89,6 @@ def test_step_times_add_up_to_wall_clock(make_deps, paper_path):
     assert summary["llm_calls"] == len(deps.llm.calls)
 
 
-@pytest.mark.xfail(strict=True, reason="old app (src/agents, src/ui) still has time.sleep; removed in Task C3")
 def test_no_sleep_in_src():
     offenders = [str(p) for p in Path("src").rglob("*.py") if "time.sleep" in p.read_text(encoding="utf-8")]
     assert offenders == []
