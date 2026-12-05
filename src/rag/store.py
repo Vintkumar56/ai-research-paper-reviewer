@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from src.rag.corpus import GuidelineChunk, corpus_fingerprint
 from src.rag.embedder import Embedder
+from src.rag.reranker import Reranker
 
 
 class RetrievedPassage(BaseModel):
@@ -53,8 +54,11 @@ def build_index(venue: str, chunks: list[GuidelineChunk], embedder: Embedder, ve
 
 
 class GuidelineStore:
-    def __init__(self, venue: str, index, chunks: list[GuidelineChunk], embedder: Embedder, manifest: dict):
+    def __init__(self, venue: str, index, chunks: list[GuidelineChunk], embedder: Embedder, manifest: dict,
+                 reranker: Reranker | None = None, rerank_candidates: int = 20):
         self.venue = venue
+        self.reranker = reranker
+        self.rerank_candidates = rerank_candidates
         self.manifest = manifest
         self._index = index
         self._chunks = chunks
@@ -63,7 +67,8 @@ class GuidelineStore:
 
     @classmethod
     def load(cls, venue: str, vector_dir: Path, embedder: Embedder,
-             expected_fingerprint: str | None = None) -> "GuidelineStore":
+             expected_fingerprint: str | None = None, reranker: Reranker | None = None,
+             rerank_candidates: int = 20) -> "GuidelineStore":
         folder = Path(vector_dir) / venue
         files = [folder / n for n in ("index.faiss", "chunks.json", "manifest.json")]
         if not all(f.exists() for f in files):
@@ -81,16 +86,25 @@ class GuidelineStore:
             )
         index = faiss.deserialize_index(np.frombuffer(files[0].read_bytes(), dtype="uint8"))
         chunks = [GuidelineChunk.model_validate(c) for c in json.loads(files[1].read_text(encoding="utf-8"))]
-        return cls(venue, index, chunks, embedder, manifest)
+        return cls(venue, index, chunks, embedder, manifest, reranker, rerank_candidates)
+
+    @property
+    def reranker_name(self) -> str | None:
+        return self.reranker.name if self.reranker is not None else None
 
     def search(self, query: str, k: int) -> list[RetrievedPassage]:
+        """Top-k passages by cosine similarity; with a reranker, the top `rerank_candidates` (at least k) by
+        cosine are reordered by the reranker and `score` is the reranker's score."""
+        n = k if self.reranker is None else max(k, self.rerank_candidates)
         q = np.ascontiguousarray(self._embedder.encode([query]), dtype="float32")
         faiss.normalize_L2(q)
-        scores, ids = self._index.search(q, min(k, len(self._chunks)))
-        return [
-            RetrievedPassage(chunk=self._chunks[i], score=float(s))
-            for s, i in zip(scores[0], ids[0]) if i >= 0
-        ]
+        scores, ids = self._index.search(q, min(n, len(self._chunks)))
+        hits = [RetrievedPassage(chunk=self._chunks[i], score=float(s)) for s, i in zip(scores[0], ids[0]) if i >= 0]
+        if self.reranker is None:
+            return hits
+        new = self.reranker.score(query, [h.chunk.text for h in hits])
+        ranked = sorted(zip(new, range(len(hits))), key=lambda t: (-t[0], t[1]))  # stable on ties
+        return [RetrievedPassage(chunk=hits[i].chunk, score=s) for s, i in ranked[:k]]
 
     def get(self, chunk_id: str) -> GuidelineChunk:
         return self._by_id[chunk_id]

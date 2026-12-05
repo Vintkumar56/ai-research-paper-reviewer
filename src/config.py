@@ -29,10 +29,14 @@ class Settings:
     llm_attempts: int = 2                 # attempts per section with the main model (timeouts, dropped connections)
     llm_retry_wait_s: float = 2.0         # wait before the first retry
     fallback_model: str | None = None     # e.g. "qwen2.5:7b": used for a section's last attempt
+    # Optional cross-encoder reranking of FAISS candidates, e.g. "cross-encoder/ms-marco-MiniLM-L6-v2".
+    reranker_model: str | None = None
+    rerank_candidates: int = 20
 
 
 def load_settings() -> Settings:
-    """Defaults, overridable with REVIEWER_OLLAMA_URL, REVIEWER_MODEL and REVIEWER_FALLBACK_MODEL."""
+    """Defaults, overridable with REVIEWER_OLLAMA_URL, REVIEWER_MODEL, REVIEWER_FALLBACK_MODEL and
+    REVIEWER_RERANKER_MODEL."""
     settings = Settings()
     overrides = {}
     if url := os.environ.get("REVIEWER_OLLAMA_URL"):
@@ -41,4 +45,6 @@ def load_settings() -> Settings:
         overrides["model"] = model
     if fallback := os.environ.get("REVIEWER_FALLBACK_MODEL"):
         overrides["fallback_model"] = fallback
+    if reranker := os.environ.get("REVIEWER_RERANKER_MODEL"):
+        overrides["reranker_model"] = reranker
     return replace(settings, **overrides)

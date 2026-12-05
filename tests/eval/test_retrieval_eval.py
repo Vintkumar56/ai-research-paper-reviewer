@@ -150,3 +150,40 @@ def test_real_questions_do_not_copy_their_target_chunks():
     copied = {q.id: copied_runs(q.query, " ".join(text.get(e, "") for e in q.expected))
               for q in qf.queries if q.kind == "question"}
     assert {k: v for k, v in copied.items() if v} == {}
+
+
+def test_results_record_reranker_and_search_time(tmp_path):
+    p = _write(tmp_path, _file())
+    store = _Store(["arr:ARR-REPRO-01"])
+    store.reranker_name = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    assert main(["--questions", str(p), "--out-dir", str(tmp_path), "--label", "rerank"],
+                store_for=lambda v: store) == 0
+    data = json.loads(next(tmp_path.glob("retrieval_*_rerank.json")).read_text(encoding="utf-8"))
+    assert data["reranker"] == "cross-encoder/ms-marco-MiniLM-L6-v2"
+    assert set(data["search_seconds"]) == {"mean", "max"}
+    assert "search_seconds" in data["queries"][0]
+
+
+def test_reranker_flag_builds_reranked_stores(monkeypatch, tmp_path):
+    from eval.retrieval import run_retrieval_eval as rre
+
+    asked = []
+    monkeypatch.setattr(rre, "_default_store_for", lambda reranker=None: asked.append(reranker) or (lambda v: _Store(["arr:ARR-REPRO-01"])))
+    p = _write(tmp_path, _file())
+    assert main(["--questions", str(p), "--out-dir", str(tmp_path), "--reranker",
+                 "cross-encoder/ms-marco-MiniLM-L6-v2"]) == 0
+    assert asked == ["cross-encoder/ms-marco-MiniLM-L6-v2"]
+
+
+def test_one_untimed_warm_up_search_per_venue(tmp_path):
+    calls = []
+
+    class CountingStore(_Store):
+        def search(self, query, k):
+            calls.append(query)
+            return super().search(query, k)
+
+    p = _write(tmp_path, _file())
+    assert main(["--questions", str(p), "--out-dir", str(tmp_path)],
+                store_for=lambda v: CountingStore(["arr:ARR-REPRO-01"])) == 0
+    assert calls[0] == "warm-up" and len(calls) == 2

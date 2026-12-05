@@ -36,3 +36,12 @@ def test_failure_handling_defaults():
 def test_fallback_model_env_override(monkeypatch):
     monkeypatch.setenv("REVIEWER_FALLBACK_MODEL", "qwen2.5:7b")
     assert load_settings().fallback_model == "qwen2.5:7b"
+
+
+def test_reranker_off_by_default_and_env_override(monkeypatch):
+    from src.config import Settings
+
+    assert Settings().reranker_model is None
+    assert Settings().rerank_candidates == 20
+    monkeypatch.setenv("REVIEWER_RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L6-v2")
+    assert load_settings().reranker_model == "cross-encoder/ms-marco-MiniLM-L6-v2"

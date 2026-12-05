@@ -106,3 +106,19 @@ def test_doctor_checks_fallback_model_when_set(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert code == 1
     assert "[FAIL] fallback model: Model 'qwen2.5:7b' not found" in out
+
+
+def test_default_deps_passes_reranker_to_the_store_only_when_set(monkeypatch):
+    from dataclasses import replace
+
+    from src import cli
+    from src.config import Settings
+
+    seen = []
+    monkeypatch.setattr(cli.GuidelineStore, "load", classmethod(lambda c, *a, **kw: seen.append(kw) or "store"))
+    monkeypatch.setattr(cli, "load_corpus", lambda venue, settings: [])
+    cli.default_deps(Settings()).store_for("arr")
+    cli.default_deps(replace(Settings(), reranker_model="cross-encoder/ms-marco-MiniLM-L6-v2")).store_for("arr")
+    assert seen[0]["reranker"] is None
+    assert seen[1]["reranker"].name == "cross-encoder/ms-marco-MiniLM-L6-v2"
+    assert seen[1]["rerank_candidates"] == 20

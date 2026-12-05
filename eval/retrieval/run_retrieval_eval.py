@@ -1,11 +1,11 @@
 """Retrieval eval: does guideline retrieval put an expected chunk near the top?
 
     python -m eval.retrieval.run_retrieval_eval [--questions eval/retrieval/questions.yaml] [--label baseline]
-                                                [--out-dir eval/results]
+                                                [--out-dir eval/results] [--reranker MODEL_ID]
 
 Runs every query in the owner-verified questions file against the venue's built guideline index (the same
 `GuidelineStore.search` the reviewer uses; no LLM, no Ollama) and reports hit rate@1/@3/@4 and MRR, overall,
-per venue and per query kind, with n. Writes eval/results/retrieval_<YYYY-MM-DD>T<HHMM>_<label>.json; a run
+per venue and per query kind, with n, and the search time per query (after one untimed warm-up search per venue). Writes eval/results/retrieval_<YYYY-MM-DD>T<HHMM>_<label>.json; a run
 never overwrites an earlier one. Refuses a questions file the owner has not verified.
 Exit codes: 0 ok, 2 bad input (invalid or unverified file, unknown chunk id), 4 guideline index missing/stale.
 """
@@ -18,6 +18,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Callable, Literal
 
@@ -110,11 +111,13 @@ def _free_path(out_dir: Path, stem: str) -> Path:
     return path
 
 
-def _default_store_for():
+def _default_store_for(reranker: str | None = None):
+    from dataclasses import replace
+
     from src.cli import default_deps
     from src.config import load_settings
 
-    return default_deps(load_settings()).store_for
+    return default_deps(replace(load_settings(), reranker_model=reranker)).store_for
 
 
 def main(argv: list[str] | None = None, store_for: Callable | None = None) -> int:
@@ -122,6 +125,7 @@ def main(argv: list[str] | None = None, store_for: Callable | None = None) -> in
     ap.add_argument("--questions", type=Path, default=Path("eval/retrieval/questions.yaml"))
     ap.add_argument("--label", default="baseline")
     ap.add_argument("--out-dir", type=Path, default=Path("eval/results"))
+    ap.add_argument("--reranker", default=None, help="cross-encoder model id (default: none, the baseline)")
     args = ap.parse_args(argv)
 
     raw = args.questions.read_bytes()
@@ -134,7 +138,7 @@ def main(argv: list[str] | None = None, store_for: Callable | None = None) -> in
 
     from src.rag.store import IndexMissingError, StaleIndexError
 
-    store_for = store_for or _default_store_for()
+    store_for = store_for or _default_store_for(args.reranker)
     try:
         stores = {v: store_for(v) for v in sorted({q.venue for q in qf.queries})}
     except (IndexMissingError, StaleIndexError) as e:
@@ -143,12 +147,18 @@ def main(argv: list[str] | None = None, store_for: Callable | None = None) -> in
     if unknown:
         return _fail("expected chunk ids not in the index: " + "; ".join(unknown), 2)
 
+    for store in stores.values():  # load lazy models (embedder, reranker) before timing
+        store.search("warm-up", 1)
     started = dt.datetime.now()
     rows = []
     for q in qf.queries:
+        t0 = time.perf_counter()
         retrieved = [p.chunk.chunk_id for p in stores[q.venue].search(q.query, max(KS))]
+        seconds = round(time.perf_counter() - t0, 4)
         rows.append({"id": q.id, "venue": q.venue, "kind": q.kind, "expected": q.expected,
-                     "first_hit_rank": first_hit_rank(retrieved, set(q.expected)), "retrieved": retrieved})
+                     "first_hit_rank": first_hit_rank(retrieved, set(q.expected)), "retrieved": retrieved,
+                     "search_seconds": seconds})
+    times = [r["search_seconds"] for r in rows]
 
     def group(key: str) -> dict:
         return {g: summarize([r["first_hit_rank"] for r in rows if r[key] == g])
@@ -164,6 +174,8 @@ def main(argv: list[str] | None = None, store_for: Callable | None = None) -> in
         "reranker": getattr(next(iter(stores.values()), None), "reranker_name", None),
         "indexes": {v: {k: s.manifest.get(k) for k in ("fingerprint", "embed_model", "count")}
                     for v, s in stores.items()},
+        "search_seconds": {"mean": round(sum(times) / len(times), 4) if times else None,
+                           "max": max(times) if times else None},
         "overall": summarize([r["first_hit_rank"] for r in rows]),
         "by_venue": group("venue"),
         "by_kind": group("kind"),

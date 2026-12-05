@@ -20,17 +20,20 @@ from src.parsing.extract import ExtractionError
 from src.rag.checklist import load_checklist
 from src.rag.corpus import corpus_fingerprint, load_corpus
 from src.rag.embedder import MiniLMEmbedder
+from src.rag.reranker import CrossEncoderReranker
 from src.rag.store import GuidelineStore, IndexMissingError, StaleIndexError
 from src.report import timing_summary
 
 
 def default_deps(settings: Settings) -> GraphDeps:
     embedder = MiniLMEmbedder(settings.embed_model)
+    reranker = CrossEncoderReranker(settings.reranker_model) if settings.reranker_model else None
 
     @functools.lru_cache(maxsize=None)
     def store_for(venue: str) -> GuidelineStore:
         fp = corpus_fingerprint(load_corpus(venue, settings), embedder.name)
-        return GuidelineStore.load(venue, settings.vector_dir, embedder, expected_fingerprint=fp)
+        return GuidelineStore.load(venue, settings.vector_dir, embedder, expected_fingerprint=fp,
+                                   reranker=reranker, rerank_candidates=settings.rerank_candidates)
 
     @functools.lru_cache(maxsize=None)
     def checklist_for(venue: str):
