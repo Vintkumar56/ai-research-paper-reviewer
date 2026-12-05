@@ -1090,6 +1090,11 @@ Dated entries for changes approved by the owner after the plan was written. Newe
     - `eval/retrieval/questions.yaml` has 30 queries (10 per venue: 7 questions and 3 excerpts each), drafted by Claude. Claude has not run the eval on them.
     - ACM's official chunk ids (`acmart-guide#…`, `ccs-2012#…`, `human-participants-policy#…`, `proceedings-template#…`) come from owner-saved raw files that are gitignored. If those files change, the ids and the results change too. Each results file records the index fingerprints.
 
+- **2026-12-05 · C3a baseline run; C3b sample changed (owner).**
+  - **Baseline** (`eval/results/retrieval_2026-12-05T1930_baseline.json`, n=30, no reranker): hit@1 0.533, hit@3 0.800, hit@4 0.833, MRR 0.675. Plain questions (n=21): hit@4 1.000, MRR 0.881. Section excerpts (n=9), which match how the reviewer actually queries: hit@1 0.000, hit@4 0.444, MRR 0.194.
+  - **C3b:** the plan assumed about 240 citations, a miscount by Claude. The llama3 reports hold only 19 review comments that cite a passage. Their 52 verdict citations all cite their own check's rule, which the prompt always includes, so they are not informative. Owner's choice: label all 19 llama3 pairs plus a seeded random 11 from the qwen2.5:7b reports (50 available, same ARR index), with counts reported per model and never pooled.
+  - Ruling (Claude): the label file hides the model and the sources file maps each pair to its model, so labels are blind. Cost: none.
+
 ## Risks & open questions
 
 **Risks**
