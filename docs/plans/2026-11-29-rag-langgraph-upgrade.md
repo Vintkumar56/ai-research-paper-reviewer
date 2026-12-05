@@ -899,7 +899,7 @@ Owner-expanded CV tracker "Done when": Task 7 needs four graph patterns (planner
   6. **Tests**: `pytest -m "not ollama"` and `pytest -m ollama`.
   7. **Evaluation**: numbers only from `eval/results/<file>.json` with *n*, or "Not yet measured". Use the four-run table and note from the decision-log entry "Phase B finished; no more tuning".
   8. **Performance**: only the Task A14 / B1 measured timings, with hardware and *n*.
-  9. **Limitations**: no OCR; heading detection heuristics; page limits not checked; llama3 8B verdicts can be wrong; **quote verification checks that a quote exists in the paper, not that it supports the verdict**; small corpus; English only; one venue per run; ARR AI-use disclosure is not checkable from the review version (Risks #10).
+  9. **Limitations**: no OCR; heading detection heuristics; page limits not checked; llama3 8B verdicts can be wrong; **quote verification checks that a quote exists in the paper, not that it supports the verdict**; small corpus; English only; one venue per run; ARR AI-use disclosure is not checkable from the review version (Risks #10). Also (owner, 2026-12-05), verbatim: "The ARR corpus copy of the Responsible NLP checklist omits the guidance text under D1–D5 (only the questions were saved), so annotator-related retrieval has a single matching chunk (affects arr-q07)."
   10. **Licence / credits.**
 - [ ] **Step 4:** → PASS.
 - [ ] **Step 5:** `git add scripts/export_mermaid.py docs/graph.mmd README.md tests/test_readme.py; git commit -m "docs: honest README with generated Mermaid graph"`

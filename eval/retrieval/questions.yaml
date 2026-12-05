@@ -6,7 +6,7 @@
 #                  1500 characters). Excerpts have several acceptable ids, because several guideline
 #                  chunks are relevant to one section type.
 note: AI-drafted from the guideline chunks, owner-verified. The drafter saw the chunks, so hit rates may be optimistic.
-verified_by_owner: false
+verified_by_owner: true
 queries:
 - id: ieee-q01
   venue: ieee
@@ -116,6 +116,7 @@ queries:
   expected:
   - acm:ACM-ETHICS-01
   - acm:authorship-policy#5
+  - acm:authorship-policy#6
 - id: acm-q02
   venue: acm
   kind: question
@@ -161,6 +162,7 @@ queries:
   - acm:human-participants-policy#0
   - acm:human-participants-policy#2
   - acm:human-participants-policy#3
+  - acm:human-participants-policy#4
 - id: acm-q07
   venue: acm
   kind: question
@@ -207,6 +209,7 @@ queries:
   - acm:human-participants-policy#0
   - acm:human-participants-policy#2
   - acm:human-participants-policy#3
+  - acm:human-participants-policy#4
 - id: acm-x03
   venue: acm
   kind: excerpt
