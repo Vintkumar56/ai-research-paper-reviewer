@@ -832,6 +832,55 @@ Main:    [Venue ▼ IEEE / ACM / ARR]  [Upload PDF/DOCX/TXT/MD]  [Review]
 - [ ] **Step 5:** `python -m pytest -m "not ollama" -q` → all pass, 0 xfail. `python run_app.py` still starts.
 - [ ] **Step 6:** `git add -A; git status` (review the list) → `git commit -m "chore: remove old apps, keyword agents, fake sleeps, template outputs and unused deps"`
 
+### Tasks C3d–C3f, C3a–C3c (added 2026-12-05, owner; run in this order before C4)
+
+Owner-expanded CV tracker "Done when": Task 7 needs four graph patterns (planner, parallel workers, judge, failure handling); Task 8 needs a retrieval eval and a reranker with before/after numbers. Test-first, one commit per step, Decision log entries as before.
+
+### Task C3d: Failure handling (retries, timeouts, fallback)
+
+**Files:** Modify `src/config.py`, `src/llm/client.py`, `src/graph/deps.py`, `src/graph/section_worker.py`, `src/graph/state.py`, `src/graph/build.py`, `src/cli.py`, `src/report.py`; Test `tests/llm/test_client.py`, `tests/graph/test_failures.py`
+
+- Settings: `llm_timeout_s` (seconds per Ollama request, on the ChatOllama httpx client via `client_kwargs={"timeout": ...}`), `llm_attempts` (primary-model attempts per section, default 2), `llm_retry_wait_s`, `fallback_model` (default `None`; `REVIEWER_FALLBACK_MODEL=qwen2.5:7b` turns it on).
+- `structured_call` raises `LLMTimeoutError` on `httpx.TimeoutException` and `LLMConnectionError` (a subclass of `OllamaUnavailableError`) on a dropped connection. `is_transient(exc)` is true only for those two.
+- `review_section` gets `RetryPolicy(max_attempts=llm_attempts + (1 if fallback_model else 0), retry_on=is_transient)`. The node reads `runtime.execution_info.node_attempt`: attempts after `llm_attempts` use the fallback model; on the last attempt a transient error marks the section failed (error recorded, every check of that section unverified with the reason) and the run continues.
+- `SectionOutcome.model` records which model produced the section; the report names the fallback where it was used.
+- Tests (fakes): a hung call (fake raises `httpx.ReadTimeout`) is retried and then succeeds; a connection drop on every attempt with no fallback → section failed, run completes, other sections reviewed; a primary that times out on every attempt with a fallback that answers → section reviewed by the fallback and the report says so; `make_llm` sets the timeout; `is_transient` rejects `LLMOutputError`.
+
+### Task C3e: Rule-based planner + retrieval outside the LLM lock
+
+**Files:** Modify `src/graph/nodes.py`, `src/graph/state.py`, `src/graph/section_worker.py`, `src/graph/build.py`, `src/ui/progress.py`, `src/report.py`; Test `tests/graph/test_nodes.py`, `tests/graph/test_build.py`, `tests/test_report.py`
+
+- `split_sections` becomes `plan`: outputs `plan: list[SectionTask]` with `SectionTask(section, venue, check_ids)` (check ids from the checklist's `applies_to`). `route_sections` sends the plan's tasks; the worker judges exactly `check_ids`.
+- The plan is streamed (a custom event listing each task and its checks) and shown in the report ("Review plan" table). README calls it a "rule-based planner".
+- Retrieval moves out of `llm_lock`; `lock_wait` stays measured and reported. Test: with a slow fake LLM, one section's retrieval happens while another holds the lock.
+
+### Task C3f: Deterministic judge (flags only)
+
+**Files:** Create `src/graph/judge.py`; Modify `src/graph/build.py`, `src/graph/state.py`, `src/report.py`, `src/ui/app.py`/`view.py`; Test `tests/graph/test_judge.py`
+
+- `judge` node between `compliance` and `aggregate`. No LLM call. Flags: cross-section contradictions (one check `pass` in one section, `fail` in another), duplicate weaknesses across sections (normalized text overlap), failed sections (review or compliance call failed, or fallback used).
+- Flags go to `state["judge_flags"]`, the report and the app. The judge never changes the score (test: score identical with and without flags).
+
+### Task C3a: Retrieval eval set + harness
+
+**Files:** Create `eval/retrieval/questions.yaml`, `eval/retrieval/run_retrieval_eval.py`, `tests/eval/test_retrieval_eval.py`
+
+- 30 queries, 10 per venue: ~20 plain questions + ~10 section excerpts from the four CC BY eval papers (the app queries with section text). Each lists every acceptable chunk id. AI-drafted from the chunks, no 3+-word run copied from the target chunk; **owner verifies; Claude never edits the file afterwards.** Wording: "AI-drafted from the guideline chunks, owner-verified. The drafter saw the chunks, so hit rates may be optimistic."
+- Metrics: hit rate@1/@3/@4 (4 = app's `top_k`) and MRR, per venue and overall, with *n*. Results: `eval/results/retrieval_<YYYY-MM-DD>T<HHMM>_<label>.json`, never overwritten. Claude may run it (no LLM) only after the owner has verified the questions.
+
+### Task C3b: Citation faithfulness sample
+
+**Files:** Create `eval/retrieval/sample_citations.py`, `eval/retrieval/faithfulness.yaml`; Test `tests/eval/test_faithfulness.py`
+
+- Seeded random sample of 30 (comment, cited guideline passage) pairs from `eval/results/2026-12-05T1311_llama3_reports/`. Owner labels each `supports` / `partly` / `does_not_support`; Claude never edits the labels afterwards. Summary counts with n=30. (The validator already guarantees cited ids were shown to the model, so "citation exists" is 100% by construction and is not reported as faithfulness.)
+
+### Task C3c: Cross-encoder reranker, before/after
+
+**Files:** Create `src/rag/reranker.py`; Modify `src/config.py`, `src/rag/store.py`, `src/cli.py`, `eval/retrieval/run_retrieval_eval.py`; Test `tests/rag/test_reranker.py`
+
+- Confirm the exact Hugging Face id (`cross-encoder/ms-marco-MiniLM-L6-v2` vs `-L-6-`). `GuidelineStore.search` takes FAISS top-`rerank_candidates` (20), reranks with the cross-encoder on CPU, returns `top_k`. `reranker_model=None` turns it off.
+- Before/after on the same 30 queries → two results files. Measure rerank time per query. The effect on the paper eval is not measured unless the owner re-runs `python -m eval.run_eval`; the README says so.
+
 ### Task C4: Mermaid export + honest README
 
 **Files:** Create `scripts/export_mermaid.py`, `docs/graph.mmd`; Modify `README.md`; Test `tests/test_readme.py`
@@ -1014,6 +1063,17 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 - **2026-12-05 · C2: the single Streamlit app (owner's layout).** `src/ui/app.py`, started by `python run_app.py`. Sidebar: Ollama/model status (the `check_ollama` message, e.g. "Start it with: ollama serve"), one line per venue index (ready / missing / stale with the rebuild command), settings. Main: venue (IEEE / ACM / ARR), upload (PDF/DOCX/TXT/MD), **Review** (disabled until Ollama is up and a file is chosen). A live `st.status` writes one line per `ProgressEvent`. Results are kept in `session_state` in four tabs: **Summary** (notes, `st.metric` cards for the overall and per-category scores, each showing its check count, e.g. "16 checks: 12 passed, 4 failed"; unverified and n/a lists; rejected comments; wall clock and LLM calls), **Checks** (a table with the verdict cell colour-coded: green pass, red fail, grey n/a, amber unverified; plus rationale, evidence quote, evidence section and guideline citation), **Section comments** (one expander per section, titled with its comment, rejection and error counts), **Downloads** (report .md and .json; the same wall-clock line and `run` block as the CLI). Theme in `.streamlit/config.toml` (light, navy primary `#1f4e79`, port 8501, no usage stats). No emoji in headings (tested).
   Departures from the C2 text: (1) the upload is written under its own name inside a `TemporaryDirectory`, removed in `finally`, not as a `NamedTemporaryFile`, so the report shows the real file name and not `tmpXXXX.pdf`. (2) The display logic is in `src/ui/view.py`, which is pure and unit-tested in `tests/ui/test_view.py`. (3) `tests/ui/test_app.py` adds four tests to the planned three: missing-index hint, Review disabled without an upload, results render in four tabs (from `tests/ui/report_fixture.py`), and no emoji in headings. (4) `run_app.py` prints `[ok]`/`[warn]` for Ollama and each index, never exits on them, and runs `streamlit run src/ui/app.py`.
   Owner's manual check (C2 step 4) is still open: review a paper in the app and watch one progress line per section arrive during the run.
+
+- **2026-12-05 · C3 done; Tasks C3d–C3f and C3a–C3c added before C4 (owner).** C3 committed as `74a6a22` after the owner's condition held (C2 tests pass, the app starts). The CV tracker's "Done when" was expanded, and an assessment of the code at `74a6a22` found:
+  - **Planner:** only partly there. `split_node` splits by rules, but check assignment is hidden in the worker. → C3e.
+  - **Parallel workers:** the `Send` fan-out with `operator.add` reducers is real map-reduce. But the whole worker body, retrieval included, ran inside `llm_lock`, so no work overlapped. The A12 note "two sections may retrieve concurrently" stopped being true at `2e1f174`. → C3e moves retrieval out of the lock.
+  - **Judge:** missing. `compliance` and `aggregate` are deterministic reducers. → C3f, deterministic only, flags only (owner: no LLM call, never changes the score).
+  - **Failure handling:** one retry on invalid output exists. There were no request timeouts, no retry on transient errors, and no fallback model, and `OllamaUnavailableError` escaping a worker aborted the whole run. → C3d.
+  Owner rules: Claude drafts `eval/retrieval/questions.yaml` and the 30 faithfulness pairs, then stops for the owner to verify or label. Claude never edits either file afterwards. Claude may run the retrieval eval itself (no LLM) only after the owner has verified the questions.
+  Rulings (C3d):
+  - `llm_timeout_s` defaults to 600 s. The slowest llama3 section in `2026-12-05T1311_llama3` averaged 194 s per call, so 300 s would cut off real work.
+  - `fallback_model` defaults to `None`. A silent model switch would mix models in eval numbers, so the owner turns it on with `REVIEWER_FALLBACK_MODEL=qwen2.5:7b`, and the report names the model used per section.
+  - A retry re-runs the whole section, both calls. Cost: when only the compliance call timed out, the review call is repeated.
 
 ## Risks & open questions
 
