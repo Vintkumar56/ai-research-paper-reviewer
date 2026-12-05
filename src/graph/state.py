@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import operator
-from typing import Annotated, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from pydantic import BaseModel
 
@@ -47,6 +47,14 @@ class SectionOutcome(BaseModel):
     model: str | None = None  # the model that produced this section (the fallback when it was used)
 
 
+class JudgeFlag(BaseModel):
+    """A problem the judge found in the combined output. Flags are reported; they never change the score."""
+    kind: Literal["contradiction", "duplicate_weakness", "failed_section", "fallback_model"]
+    sections: list[str]
+    message: str
+    check_id: str | None = None
+
+
 class ReviewState(TypedDict, total=False):
     file_path: str
     venue: str
@@ -54,6 +62,7 @@ class ReviewState(TypedDict, total=False):
     plan: list[SectionTask]
     outcomes: Annotated[list[SectionOutcome], operator.add]
     check_results: list[CheckResult]
+    judge_flags: list[JudgeFlag]
     score: ScoreReport
     report_markdown: str
     report_json: dict

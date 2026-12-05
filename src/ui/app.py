@@ -124,6 +124,21 @@ def summary_tab(report: dict) -> None:
         c1.markdown(f"**Unverified:** {', '.join(score['unverified']) or 'none'}")
         c2.markdown(f"**Not applicable:** {', '.join(score['not_applicable']) or 'none'}")
 
+    st.subheader("Judge flags")
+    st.caption("Rule-based checks of the combined output (no LLM). Flags never change the score.")
+    for flag in report.get("judge_flags", []):
+        st.warning(flag["message"], title=flag["kind"].replace("_", " ").capitalize())
+    if not report.get("judge_flags"):
+        st.markdown("None.")
+
+    plan = report.get("plan") or []
+    if plan:
+        st.subheader("Review plan")
+        st.caption("Made by the rule-based planner: one sub-task per section part, with the checks that apply to it.")
+        st.table({"Section": [t["section"] for t in plan],
+                  "Checks": [", ".join(t["check_ids"]) or "(review only)" for t in plan]},
+                 hide_index=True, alt="Review plan: sections and the checks planned for each")
+
     rej = report.get("comment_rejections") or {}
     detail = ", ".join(f"{k} {v}" for k, v in rej.get("by_reason", {}).items())
     st.markdown(f"**Rejected comments:** {rej.get('total', 0)}" + (f" ({detail})" if detail else ""))

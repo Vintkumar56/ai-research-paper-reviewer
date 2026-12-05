@@ -67,6 +67,7 @@ def report_to_json(state, checklist: Checklist, store: GuidelineStore, settings:
         "model": settings.model,
         "file": Path(state.get("file_path", "")).name,
         "score": state["score"].model_dump() if state.get("score") else None,
+        "judge_flags": [f.model_dump() for f in state.get("judge_flags", [])],
         "plan": [{"section": t["section"].label, "check_ids": list(t["check_ids"])} for t in state.get("plan", [])],
         "checks": checks,
         "sections": sections,
@@ -104,6 +105,12 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
         )
     lines += ["", f"**Unverified (excluded from score):** {', '.join(score.unverified) or 'none'}",
               f"**Not applicable (excluded from score):** {', '.join(score.not_applicable) or 'none'}"]
+
+    flags = data["judge_flags"]
+    lines += ["", "## Judge flags (do not change the score)", "",
+              "Rule-based checks of the combined output: contradictions between sections, the same weakness "
+              "raised twice, failed sections, and sections reviewed by the fallback model.", ""]
+    lines += [f"- **{f['kind']}:** {_cell(f['message'])}" for f in flags] or ["- none"]
 
     lines += ["", "## Review plan", "",
               "Made by the rule-based planner (no LLM): one sub-task per section part, with the venue's "

@@ -103,3 +103,14 @@ def test_headings_have_no_emoji(ollama_up, indexes_ok):
     headings += [t.label for t in at.tabs] + [e.label for e in at.expander]
     assert headings
     assert all(ord(ch) < 0x2190 for h in headings for ch in h), headings
+
+
+def test_summary_shows_judge_flags_and_review_plan(ollama_up, indexes_ok):
+    at = _run(result={"report_json": sample_report(), "report_markdown": "# Review report: paper.pdf\n",
+                      "file_name": "paper.pdf"})
+    assert not at.exception
+    warnings = [w.value for w in at.warning]
+    assert any("pass in 2 Methods (part 1/2) but fail in Abstract" in w for w in warnings)
+    plan = at.table[0].value
+    assert list(plan["Section"]) == ["Abstract", "2 Methods (part 1/2)"]
+    assert list(plan["Checks"]) == ["(review only)", "ARR-REPRO-02, ARR-REPRO-03"]

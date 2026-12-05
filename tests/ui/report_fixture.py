@@ -38,6 +38,11 @@ def sample_report() -> dict:
              "evidence_section": "Limitations", "guideline_chunk_id": "arr:ARR-ETHICS-03",
              "rule": "Annotator details are reported.", "citation": "arr.yaml, ARR-ETHICS-03"},
         ],
+        "judge_flags": [{"kind": "contradiction", "sections": ["2 Methods (part 1/2)", "Abstract"],
+                         "message": "ARR-REPRO-02: pass in 2 Methods (part 1/2) but fail in Abstract.",
+                         "check_id": "ARR-REPRO-02"}],
+        "plan": [{"section": "Abstract", "check_ids": []},
+                 {"section": "2 Methods (part 1/2)", "check_ids": ["ARR-REPRO-02", "ARR-REPRO-03"]}],
         "sections": [
             {"label": "Abstract", "name": "abstract", "errors": [], "rejected_comments": [],
              "comments": [{"kind": "strength", "text": "Clear problem statement.", "paper_quote": "",
