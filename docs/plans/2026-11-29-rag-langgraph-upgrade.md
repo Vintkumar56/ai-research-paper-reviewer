@@ -1075,6 +1075,21 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - `fallback_model` defaults to `None`. A silent model switch would mix models in eval numbers, so the owner turns it on with `REVIEWER_FALLBACK_MODEL=qwen2.5:7b`, and the report names the model used per section.
   - A retry re-runs the whole section, both calls. Cost: when only the compliance call timed out, the review call is repeated.
 
+- **2026-12-05 · C3d, C3e and C3f done; the C3a questions are drafted and wait for the owner.**
+  - **C3d** (`d649dec`):
+    - Any `httpx.TransportError` counts as a dropped connection: refused, reset, or dropped mid-response. ollama-python only wraps `ConnectError`, so a mid-response drop would otherwise have crashed the run.
+    - `doctor` also checks the fallback model when one is set.
+  - **C3e** (`2a4ddf4`):
+    - `NodeTiming.seconds` stays time holding the LLM lock. Retrieval now runs before the lock is taken and is reported as `retrieval_s`, not added to the step total. Lock-held intervals never overlap, so steps plus overhead still equal the wall clock. Cost: the overhead now includes any retrieval that didn't overlap another section's LLM work.
+    - Plan events reuse the existing custom-event shape, so `progress.py` needed no change.
+  - **C3f** (`e562feb`):
+    - A duplicate weakness is the same normalized quote, or a content-word Jaccard of at least 0.6, across different section labels. Cost: paraphrased duplicates below 0.6 are missed.
+    - The app's Summary tab shows the judge flags and the review plan.
+  - **C3a:**
+    - The harness (`5fd22d5`) refuses a questions file with `verified_by_owner: false`.
+    - `eval/retrieval/questions.yaml` has 30 queries (10 per venue: 7 questions and 3 excerpts each), drafted by Claude. Claude has not run the eval on them.
+    - ACM's official chunk ids (`acmart-guide#…`, `ccs-2012#…`, `human-participants-policy#…`, `proceedings-template#…`) come from owner-saved raw files that are gitignored. If those files change, the ids and the results change too. Each results file records the index fingerprints.
+
 ## Risks & open questions
 
 **Risks**
