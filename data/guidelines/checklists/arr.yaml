@@ -117,7 +117,7 @@ items:
   - id: ARR-REPRO-01
     category: ethics_reproducibility
     rule: Datasets, code or models taken from others are credited to their creators, with the version used. Not applicable if no existing artifacts are used.
-    applies_to: [methods, experiments]
+    applies_to: [methods, experiments, appendix]
     method: llm
     weight: 1
     source_url: https://aclrollingreview.org/responsibleNLPresearch/
@@ -125,7 +125,7 @@ items:
   - id: ARR-REPRO-02
     category: ethics_reproducibility
     rule: The licence or terms of use of each artifact used or released are stated. Not applicable if no artifacts are used or released.
-    applies_to: [methods, experiments]
+    applies_to: [methods, experiments, appendix]
     method: llm
     weight: 1
     source_url: https://aclrollingreview.org/responsibleNLPresearch/
@@ -133,7 +133,7 @@ items:
   - id: ARR-REPRO-03
     category: ethics_reproducibility
     rule: The data is documented, including its language and domain and the number of examples in each train / dev / test split. Not applicable if no datasets are used.
-    applies_to: [methods, experiments]
+    applies_to: [methods, experiments, appendix]
     method: llm
     weight: 2
     source_url: https://aclrollingreview.org/responsibleNLPresearch/
@@ -141,7 +141,7 @@ items:
   - id: ARR-REPRO-04
     category: ethics_reproducibility
     rule: For computational experiments, the paper reports model sizes (parameter counts), the compute used (e.g. GPU hours) and the hardware. Not applicable if there are no computational experiments.
-    applies_to: [methods, experiments]
+    applies_to: [methods, experiments, appendix]
     method: llm
     weight: 1
     source_url: https://aclrollingreview.org/responsibleNLPresearch/
@@ -149,7 +149,7 @@ items:
   - id: ARR-REPRO-05
     category: ethics_reproducibility
     rule: The experimental setup is described, including the hyperparameter search, the chosen values and which data split was used for tuning (not the test set). Not applicable if there are no computational experiments.
-    applies_to: [methods, experiments]
+    applies_to: [methods, experiments, appendix]
     method: llm
     weight: 2
     source_url: https://aclrollingreview.org/responsibleNLPresearch/
@@ -157,7 +157,7 @@ items:
   - id: ARR-REPRO-06
     category: ethics_reproducibility
     rule: Reported results say whether they come from a single run or are aggregated (mean, max over seeds), ideally with error bars or other summary statistics.
-    applies_to: [experiments]
+    applies_to: [experiments, appendix]
     method: llm
     weight: 2
     source_url: https://aclrollingreview.org/responsibleNLPresearch/
@@ -165,7 +165,7 @@ items:
   - id: ARR-ETHICS-03
     category: ethics_reproducibility
     rule: If human annotators or participants were involved, the paper reports how they were recruited and paid, how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.
-    applies_to: [methods, experiments, ethics]
+    applies_to: [methods, experiments, ethics, appendix]
     method: llm
     weight: 2
     source_url: https://aclrollingreview.org/responsibleNLPresearch/

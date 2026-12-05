@@ -83,3 +83,11 @@ def test_aggregate_matches_compute_score(sample_paper, make_deps):
     results = compliance_node({"paper": sample_paper, "venue": "arr", "outcomes": []}, make_deps([]))["check_results"]
     out = aggregate_node({"check_results": results}, make_deps([]))
     assert out["score"] == compute_score(results)
+
+
+def test_split_node_drops_authors_checklist_but_reviews_appendix(sample_paper, make_deps):
+    paper = sample_paper.model_copy(deep=True)
+    paper.sections += [Section(name="appendix", title="Appendices", text="A Data. Released under CC BY."),
+                       Section(name="author_checklist", title="Responsible NLP Checklist", text="B2. Yes.")]
+    names = {p.name for p in split_node({"paper": paper, "venue": "arr"}, make_deps([]))["section_parts"]}
+    assert "appendix" in names and "author_checklist" not in names

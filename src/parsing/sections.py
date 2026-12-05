@@ -10,7 +10,7 @@ from pydantic import BaseModel
 CANONICAL = (
     "front_matter", "abstract", "introduction", "related_work", "methods", "experiments",
     "discussion", "conclusion", "limitations", "ethics", "acknowledgments", "references",
-    "appendix", "body", "other",
+    "appendix", "author_checklist", "body", "other",
 )
 
 # Order matters: the first matching keyword wins.
@@ -40,6 +40,11 @@ _MD_HEADING = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 _NUMBERED_TOP = re.compile(r"^(\d+|[IVX]+)\.?\s+[A-Za-z]")
 _NUMBER_PREFIX = re.compile(r"^((\d+(\.\d+)*)|[IVX]+|[A-Z])\.?\s+")
 CHARS_PER_TOKEN = 3.5
+
+# Back matter inside the References text (PDF extraction rarely marks lettered appendix headings as top level).
+_LETTER_HEADING = re.compile(r"^[A-Z](\.\d+)*\.?\s+[A-Z0-9]")       # "A Data", "B.1 Setup"
+_PLAIN_LETTER_HEADING = re.compile(r"^[A-Z]\s+[A-Z][A-Za-z]")          # plain text: no period ("A. Author" is a reference)
+_AUTHOR_CHECKLIST = re.compile(r"responsible nlp (research )?checklist", re.IGNORECASE)
 
 
 class Section(BaseModel):
@@ -126,7 +131,57 @@ def split_sections(text: str) -> list[Section]:
         end = top[n + 1][0] if n + 1 < len(top) else len(lines)
         body = "\n".join(lines[idx + 1 : end]).strip()
         sections.append(Section(name=canonical_name(heading), title=heading, text=body))
-    return _infer_methods(sections)
+    return _split_back_matter(_infer_methods(sections))
+
+
+def _line_heading(line: str) -> str:
+    """A line's heading text without markdown marks or <u> tags."""
+    m = _MD_HEADING.match(line)
+    return re.sub(r"</?u>", "", _clean_heading(m.group(2)) if m else line.strip()).strip()
+
+
+def _back_matter_kind(line: str) -> str | None:
+    """'appendix' or 'author_checklist' when a line inside the References text starts back matter."""
+    m = _MD_HEADING.match(line)
+    s = _line_heading(line)
+    if not s or len(s) > 80:
+        return None
+    if _AUTHOR_CHECKLIST.search(s):
+        return "author_checklist"
+    if s.lower().startswith(("appendix", "supplementary material")):
+        return "appendix"
+    if m:
+        return "appendix" if _LETTER_HEADING.match(s) else None
+    if _PLAIN_LETTER_HEADING.match(s) and len(s.split()) <= 6 and not s.endswith((".", ",", ";", ":")):
+        return "appendix"
+    return None
+
+
+def _split_back_matter(sections: list[Section]) -> list[Section]:
+    """Everything after the reference list is back matter. Lettered appendix headings inside the References
+    text start one "Appendices" section; the authors' Responsible NLP Checklist becomes `author_checklist`
+    (the authors' answers, not the paper). Any later top-level section is an appendix."""
+    idx = next((i for i, sec in enumerate(sections) if sec.name == "references"), None)
+    if idx is None:
+        return sections
+    lines = sections[idx].text.splitlines()
+    cuts = [(i, kind) for i, line in enumerate(lines) if (kind := _back_matter_kind(line))]
+    out = sections[:idx]
+    if not cuts:
+        out.append(sections[idx])
+    else:
+        out.append(sections[idx].model_copy(update={"text": "\n".join(lines[: cuts[0][0]]).strip()}))
+        first_app = next((i for i, k in cuts if k == "appendix"), None)
+        first_chk = next((i for i, k in cuts if k == "author_checklist"), None)
+        if first_app is not None and (first_chk is None or first_app < first_chk):
+            end = first_chk if first_chk is not None else len(lines)
+            out.append(Section(name="appendix", title="Appendices", text="\n".join(lines[first_app:end]).strip()))
+        if first_chk is not None:
+            out.append(Section(name="author_checklist", title=_line_heading(lines[first_chk]),
+                               text="\n".join(lines[first_chk + 1:]).strip()))
+    keep = ("acknowledgments", "author_checklist", "references")
+    out += [sec if sec.name in keep else sec.model_copy(update={"name": "appendix"}) for sec in sections[idx + 1:]]
+    return out
 
 
 def _infer_methods(sections: list[Section]) -> list[Section]:

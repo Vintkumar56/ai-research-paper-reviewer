@@ -16,7 +16,9 @@ from src.report import render_markdown, report_to_json
 from src.scoring.deterministic import run_deterministic
 from src.scoring.score import compute_score, merge_llm_verdicts
 
-NOT_REVIEWED = ("references",)  # acknowledgments stay reviewable (owner, 2026-11-29)
+# acknowledgments stay reviewable (owner, 2026-11-29); the Responsible NLP Checklist holds the authors'
+# answers, not the paper (owner, 2026-12-05). Appendices after References are reviewed.
+NOT_REVIEWED = ("references", "author_checklist")
 
 
 def timed(node: str):

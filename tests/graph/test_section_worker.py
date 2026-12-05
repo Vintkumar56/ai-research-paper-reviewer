@@ -204,3 +204,15 @@ def test_review_section_node_keeps_rejected_comments_out_and_records_them(make_d
     assert [c.kind for c in outcome.review.comments] == ["strength"]
     assert [(r.kind, r.reason) for r in outcome.rejected_comments] == [("weakness", "no_quote")]
     assert len(deps.llm.calls) == 2  # no retry: one comment was usable
+
+
+def test_arr_appendix_is_checked_for_repro_and_annotator_checks_only():
+    from pathlib import Path
+
+    from src.rag.checklist import load_checklist
+
+    arr = load_checklist("arr", Path("data/guidelines/checklists"))
+    appendix = Section(name="appendix", title="Appendices", text="x")
+    assert sorted(c.id for c in checks_for_section(arr, appendix)) == [
+        "ARR-ETHICS-03", "ARR-REPRO-01", "ARR-REPRO-02", "ARR-REPRO-03",
+        "ARR-REPRO-04", "ARR-REPRO-05", "ARR-REPRO-06"]

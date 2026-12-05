@@ -129,3 +129,59 @@ def test_unnamed_section_between_intro_and_experiments_is_methods():
     )
     names = [s.name for s in split_sections(text)]
     assert names == ["introduction", "related_work", "methods", "experiments", "other"]
+
+
+# ---------- back matter: appendices after References are reviewable; the authors' checklist is not ----------
+
+BACK_MATTER = (
+    "## **1 Introduction** \nI." + FILLER + "\n"
+    "## **References** \n- A. Author. 2020. Some referenced paper title.\n"
+    "- B. Author. 2021. Another referenced paper title.\n\n"
+    "## **A Data** \nThe corpus is released under a CC BY 4.0 licence.\n\n"
+    "## **B Implementation Details** \nWe train on one GPU for two hours.\n\n"
+    "### **<u>ACL 2023 Responsible NLP Checklist</u>** \n"
+    "- B2. Did you discuss the license? _Appendix A_\n"
+)
+
+
+def test_lettered_appendices_after_references_become_one_appendix_section():
+    secs = split_sections(BACK_MATTER)
+    assert [s.name for s in secs] == ["introduction", "references", "appendix", "author_checklist"]
+    refs, app = secs[1], secs[2]
+    assert "CC BY 4.0" not in refs.text and "Another referenced paper title" in refs.text
+    assert app.title == "Appendices"
+    assert "## **A Data**" in app.text and "CC BY 4.0 licence" in app.text and "two hours" in app.text
+    assert "Responsible NLP" not in app.text
+
+
+def test_reference_list_no_longer_counts_appendix_or_checklist_lines():
+    from src.parsing.references import extract_references
+
+    assert len(extract_references(split_sections(BACK_MATTER))) == 2
+
+
+def test_checklist_alone_after_references_is_split_off():
+    text = ("## **References** \n- A. Author. 2020. Some referenced paper title.\n\n"
+            "### **ACL 2023 Responsible NLP Checklist** \n- A1. Did you describe the limitations? _Yes_\n")
+    assert [s.name for s in split_sections(text)] == ["references", "author_checklist"]
+
+
+def test_any_top_level_section_after_references_is_appendix():
+    text = ("## **1 Introduction** \nI." + FILLER + "\n"
+            "## **References** \n- A. Author. 2020. Some referenced paper title.\n\n"
+            "## **7 Extra Experiments** \nMore results." + FILLER + "\n")
+    assert [s.name for s in split_sections(text)] == ["introduction", "references", "appendix"]
+
+
+def test_plain_text_lettered_appendix_after_references():
+    text = ("1 Introduction\nI." + FILLER + "\n"
+            "References\nA. Author. 2020. Some referenced paper title.\n\n"
+            "A Data\nThe corpus is released under a CC BY 4.0 licence.\n")
+    secs = split_sections(text)
+    assert [s.name for s in secs] == ["introduction", "references", "appendix"]
+    assert "CC BY 4.0" in secs[2].text
+
+
+def test_lettered_heading_before_references_is_untouched():
+    text = "## **1 Introduction** \nI.\n## **A Note** \nN.\n## **References** \n- A. Author. 2020. Title here.\n"
+    assert "appendix" not in [s.name for s in split_sections(text)]
