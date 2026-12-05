@@ -3,12 +3,13 @@
 An expected issue is found when either
 - it names a `check_id` and that check failed, or
 - it names a `section` and `keywords`, and a "weakness" comment on that section contains every keyword
-  (case-insensitive).
+  (case-insensitive substring, or the same word stems: selection matches "selected"; see keyword_in).
 Raised issues = failed checks + weakness comments. Raised issues that match no expectation are "extra".
 """
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, model_validator
@@ -88,12 +89,47 @@ def _same_section(expected: str, raised: str | None) -> bool:
     return raised in (direct, canonical_name(expected))
 
 
+MATCHING = "stemmed"  # keyword matching mode written to results files (before 2026-12-05: "strict")
+
+# Longest first; one suffix is removed, then trailing "e"s (large/larger, agree/agreed/agreement).
+_SUFFIXES = ("ations", "ation", "ments", "ment", "ings", "ing", "ions", "ion", "ness",
+             "edly", "ed", "ers", "er", "es", "ly", "s")
+_MIN_STEM = 3
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def stem(word: str) -> str:
+    """Simple suffix stripping, e.g. select / selection / selecting / selected -> "select"."""
+    w = word.casefold()
+    for suf in _SUFFIXES:
+        if w.endswith(suf) and len(w) - len(suf) >= _MIN_STEM and not (suf == "s" and w.endswith("ss")):
+            w = w[: -len(suf)]
+            break
+    while w.endswith("e") and len(w) - 1 >= _MIN_STEM:  # agree, agreed, agreement -> "agr"
+        w = w[:-1]
+    return w
+
+
+def _stems(text: str) -> list[str]:
+    return [stem(t) for t in _WORD.findall(text.casefold())]
+
+
+def keyword_in(keyword: str, text: str) -> bool:
+    """Strict case-insensitive substring (the original rule), OR the keyword's word stems appear as
+    consecutive word stems of the text. The OR keeps every strict match a match."""
+    if keyword.casefold() in text.casefold():
+        return True
+    want, have = _stems(keyword), _stems(text)
+    if not want:
+        return False
+    return any(have[i : i + len(want)] == want for i in range(len(have) - len(want) + 1))
+
+
 def _matches(exp: ExpectedIssue, r: RaisedIssue) -> bool:
     if exp.check_id is not None:
         return r.kind == "check" and r.ref == exp.check_id.strip()
-    text = r.text.casefold()
     return (r.kind == "comment" and _same_section(exp.section, r.section)
-            and all(k.casefold() in text for k in exp.keywords))
+            and all(keyword_in(k, r.text) for k in exp.keywords))
 
 
 def match_paper(exp: PaperExpectation, raised: list[RaisedIssue],

@@ -123,3 +123,56 @@ def test_expected_file_parses_both_styles():
         {"id": "e2", "section": "limitations", "keywords": ["one language"]}]}]}
     parsed = ExpectedFile.model_validate(data)
     assert [i.id for i in parsed.papers[0].expected_issues] == ["e1", "e2"]
+
+
+# ---------- keyword matching by word stem ----------
+
+@pytest.mark.parametrize("words", [
+    ("select", "selection", "selecting", "selected", "selects"),
+    ("agree", "agreed", "agreement", "agreements"),
+    ("large", "larger"),
+    ("model", "models"),
+])
+def test_stem_groups_word_forms(words):
+    from eval.matching import stem
+
+    assert len({stem(w) for w in words}) == 1, {w: stem(w) for w in words}
+
+
+def test_stem_leaves_short_words_alone():
+    from eval.matching import stem
+
+    assert stem("is") == "is" and stem("use") == "use"
+
+
+def _kw_found(keywords, text):
+    issue = ExpectedIssue(id="e", section="related work", keywords=keywords)
+    raised = raised_issues(_report(sections=[_section("related_work", "2 Related work", [("weakness", text)])]))
+    return match_paper(_paper(issue), raised).found == ["e"]
+
+
+def test_keyword_matches_other_forms_of_the_word():
+    assert _kw_found(["selection"], "The papers were selected informally.")
+    assert _kw_found(["larger", "models"], "Only small models are tested; a large model may differ.")
+    assert _kw_found(["agreement"], "Annotators' agreeing ratings are not measured.")
+
+
+def test_stemmed_matching_still_accepts_every_strict_match():
+    assert _kw_found(["agree"], "Inter-annotator disagreement is not reported.")  # substring, as before
+    assert _kw_found(["Selection"], "No SELECTION criteria are given.")
+
+
+def test_stemmed_keyword_needs_a_whole_word_form():
+    assert not _kw_found(["selection"], "The selfie dataset is small.")
+    assert not _kw_found(["larger"], "The lariat is unexplained.")
+
+
+def test_multi_word_keyword_matches_consecutive_stems():
+    assert _kw_found(["larger models"], "No evidence for large models is given.")
+    assert not _kw_found(["larger models"], "Large datasets but small models.")
+
+
+def test_matching_mode_is_named():
+    from eval.matching import MATCHING
+
+    assert MATCHING == "stemmed"

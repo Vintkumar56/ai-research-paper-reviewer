@@ -27,7 +27,7 @@ from typing import Callable
 import yaml
 from pydantic import ValidationError
 
-from eval.matching import ExpectedFile, PaperEvalResult, evaluate_report, evaluate_saved_result
+from eval.matching import MATCHING, ExpectedFile, PaperEvalResult, evaluate_report, evaluate_saved_result
 from src.config import Settings, load_settings
 from src.llm.client import OllamaUnavailableError
 from src.rag.store import IndexMissingError, StaleIndexError
@@ -174,6 +174,8 @@ def _rematch(results_path: Path, expected: ExpectedFile) -> int:
     totals = _totals(expected, results)
     data = {
         "rematch_of": results_path.name,
+        "matching": MATCHING,
+        "original_matching": old.get("matching", "strict"),
         "source": "saved reports" if have_reports else
                   "results only (no saved reports): raised issues rebuilt from 'extra' and found check_id issues",
         "rematched_at": _now().replace(microsecond=0).isoformat(),
@@ -187,7 +189,7 @@ def _rematch(results_path: Path, expected: ExpectedFile) -> int:
     }
     out_path = _free_path(results_path.parent, f"{results_path.stem}_rematch")
     _write_json(out_path, data)
-    _print_side_by_side(old, data, "original", "rematched")
+    _print_side_by_side(old, data, f"original ({data['original_matching']})", f"rematched ({MATCHING})")
     print(f"\nWrote {out_path}")
     return 0
 
@@ -239,6 +241,7 @@ def main(argv: list[str] | None = None, review_fn: ReviewFn | None = None) -> in
         "git_commit": _git_commit(),
         "model": settings.model,
         "settings": _settings_json(settings),
+        "matching": MATCHING,
         "n_papers": len(results),
         "papers": [r.model_dump() for r in results],
         "totals": totals,

@@ -265,3 +265,17 @@ def test_rematch_paper_not_in_results_exit_2(layout, monkeypatch, capsys):
     expected.write_text(EXPECTED_ONE.replace("synthetic.txt", "other.txt"), encoding="utf-8")
     assert main(["--rematch", str(results), "--expected", str(expected)], review_fn=_never_called) == 2
     assert "other.txt" in capsys.readouterr().err
+
+
+def test_results_and_rematch_name_the_matching_mode(layout, monkeypatch, capsys):
+    _, out, expected, results = _run_once(layout, monkeypatch)
+    assert json.loads(results.read_text(encoding="utf-8"))["matching"] == "stemmed"
+    old = json.loads(results.read_text(encoding="utf-8"))
+    del old["matching"]  # results written before stemming carry no field: they were strict
+    results.write_text(json.dumps(old), encoding="utf-8")
+    capsys.readouterr()
+    assert main(["--rematch", str(results), "--expected", str(expected)], review_fn=_never_called) == 0
+    data = json.loads((out / "2026-12-05T1129_llama3_rematch.json").read_text(encoding="utf-8"))
+    assert data["matching"] == "stemmed" and data["original_matching"] == "strict"
+    printed = capsys.readouterr().out
+    assert "original (strict)" in printed and "rematched (stemmed)" in printed
