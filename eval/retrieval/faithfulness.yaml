@@ -15,8 +15,8 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers language and domain only; the comment also asks for linguistic phenomena.'
 - id: p02
   section: 2 Methods (part 1/2)
   comment_kind: suggestion
@@ -30,8 +30,8 @@ pairs:
     a caption for every figure/table; number each one sequentially in the form "Figure 1: Caption of the Figure."
     and "Table 1: Caption of the Table." Captions should be placed below figures/tables, in 10 point roman type.
     Captions that are one line are centered. Captions longer than one line are left-aligned.'
-  label: null
-  owner_note: ''
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about figure captions and colour, not about adding a table.'
 - id: p03
   section: Abstract
   comment_kind: suggestion
@@ -42,8 +42,8 @@ pairs:
   passage: Text in languages other than English should be accompanied by translations into English, and text in
     scripts other than Latin should also be accompanied by transliterations into Latin script, since not all readers
     can recognize non-Latin characters easily.
-  label: null
-  owner_note: ''
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about translating non-English text, unrelated to naming models in the abstract.'
 - id: p04
   section: 3 Results
   comment_kind: suggestion
@@ -53,8 +53,8 @@ pairs:
   citation: data/guidelines/checklists/arr.yaml § B5-B6. Artifact documentation and statistics
   passage: The data is documented, including its language and domain and the number of examples in each train /
     dev / test split. Not applicable if no datasets are used.
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for the data''s language and domain, as the comment does.'
 - id: p05
   section: Acknowledgements
   comment_kind: weakness
@@ -74,8 +74,8 @@ pairs:
     automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
     text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
     by relevant and appropriate citations. - e. New ideas: when'
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage requires AI-use details in the Acknowledgements section.'
 - id: p06
   section: 2 Methodology
   comment_kind: weakness
@@ -89,8 +89,8 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about the data''s language/domain, not empirical validation.'
 - id: p07
   section: Appendices
   comment_kind: strength
@@ -100,8 +100,8 @@ pairs:
   citation: data/guidelines/checklists/arr.yaml § D. Human annotators and participants
   passage: If human annotators or participants were involved, the paper reports how they were recruited and paid,
     how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about reporting recruitment, pay, consent and ethics approval, not annotator guidelines as such.'
 - id: p08
   section: Acknowledgements
   comment_kind: suggestion
@@ -112,8 +112,8 @@ pairs:
   citation: data/guidelines/checklists/arr.yaml § C2. Experimental setup and hyperparameters
   passage: The experimental setup is described, including the hyperparameter search, the chosen values and which
     data split was used for tuning (not the test set). Not applicable if there are no computational experiments.
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for setup, hyperparameter search, chosen values and tuning split, as the comment does.'
 - id: p09
   section: Appendices
   comment_kind: weakness
@@ -127,8 +127,8 @@ pairs:
     unpublished research in all aspects of Computational Linguistics and Natural Language Processing. Both positive
     and negative results for experimental studies are welcome, and have the same challenge of justifying to the
     program committee why this particular result is interesting and important.
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage says results must justify why they are interesting, but in the CFP framing of positive/negative results.'
 - id: p10
   section: Front matter
   comment_kind: weakness
@@ -145,8 +145,8 @@ pairs:
     or negative applications, e.g. how their systems are intended to be used and how they can safeguard them against
     misuse. - Consider different stakeholders that could be impacted by your work, and dual use. - Consider citing
     previous work on relevant mitigation strategies for the potential risks of the work.'
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage (A2) asks authors to discuss risks.'
 - id: p11
   section: Front matter
   comment_kind: weakness
@@ -166,8 +166,8 @@ pairs:
     automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
     text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
     by relevant and appropriate citations. - e. New ideas: when'
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Rule is right (disclose AI use) but the passage puts details in Acknowledgements, not the front matter.'
 - id: p12
   section: Front matter
   comment_kind: suggestion
@@ -179,8 +179,8 @@ pairs:
     unpublished research in all aspects of Computational Linguistics and Natural Language Processing. Both positive
     and negative results for experimental studies are welcome, and have the same challenge of justifying to the
     program committee why this particular result is interesting and important.
-  label: null
-  owner_note: ''
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: CFP intro passage says nothing about an abstract.'
 - id: p13
   section: Acknowledgements
   comment_kind: weakness
@@ -190,8 +190,8 @@ pairs:
   citation: data/guidelines/raw/arr/formatting.md § Acknowledgments
   passage: The acknowledgments should go immediately before the references. Their content does not count towards
     the page limit. Do not number the acknowledgments section. Do not include this section in the review version.
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage says do not number the acknowledgments section.'
 - id: p14
   section: Limitations
   comment_kind: weakness
@@ -207,8 +207,8 @@ pairs:
     for their research will be desk-rejected. Not answering positively to a question is not grounds for rejection,
     provided a proper justification is given. All supporting evidence can appear either in the main paper or the
     supplemental material.'
-  label: null
-  owner_note: ''
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about how to answer the checklist; nothing about a plan for future work.'
 - id: p15
   section: 1 Introduction and Related Work
   comment_kind: weakness
@@ -227,8 +227,8 @@ pairs:
     of text and code. The full text of the submissions should be addressed exclusively to the human readers, and
     clearly visible to them. Submissions attempting to manipulate their machine ''readers'', e.g. via prompt injections,
     may be desk rejected.'
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers disclosure only for some AI uses (cases d-f), not a general requirement.'
 - id: p16
   section: Limitations
   comment_kind: suggestion
@@ -247,8 +247,8 @@ pairs:
     a responsible NLP research checklist, which authors must complete as part of their paper submission. Incorrect,
     incomplete or misleading information in the checklist can result in desk rejection. We reserve the right to
     reject papers on ethical grounds, where the authors are judged to have
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage encourages an ethics/broader-impact discussion, not specifically about the limitations.'
 - id: p17
   section: Acknowledgements
   comment_kind: weakness
@@ -260,8 +260,8 @@ pairs:
     number of examples, details of train / test / dev splits, etc.?
   passage: Even for commonly-used benchmark datasets, include the number of examples in train / validation / test
     splits, as these provide necessary context for a reader to understand experimental results.
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage (B6) asks for train/validation/test split sizes.'
 - id: p18
   section: Front matter
   comment_kind: weakness
@@ -278,8 +278,8 @@ pairs:
     or negative applications, e.g. how their systems are intended to be used and how they can safeguard them against
     misuse. - Consider different stakeholders that could be impacted by your work, and dual use. - Consider citing
     previous work on relevant mitigation strategies for the potential risks of the work.'
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage (A2) asks authors to discuss risks.'
 - id: p19
   section: Acknowledgments
   comment_kind: weakness
@@ -299,8 +299,8 @@ pairs:
     automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
     text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
     by relevant and appropriate citations. - e. New ideas: when'
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage requires AI-use disclosure with details in Acknowledgements.'
 - id: p20
   section: 5 Conclusion
   comment_kind: weakness
@@ -313,8 +313,8 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers language and domain; the comment also asks for demographic groups and linguistic phenomena.'
 - id: p21
   section: 2 Methods (part 2/2)
   comment_kind: weakness
@@ -325,8 +325,8 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for the data''s language and domain, as the comment does.'
 - id: p22
   section: 5 Conclusion
   comment_kind: weakness
@@ -339,8 +339,8 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers language and domain; the comment also asks for demographic groups.'
 - id: p23
   section: 2 Related work (part 1/2)
   comment_kind: weakness
@@ -352,8 +352,8 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage does not mention demographic groups, the comment''s only point.'
 - id: p24
   section: 3 Experiments
   comment_kind: weakness
@@ -365,8 +365,8 @@ pairs:
   passage: Text in languages other than English should be accompanied by translations into English, and text in
     scripts other than Latin should also be accompanied by transliterations into Latin script, since not all readers
     can recognize non-Latin characters easily.
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage requires English translations of non-English text.'
 - id: p25
   section: 6 Conclusion
   comment_kind: weakness
@@ -386,8 +386,8 @@ pairs:
     automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
     text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
     by relevant and appropriate citations. - e. New ideas: when'
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Rule is right (disclose AI use) but the passage puts it in the checklist/Acknowledgements, not the conclusion.'
 - id: p26
   section: 5 Conclusion
   comment_kind: weakness
@@ -400,8 +400,8 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for the domain of the text.'
 - id: p27
   section: Front matter
   comment_kind: weakness
@@ -412,8 +412,8 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for the language and domain of the data.'
 - id: p28
   section: 5 Experiments
   comment_kind: weakness
@@ -433,8 +433,8 @@ pairs:
     automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
     text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
     by relevant and appropriate citations. - e. New ideas: when'
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Rule is right (disclose AI use) but the passage puts it in the checklist/Acknowledgements, not Experiments.'
 - id: p29
   section: Appendices
   comment_kind: weakness
@@ -445,8 +445,8 @@ pairs:
   citation: data/guidelines/checklists/arr.yaml § D. Human annotators and participants
   passage: If human annotators or participants were involved, the paper reports how they were recruited and paid,
     how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.
-  label: null
-  owner_note: ''
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks whether an ethics board approved the protocol.'
 - id: p30
   section: 3 Experiments
   comment_kind: weakness
@@ -459,5 +459,5 @@ pairs:
     e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
   passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
     about the data, such as the domain of the text.'
-  label: null
-  owner_note: ''
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers language and domain only; the comment also asks for linguistic phenomena.'
