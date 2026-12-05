@@ -1,0 +1,231 @@
+"""The single Streamlit app: upload a paper, watch the LangGraph review run, read the cited report.
+
+Start it with `python run_app.py` (or `streamlit run src/ui/app.py` from the repo root).
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import json  # noqa: E402
+import tempfile  # noqa: E402
+import time  # noqa: E402
+
+import pandas as pd  # noqa: E402
+import streamlit as st  # noqa: E402
+
+from src.cli import default_deps  # noqa: E402
+from src.config import VENUES, load_settings  # noqa: E402
+from src.graph.build import build_graph, stream_review  # noqa: E402
+from src.llm.client import OllamaUnavailableError, check_ollama  # noqa: E402
+from src.parsing.extract import SUPPORTED_SUFFIXES, ExtractionError  # noqa: E402
+from src.rag.store import IndexMissingError, StaleIndexError  # noqa: E402
+from src.report import timing_summary  # noqa: E402
+from src.ui.progress import to_progress_events  # noqa: E402
+from src.ui.view import (  # noqa: E402
+    category_label,
+    checks_rows,
+    index_statuses,
+    score_cards,
+    section_title,
+    verdict_style,
+)
+
+VENUE_OPTIONS = [v.upper() for v in VENUES]  # IEEE, ACM, ARR
+
+
+def sidebar(settings, deps) -> bool:
+    """System status. Returns True when Ollama and the model are ready."""
+    with st.sidebar:
+        st.header("System status")
+        try:
+            check_ollama(settings)
+            st.success(f"Ollama is running with model {settings.model}")
+            ready = True
+        except OllamaUnavailableError as e:
+            st.error(str(e))
+            ready = False
+
+        st.subheader("Guideline indexes")
+        for s in index_statuses(deps.store_for, VENUES):
+            if s.state == "ready":
+                st.markdown(f"**{s.venue}** ready · {s.message}")
+            else:
+                st.warning(f"**{s.venue}** {s.state}")
+                st.caption(s.message)
+
+        st.subheader("Settings")
+        st.caption(f"Model: {settings.model} (local, via Ollama)  \n"
+                   f"Context: {settings.num_ctx} tokens  \n"
+                   f"Embeddings: {settings.embed_model} on CPU")
+    return ready
+
+
+def run_review(upload, venue: str, settings) -> dict | None:
+    """Stream the graph, writing one progress line per event. Returns the result or None on error."""
+    status = st.status("Reviewing...", expanded=True)
+    tmp_dir = tempfile.TemporaryDirectory()
+    try:
+        path = Path(tmp_dir.name) / Path(upload.name).name
+        path.write_bytes(upload.getvalue())
+        deps = default_deps(settings)
+        check_ollama(settings)
+        deps.store_for(venue)  # fail fast on a missing or stale index
+        graph = build_graph(deps)
+        t0 = time.perf_counter()
+        final: dict = {}
+        for chunk in stream_review(graph, str(path), venue):
+            if chunk["type"] == "values":
+                final = chunk["data"]
+                continue
+            for ev in to_progress_events(chunk, t0, time.perf_counter()):
+                if ev.status == "done":
+                    status.write(f"`{ev.elapsed_s:7.1f}s`  {ev.label} done")
+                else:
+                    status.caption(f"{ev.elapsed_s:7.1f}s  {ev.label}")
+                status.update(label=f"Reviewing... {ev.label}")
+        run = timing_summary(final.get("timings", []), time.perf_counter() - t0)
+    except (OllamaUnavailableError, IndexMissingError, StaleIndexError, ExtractionError) as e:
+        status.update(label="Review failed", state="error", expanded=False)
+        st.error(str(e))
+        return None
+    finally:
+        tmp_dir.cleanup()
+
+    report_json = final["report_json"]
+    report_json["run"] = run
+    report_md = final["report_markdown"] + (
+        f"\nWall clock: {run['wall_seconds']} s = steps {run['steps_seconds']} s + overhead "
+        f"{run['overhead_seconds']} s; {run['llm_calls']} LLM calls.\n")
+    status.update(label=f"Review complete in {run['wall_seconds']:.0f} s ({run['llm_calls']} LLM calls)",
+                  state="complete", expanded=False)
+    return {"report_json": report_json, "report_markdown": report_md, "file_name": upload.name}
+
+
+def summary_tab(report: dict) -> None:
+    for note in report["notes"]:
+        st.info(note)
+    st.markdown(f"**File:** {report['file']}  ·  **Venue:** {report['venue_name']}  ·  "
+                f"**Model:** {report['model']}")
+
+    score = report.get("score")
+    if score:
+        cards = score_cards(score)
+        for col, card in zip(st.columns(len(cards)), cards):
+            with col:
+                st.metric(card.label, card.value, delta=card.detail, delta_color="off", delta_arrow="off",
+                          border=True)
+        st.caption("Scores are weighted pass rates out of 100. Unverified and not-applicable checks are "
+                   "excluded from the score.")
+        c1, c2 = st.columns(2)
+        c1.markdown(f"**Unverified:** {', '.join(score['unverified']) or 'none'}")
+        c2.markdown(f"**Not applicable:** {', '.join(score['not_applicable']) or 'none'}")
+
+    rej = report.get("comment_rejections") or {}
+    detail = ", ".join(f"{k} {v}" for k, v in rej.get("by_reason", {}).items())
+    st.markdown(f"**Rejected comments:** {rej.get('total', 0)}" + (f" ({detail})" if detail else ""))
+    run = report.get("run")
+    if run:
+        st.markdown(f"**Run:** {run['wall_seconds']:.0f} s wall clock, {run['llm_calls']} LLM calls")
+
+
+def checks_tab(report: dict) -> None:
+    rows = checks_rows(report["checks"])
+    if not rows:
+        st.write("No checks were run.")
+        return
+    df = pd.DataFrame(rows)
+    styled = df.style.map(verdict_style, subset=["Verdict"])
+    st.dataframe(
+        styled,
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Check": st.column_config.TextColumn(width="small"),
+            "Verdict": st.column_config.TextColumn(width="small"),
+            "Rationale": st.column_config.TextColumn(width="medium"),
+            "Evidence quote": st.column_config.TextColumn(width="large"),
+            "Guideline": st.column_config.TextColumn(width="medium", help="Guideline source the check comes from"),
+        },
+    )
+    st.caption("Verdict colours: green pass, red fail, grey n/a, amber unverified. An evidence quote is "
+               "verified to appear in the paper; that does not prove it supports the verdict.")
+    by_cat: dict[str, int] = {}
+    for c in report["checks"]:
+        by_cat[c["category"]] = by_cat.get(c["category"], 0) + 1
+    st.caption("Checks per category: " + ", ".join(f"{category_label(k)} {v}" for k, v in by_cat.items()))
+
+
+def comments_tab(report: dict) -> None:
+    st.caption("Section comments are not scored. A weakness needs a verbatim quote from the section and a "
+               "concrete problem; other comments were rejected.")
+    for s in report["sections"]:
+        with st.expander(section_title(s)):
+            for err in s["errors"]:
+                st.warning(f"LLM error: {err}")
+            if not s["comments"] and not s["errors"]:
+                st.write("No comments.")
+            for c in s["comments"]:
+                st.markdown(f"**{c['kind'].capitalize()}.** {c['text']}")
+                if c.get("paper_quote"):
+                    st.markdown(f"> {c['paper_quote']}")
+                if c.get("citation"):
+                    st.caption(f"Guideline: {c['citation']}")
+            if s.get("rejected_comments"):
+                reasons = ", ".join(r["reason"] for r in s["rejected_comments"])
+                st.caption(f"Rejected: {len(s['rejected_comments'])} ({reasons})")
+
+
+def downloads_tab(result: dict) -> None:
+    stem = Path(result["file_name"]).stem
+    st.download_button("Download report (Markdown)", result["report_markdown"], file_name=f"{stem}_review.md",
+                       mime="text/markdown")
+    st.download_button("Download report (JSON)",
+                       json.dumps(result["report_json"], indent=1, ensure_ascii=False),
+                       file_name=f"{stem}_review.json", mime="application/json")
+
+
+def results(result: dict) -> None:
+    report = result["report_json"]
+    st.subheader(f"Review of {result['file_name']}")
+    summary, checks, comments, downloads = st.tabs(["Summary", "Checks", "Section comments", "Downloads"])
+    with summary:
+        summary_tab(report)
+    with checks:
+        checks_tab(report)
+    with comments:
+        comments_tab(report)
+    with downloads:
+        downloads_tab(result)
+
+
+def main() -> None:
+    st.set_page_config(page_title="Research Paper Reviewer", layout="wide")
+    settings = load_settings()
+    deps = default_deps(settings)
+    ready = sidebar(settings, deps)
+
+    st.title("Research Paper Reviewer")
+    st.caption("Checks a paper against a venue's guidelines with a local LLM. Every finding cites its "
+               "guideline source and a quote from the paper.")
+
+    c1, c2 = st.columns([1, 3])
+    venue_label = c1.selectbox("Venue", VENUE_OPTIONS)
+    upload = c2.file_uploader("Paper", type=[s.lstrip(".") for s in SUPPORTED_SUFFIXES])
+    clicked = st.button("Review", type="primary", disabled=not (ready and upload))
+    if not ready:
+        st.caption("Start Ollama to enable reviews (see the sidebar).")
+
+    if clicked and upload:
+        result = run_review(upload, venue_label.lower(), settings)
+        if result:
+            st.session_state["result"] = result
+
+    if "result" in st.session_state:
+        results(st.session_state["result"])
+
+
+main()
