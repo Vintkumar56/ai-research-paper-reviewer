@@ -897,7 +897,7 @@ Owner-expanded CV tracker "Done when": Task 7 needs four graph patterns (planner
   4. **Scoring**: the formula, and that `n/a` and `unverified` are excluded.
   5. **Run on Windows**: install Ollama, `ollama pull llama3`, create the venv, install CPU torch first, then `pip install -r requirements.txt`, `python scripts\build_index.py --venue all`, `python run_app.py` or `python -m src.cli review ...`, `python -m src.cli doctor`, the install size/time measured in Task 0.
   6. **Tests**: `pytest -m "not ollama"` and `pytest -m ollama`.
-  7. **Evaluation**: numbers only from `eval/results/<file>.json` with *n*, or "Not yet measured". Use the four-run table and note from the decision-log entry "Phase B finished; no more tuning".
+  7. **Evaluation**: numbers only from `eval/results/<file>.json` with *n*, or "Not yet measured". Use the four-run table and note from the decision-log entry "Phase B finished; no more tuning". Also the retrieval eval (baseline and reranker, per kind, with the questions note) and the citation-faithfulness counts per model, with the owner's wording: first-pass labels were suggested by Claude in the chat app, blind to the model, and the owner reviewed each one.
   8. **Performance**: only the Task A14 / B1 measured timings, with hardware and *n*.
   9. **Limitations**: no OCR; heading detection heuristics; page limits not checked; llama3 8B verdicts can be wrong; **quote verification checks that a quote exists in the paper, not that it supports the verdict**; small corpus; English only; one venue per run; ARR AI-use disclosure is not checkable from the review version (Risks #10). Also (owner, 2026-12-05), verbatim: "The ARR corpus copy of the Responsible NLP checklist omits the guidance text under D1–D5 (only the questions were saved), so annotator-related retrieval has a single matching chunk (affects arr-q07)."
   10. **Licence / credits.**
@@ -1094,6 +1094,18 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - **Baseline** (`eval/results/retrieval_2026-12-05T1930_baseline.json`, n=30, no reranker): hit@1 0.533, hit@3 0.800, hit@4 0.833, MRR 0.675. Plain questions (n=21): hit@4 1.000, MRR 0.881. Section excerpts (n=9), which match how the reviewer actually queries: hit@1 0.000, hit@4 0.444, MRR 0.194.
   - **C3b:** the plan assumed about 240 citations, a miscount by Claude. The llama3 reports hold only 19 review comments that cite a passage. Their 52 verdict citations all cite their own check's rule, which the prompt always includes, so they are not informative. Owner's choice: label all 19 llama3 pairs plus a seeded random 11 from the qwen2.5:7b reports (50 available, same ARR index), with counts reported per model and never pooled.
   - Ruling (Claude): the label file hides the model and the sources file maps each pair to its model, so labels are blind. Cost: none.
+
+- **2026-12-05 · C3c reranker before/after; owner's faithfulness labels committed.**
+  - **Labels** (`41cc138`): the owner says the first-pass labels were suggested by Claude in the chat app, blind to the model, and the owner reviewed each one. The README must say so. The committed file still has `labelled_by_owner: false`, so `--summarize` refuses to run until the owner sets it.
+  - **Model id:** the canonical id is `cross-encoder/ms-marco-MiniLM-L6-v2` (Apache-2.0); `-L-6-` redirects to it.
+  - **Rulings:** `reranker_model` defaults to `None`, so the paper eval's setup is unchanged and turning it on is the owner's call. It reranks the FAISS top 20.
+  - **Runs** (same 30 queries, same questions SHA-256): `retrieval_2026-12-05T1940_no-reranker.json`, whose rankings are identical to the 19:30 baseline, and `retrieval_2026-12-05T1941_reranker.json`.
+    - Overall: hit@1 0.533 → 0.667, hit@4 0.833 → 0.900, MRR 0.675 → 0.778.
+    - Excerpts (n=9): hit@1 0.000 → 0.556, hit@4 0.444 → 0.778, MRR 0.194 → 0.667.
+    - Questions (n=21): hit@4 1.000 → 0.952, MRR 0.881 → 0.825.
+    - 12 queries changed rank. Two hits were lost: `acm-q02` (rank 2 to a miss) and `arr-x03` (rank 2 to a miss). `acm-x01` still misses.
+    - Search time per query (CPU, after a warm-up): mean 0.012 s → 0.585 s, max 0.031 s → 1.048 s.
+    - The effect on the paper eval is not measured; that needs the owner to re-run `python -m eval.run_eval` with `REVIEWER_RERANKER_MODEL` set.
 
 ## Risks & open questions
 
