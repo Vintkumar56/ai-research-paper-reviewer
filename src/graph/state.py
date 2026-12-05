@@ -39,6 +39,7 @@ class SectionOutcome(BaseModel):
     compliance_failed: bool = False  # a whole compliance call failed (its checks are in invalid_checks)
     invalid_checks: dict[str, str] = {}  # check id -> why this section has no validated verdict for it
     rejected_comments: list[RejectedComment] = []  # review comments dropped by split_review (with reasons)
+    model: str | None = None  # the model that produced this section (the fallback when it was used)
 
 
 class ReviewState(TypedDict, total=False):

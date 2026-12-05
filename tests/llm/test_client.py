@@ -4,10 +4,13 @@ import requests
 
 from src.config import Settings
 from src.llm.client import (
+    LLMConnectionError,
     LLMOutputError,
+    LLMTimeoutError,
     OllamaUnavailableError,
     PromptTooLongError,
     check_ollama,
+    is_transient,
     make_llm,
     structured_call,
 )
@@ -82,6 +85,38 @@ def test_connection_error_is_not_retried():
     with pytest.raises(OllamaUnavailableError, match="ollama serve"):
         structured_call(fake, SectionReview, "sys", "user", settings=S)
     assert len(fake.calls) == 1
+
+
+def test_make_llm_sets_request_timeout():
+    llm = make_llm(S)
+    assert llm.client_kwargs["timeout"] == S.llm_timeout_s
+    assert llm._client._client.timeout.read == S.llm_timeout_s  # reaches the real httpx client
+
+
+def test_timeout_raises_llm_timeout_error_without_inner_retry():
+    fake = ScriptedLLM([httpx.ReadTimeout("timed out"), GOOD])
+    with pytest.raises(LLMTimeoutError, match="600"):
+        structured_call(fake, SectionReview, "sys", "user", settings=S)
+    assert len(fake.calls) == 1
+
+
+@pytest.mark.parametrize("exc", [httpx.ConnectError("refused"), ConnectionError("dropped"),
+                                 httpx.RemoteProtocolError("peer closed connection mid-response"),
+                                 httpx.ReadError("connection reset")])
+def test_connection_drop_raises_llm_connection_error(exc):
+    fake = ScriptedLLM([exc])
+    with pytest.raises(LLMConnectionError, match="ollama serve") as info:
+        structured_call(fake, SectionReview, "sys", "user", settings=S)
+    assert isinstance(info.value, OllamaUnavailableError)  # CLI and app handling unchanged
+
+
+def test_is_transient_only_for_timeouts_and_connection_drops():
+    assert is_transient(LLMTimeoutError("t"))
+    assert is_transient(LLMConnectionError("c"))
+    assert not is_transient(LLMOutputError("SectionReview", "bad", ""))
+    assert not is_transient(PromptTooLongError("long"))
+    assert not is_transient(OllamaUnavailableError("Model 'llama3' not found"))
+    assert not is_transient(ValueError("x"))
 
 
 class _Resp:

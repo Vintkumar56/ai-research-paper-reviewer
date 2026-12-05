@@ -9,6 +9,7 @@ import argparse
 import functools
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 from src.config import VENUES, Settings, load_settings
@@ -35,7 +36,9 @@ def default_deps(settings: Settings) -> GraphDeps:
     def checklist_for(venue: str):
         return load_checklist(venue, settings.checklist_dir)
 
-    return GraphDeps(settings=settings, llm=make_llm(settings), store_for=store_for, checklist_for=checklist_for)
+    fallback = make_llm(settings, settings.fallback_model) if settings.fallback_model else None
+    return GraphDeps(settings=settings, llm=make_llm(settings), store_for=store_for, checklist_for=checklist_for,
+                     fallback_llm=fallback)
 
 
 def _fail(msg: str, code: int) -> int:
@@ -121,6 +124,13 @@ def _doctor(settings: Settings) -> int:
     except OllamaUnavailableError as e:
         ok = False
         print(f"[FAIL] {e}")
+    if settings.fallback_model:
+        try:
+            check_ollama(replace(settings, model=settings.fallback_model))
+            print(f"[ok]   fallback model '{settings.fallback_model}'")
+        except OllamaUnavailableError as e:
+            ok = False
+            print(f"[FAIL] fallback model: {e}")
     deps = default_deps(settings)
     for venue in VENUES:
         try:

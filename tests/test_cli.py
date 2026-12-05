@@ -73,3 +73,36 @@ def test_cli_rejects_unknown_venue(fake_env, paper):
     with pytest.raises(SystemExit) as exc:
         cli.main(["review", str(paper), "--venue", "neurips"])
     assert exc.value.code == 2
+
+
+def test_default_deps_builds_fallback_model_only_when_set():
+    from dataclasses import replace
+
+    from src.cli import default_deps
+    from src.config import Settings
+
+    assert default_deps(Settings()).fallback_llm is None
+    deps = default_deps(replace(Settings(), fallback_model="qwen2.5:7b"))
+    assert deps.fallback_llm.model == "qwen2.5:7b"
+    assert deps.max_attempts == Settings().llm_attempts + 1
+
+
+def test_doctor_checks_fallback_model_when_set(monkeypatch, capsys):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from src import cli
+    from src.config import Settings
+    from src.llm.client import OllamaUnavailableError
+
+    def fake_check(settings):
+        if settings.model == "qwen2.5:7b":
+            raise OllamaUnavailableError("Model 'qwen2.5:7b' not found in Ollama. Run: ollama pull qwen2.5:7b")
+
+    store = SimpleNamespace(manifest={"count": 1, "built_at": "now"})
+    monkeypatch.setattr(cli, "check_ollama", fake_check)
+    monkeypatch.setattr(cli, "default_deps", lambda s: SimpleNamespace(store_for=lambda v: store))
+    code = cli._doctor(replace(Settings(), fallback_model="qwen2.5:7b"))
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "[FAIL] fallback model: Model 'qwen2.5:7b' not found" in out

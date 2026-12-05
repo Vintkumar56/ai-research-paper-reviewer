@@ -114,3 +114,39 @@ class RuleBasedLLM:
 
     def with_structured_output(self, schema, *, method="json_schema", include_raw=False, **kw):
         return _RuleBound(self, schema)
+
+
+class _FailingBound:
+    def __init__(self, owner: "FailingLLM", schema):
+        self.owner, self.inner = owner, owner.inner.with_structured_output(schema)
+
+    def invoke(self, messages):
+        import re as _re
+
+        section = _re.search(r"^SECTION: (.*)$", messages[1].content, _re.M).group(1)
+        with self.owner._lock:
+            self.owner.attempts.append(section)
+            fail = (self.owner.sections is None or section in self.owner.sections) and \
+                (self.owner.fail_times is None or self.owner.failed < self.owner.fail_times)
+            if fail:
+                self.owner.failed += 1
+        if fail:
+            raise self.owner.exc_factory()
+        return self.inner.invoke(messages)
+
+
+class FailingLLM:
+    """Wraps another fake and raises `exc_factory()` instead of answering: for the first `fail_times`
+    calls (None = always), only for calls about `sections` (labels; None = all). Records every attempt."""
+
+    def __init__(self, inner, exc_factory, *, fail_times: int | None = None, sections: set[str] | None = None):
+        import threading
+
+        self.inner, self.exc_factory = inner, exc_factory
+        self.fail_times, self.sections = fail_times, sections
+        self.failed = 0
+        self.attempts: list[str] = []
+        self._lock = threading.Lock()
+
+    def with_structured_output(self, schema, *, method="json_schema", include_raw=False, **kw):
+        return _FailingBound(self, schema)

@@ -6,11 +6,13 @@ import functools
 from typing import Iterator
 
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import RetryPolicy
 
 from src.graph.deps import GraphDeps
 from src.graph.nodes import aggregate_node, compliance_node, parse_node, report_node, route_sections, split_node
 from src.graph.section_worker import review_section_node
 from src.graph.state import ReviewState, SectionTask
+from src.llm.client import is_transient
 
 NODE_NAMES = ("parse", "split_sections", "review_section", "compliance", "aggregate", "report")
 # max_concurrency=1 deadlocks LangGraph 1.2.24 when streaming; 2 plus GraphDeps.llm_lock keeps
@@ -23,7 +25,12 @@ def build_graph(deps: GraphDeps):
     g = StateGraph(ReviewState)
     g.add_node("parse", functools.partial(parse_node, deps=deps))
     g.add_node("split_sections", functools.partial(split_node, deps=deps))
-    g.add_node("review_section", functools.partial(review_section_node, deps=deps), input_schema=SectionTask)
+    # Timeouts and dropped connections re-run the section; the node itself switches to the fallback
+    # model and, on the last attempt, marks the section failed instead of raising.
+    retry = RetryPolicy(max_attempts=deps.max_attempts, retry_on=is_transient,
+                        initial_interval=deps.settings.llm_retry_wait_s, jitter=False)
+    g.add_node("review_section", functools.partial(review_section_node, deps=deps), input_schema=SectionTask,
+               retry_policy=retry)
     g.add_node("compliance", functools.partial(compliance_node, deps=deps))
     g.add_node("aggregate", functools.partial(aggregate_node, deps=deps))
     g.add_node("report", functools.partial(report_node, deps=deps))

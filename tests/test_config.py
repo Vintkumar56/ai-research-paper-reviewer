@@ -22,3 +22,17 @@ def test_at_most_four_checks_per_llm_call_by_default():
     from src.config import Settings
 
     assert Settings().max_checks_per_call == 4
+
+
+def test_failure_handling_defaults():
+    from src.config import Settings
+
+    s = Settings()
+    assert s.llm_timeout_s == 600.0
+    assert s.llm_attempts == 2
+    assert s.fallback_model is None
+
+
+def test_fallback_model_env_override(monkeypatch):
+    monkeypatch.setenv("REVIEWER_FALLBACK_MODEL", "qwen2.5:7b")
+    assert load_settings().fallback_model == "qwen2.5:7b"

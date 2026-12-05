@@ -24,14 +24,21 @@ class Settings:
     section_token_budget: int = 2500
     top_k: int = 4
     max_checks_per_call: int = 4  # compliance checks per LLM call; larger sets are batched
+    # Failure handling. The slowest llama3 section in the 2026-12-05 eval averaged 194 s per call.
+    llm_timeout_s: float = 600.0          # per Ollama request
+    llm_attempts: int = 2                 # attempts per section with the main model (timeouts, dropped connections)
+    llm_retry_wait_s: float = 2.0         # wait before the first retry
+    fallback_model: str | None = None     # e.g. "qwen2.5:7b": used for a section's last attempt
 
 
 def load_settings() -> Settings:
-    """Defaults, overridable with REVIEWER_OLLAMA_URL and REVIEWER_MODEL."""
+    """Defaults, overridable with REVIEWER_OLLAMA_URL, REVIEWER_MODEL and REVIEWER_FALLBACK_MODEL."""
     settings = Settings()
     overrides = {}
     if url := os.environ.get("REVIEWER_OLLAMA_URL"):
         overrides["ollama_url"] = url
     if model := os.environ.get("REVIEWER_MODEL"):
         overrides["model"] = model
+    if fallback := os.environ.get("REVIEWER_FALLBACK_MODEL"):
+        overrides["fallback_model"] = fallback
     return replace(settings, **overrides)

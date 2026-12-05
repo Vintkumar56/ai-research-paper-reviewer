@@ -34,8 +34,21 @@ class OllamaUnavailableError(RuntimeError):
     pass
 
 
-def _not_running(settings: Settings) -> OllamaUnavailableError:
-    return OllamaUnavailableError(
+class LLMConnectionError(OllamaUnavailableError):
+    """The connection to Ollama failed or dropped during a request (transient: worth retrying)."""
+
+
+class LLMTimeoutError(RuntimeError):
+    """An Ollama request took longer than `llm_timeout_s` (transient: worth retrying)."""
+
+
+def is_transient(exc: BaseException) -> bool:
+    """Errors a retry or the fallback model may fix. Invalid output and too-long prompts are not."""
+    return isinstance(exc, (LLMTimeoutError, LLMConnectionError))
+
+
+def _not_running(settings: Settings) -> LLMConnectionError:
+    return LLMConnectionError(
         f"Ollama is not running at {settings.ollama_url}. Start it with: ollama serve"
     )
 
@@ -68,14 +81,15 @@ class CountingLLM:
         return getattr(self.inner, name)
 
 
-def make_llm(settings: Settings) -> ChatOllama:
+def make_llm(settings: Settings, model: str | None = None) -> ChatOllama:
     return ChatOllama(
-        model=settings.model,
+        model=model or settings.model,
         base_url=settings.ollama_url,
         temperature=settings.temperature,
         num_ctx=settings.num_ctx,
         num_predict=settings.output_reserve_tokens,
         seed=settings.seed,
+        client_kwargs={"timeout": settings.llm_timeout_s},
     )
 
 
@@ -111,7 +125,9 @@ def structured_call(llm, schema: type[T], system: str, user: str, *, settings: S
     for attempt in range(2):
         try:
             result = bound.invoke(messages)
-        except (httpx.ConnectError, ConnectionError) as e:
+        except httpx.TimeoutException as e:
+            raise LLMTimeoutError(f"LLM request timed out after {settings.llm_timeout_s:g} s") from e
+        except (httpx.TransportError, ConnectionError) as e:  # refused, reset or dropped mid-response
             raise _not_running(settings) from e
         raw = result.get("raw")
         raw_text = getattr(raw, "content", "") or ""

@@ -54,7 +54,8 @@ def report_to_json(state, checklist: Checklist, store: GuidelineStore, settings:
             {**c.model_dump(), "citation": _citation(store, c.guideline_chunk_id)}
             for c in (o.review.comments if o.review else [])
         ]
-        sections.append({"label": o.section.label, "name": o.section.name, "errors": o.errors, "comments": comments,
+        sections.append({"label": o.section.label, "name": o.section.name, "model": o.model or settings.model,
+                         "errors": o.errors, "comments": comments,
                          "rejected_comments": [r.model_dump() for r in o.rejected_comments]})
     reasons = Counter(r["reason"] for s in sections for r in s["rejected_comments"])
     paper = state.get("paper")
@@ -80,8 +81,12 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
     score = state["score"]
     lines = [f"# Review report: {data['file']}", ""]
     lines += [f"> {n}" for n in data["notes"]]
-    lines += ["", f"- **Venue:** {data['venue_name']}", f"- **Model:** {data['model']} (local, via Ollama)",
-              f"- **File:** {data['file']}", "", "## Score", "",
+    lines += ["", f"- **Venue:** {data['venue_name']}", f"- **Model:** {data['model']} (local, via Ollama)"]
+    fallback = [s for s in data["sections"] if s["model"] != data["model"]]
+    if fallback:
+        lines.append(f"- **Fallback model:** {fallback[0]['model']} reviewed "
+                     f"{', '.join(s['label'] for s in fallback)} after {data['model']} timed out or was unreachable")
+    lines += [f"- **File:** {data['file']}", "", "## Score", "",
               f"**Overall:** {_score_text(score.overall)}", ""]
     lines += ["| Category | Score |", "|---|---|"]
     lines += [f"| {cat} | {_score_text(cs)} |" for cat, cs in score.by_category.items()]
@@ -107,6 +112,8 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
                 "any comment with a quote not in the section or an unknown guideline id is dropped.", ""]
     for s in data["sections"]:
         lines.append(f"### {s['label']}")
+        if s["model"] != data["model"]:
+            lines.append(f"- _Reviewed by the fallback model {s['model']}._")
         for err in s["errors"]:
             lines.append(f"- _LLM error:_ {_cell(err)}")
         if not s["comments"] and not s["errors"]:
