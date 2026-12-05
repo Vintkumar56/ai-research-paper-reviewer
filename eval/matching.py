@@ -51,11 +51,22 @@ class RaisedIssue(BaseModel):
     text: str
 
 
+class ExpectedCheckVerdict(BaseModel):
+    """What the review actually said about a check the owner expected to fail."""
+    issue_id: str
+    check_id: str
+    verdict: str  # pass / fail / unverified / not_applicable, "missing" (not in report), "not saved"
+    rationale: str
+    evidence_section: str | None = None
+
+
 class PaperEvalResult(BaseModel):
     file: str
     found: list[str]
     missed: list[str]
     extra: list[RaisedIssue]
+    check_verdicts: list[ExpectedCheckVerdict] = []
+    report_file: str | None = None  # saved report JSON, relative to the results file's folder
 
 
 def raised_issues(report_json: dict) -> list[RaisedIssue]:
@@ -85,11 +96,59 @@ def _matches(exp: ExpectedIssue, r: RaisedIssue) -> bool:
             and all(k.casefold() in text for k in exp.keywords))
 
 
-def match_paper(exp: PaperExpectation, raised: list[RaisedIssue]) -> PaperEvalResult:
+def match_paper(exp: PaperExpectation, raised: list[RaisedIssue],
+                already_found: frozenset[str] = frozenset()) -> PaperEvalResult:
+    """`already_found`: issue ids counted as found even with no raised issue to match (used only when
+    rematching old results whose matched raised issues were not saved)."""
     found, missed, used = [], [], set()
     for issue in exp.expected_issues:
         hits = [i for i, r in enumerate(raised) if _matches(issue, r)]
-        (found if hits else missed).append(issue.id)
+        (found if hits or issue.id in already_found else missed).append(issue.id)
         used.update(hits)
     extra = [r for i, r in enumerate(raised) if i not in used]
     return PaperEvalResult(file=exp.file, found=found, missed=missed, extra=extra)
+
+
+def expected_check_verdicts(exp: PaperExpectation, report_json: dict) -> list[ExpectedCheckVerdict]:
+    checks = {c["check_id"]: c for c in report_json.get("checks", [])}
+    out = []
+    for issue in exp.expected_issues:
+        if issue.check_id is None:
+            continue
+        c = checks.get(issue.check_id.strip())
+        if c is None:
+            out.append(ExpectedCheckVerdict(issue_id=issue.id, check_id=issue.check_id,
+                                            verdict="missing", rationale="check not in the report"))
+        else:
+            out.append(ExpectedCheckVerdict(issue_id=issue.id, check_id=issue.check_id, verdict=c["verdict"],
+                                            rationale=c.get("rationale", ""),
+                                            evidence_section=c.get("evidence_section")))
+    return out
+
+
+def evaluate_report(exp: PaperExpectation, report_json: dict) -> PaperEvalResult:
+    result = match_paper(exp, raised_issues(report_json))
+    return result.model_copy(update={"check_verdicts": expected_check_verdicts(exp, report_json)})
+
+
+def evaluate_saved_result(exp: PaperExpectation, saved: dict) -> PaperEvalResult:
+    """Rematch a results-file paper entry that has no saved report (results written before reports were
+    saved). Its raised issues are rebuilt from `extra` plus one failed check per found check_id issue;
+    found keyword issues stay found (their comment text was not saved). Exact as long as the new matching
+    accepts everything the old one did."""
+    found_before = set(saved.get("found", []))
+    raised = [RaisedIssue.model_validate(x) for x in saved.get("extra", [])]
+    verdicts, pinned = [], set()
+    for issue in exp.expected_issues:
+        if issue.check_id is not None:
+            was_found = issue.id in found_before
+            if was_found:
+                raised.append(RaisedIssue(kind="check", ref=issue.check_id.strip(), section=None,
+                                          text="(failed in the original run; rationale not saved)"))
+            verdicts.append(ExpectedCheckVerdict(
+                issue_id=issue.id, check_id=issue.check_id, verdict="fail" if was_found else "not saved",
+                rationale="" if was_found else "report not saved with these results"))
+        elif issue.id in found_before:
+            pinned.add(issue.id)
+    result = match_paper(exp, raised, already_found=frozenset(pinned))
+    return result.model_copy(update={"check_verdicts": verdicts})
