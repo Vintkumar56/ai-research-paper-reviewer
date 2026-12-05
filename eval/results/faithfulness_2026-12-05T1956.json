@@ -1,0 +1,17 @@
+{
+ "labels_file": "eval/retrieval/faithfulness.yaml",
+ "by_model": {
+  "qwen2.5:7b": {
+   "n": 11,
+   "supports": 2,
+   "partly": 5,
+   "does_not_support": 4
+  },
+  "llama3": {
+   "n": 19,
+   "supports": 11,
+   "partly": 6,
+   "does_not_support": 2
+  }
+ }
+}
