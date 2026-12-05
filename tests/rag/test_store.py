@@ -60,3 +60,8 @@ def test_load_raises_stale_when_embedder_differs(tmp_path, chunks):
     build_index("arr", chunks, HashEmbedder(name="a"), tmp_path)
     with pytest.raises(StaleIndexError):
         GuidelineStore.load("arr", tmp_path, HashEmbedder(name="b"))
+
+
+def test_store_supports_membership_by_chunk_id(hash_store):
+    assert "arr:ARR-REPRO-01" in hash_store
+    assert "arr:NOPE" not in hash_store

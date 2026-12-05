@@ -94,3 +94,6 @@ class GuidelineStore:
 
     def get(self, chunk_id: str) -> GuidelineChunk:
         return self._by_id[chunk_id]
+
+    def __contains__(self, chunk_id: str) -> bool:
+        return chunk_id in self._by_id
