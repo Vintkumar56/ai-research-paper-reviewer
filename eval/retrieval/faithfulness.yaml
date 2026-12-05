@@ -1,7 +1,7 @@
 note: 'Label each pair: does the cited guideline passage support the review comment? supports / partly / does_not_support.
   Pairs are AI-sampled (seeded) from saved eval reports; labels are the owner''s. The model that wrote each comment
   is hidden here (see faithfulness_sources.json).'
-labelled_by_owner: false
+labelled_by_owner: true
 pairs:
 - id: p01
   section: 2 Related work (part 1/2)
