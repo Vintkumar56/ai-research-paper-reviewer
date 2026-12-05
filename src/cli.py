@@ -145,6 +145,11 @@ def _doctor(settings: Settings) -> int:
         except (IndexMissingError, StaleIndexError) as e:
             ok = False
             print(f"[FAIL] {e}")
+    if settings.reranker_model:
+        print(f"[info] reranker: {settings.reranker_model} on CPU over the top {settings.rerank_candidates} FAISS "
+              "candidates (turn off with REVIEWER_RERANKER_MODEL=none)")
+    else:
+        print("[info] reranker: off (FAISS ranking only); unset REVIEWER_RERANKER_MODEL to turn it on")
     import torch
 
     print(f"[info] embeddings on CPU (torch {torch.__version__}); LLM on Ollama")

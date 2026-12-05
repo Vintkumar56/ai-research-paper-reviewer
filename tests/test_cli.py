@@ -117,8 +117,28 @@ def test_default_deps_passes_reranker_to_the_store_only_when_set(monkeypatch):
     seen = []
     monkeypatch.setattr(cli.GuidelineStore, "load", classmethod(lambda c, *a, **kw: seen.append(kw) or "store"))
     monkeypatch.setattr(cli, "load_corpus", lambda venue, settings: [])
+    cli.default_deps(replace(Settings(), reranker_model=None)).store_for("arr")
     cli.default_deps(Settings()).store_for("arr")
-    cli.default_deps(replace(Settings(), reranker_model="cross-encoder/ms-marco-MiniLM-L6-v2")).store_for("arr")
     assert seen[0]["reranker"] is None
     assert seen[1]["reranker"].name == "cross-encoder/ms-marco-MiniLM-L6-v2"
     assert seen[1]["rerank_candidates"] == 20
+
+
+@pytest.mark.parametrize("model, expected", [
+    ("cross-encoder/ms-marco-MiniLM-L6-v2",
+     "[info] reranker: cross-encoder/ms-marco-MiniLM-L6-v2 on CPU over the top 20 FAISS candidates "
+     "(turn off with REVIEWER_RERANKER_MODEL=none)"),
+    (None, "[info] reranker: off (FAISS ranking only); unset REVIEWER_RERANKER_MODEL to turn it on"),
+])
+def test_doctor_shows_reranker(monkeypatch, capsys, model, expected):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from src import cli
+    from src.config import Settings
+
+    store = SimpleNamespace(manifest={"count": 1, "built_at": "now"})
+    monkeypatch.setattr(cli, "check_ollama", lambda s: None)
+    monkeypatch.setattr(cli, "default_deps", lambda s: SimpleNamespace(store_for=lambda v: store))
+    cli._doctor(replace(Settings(), reranker_model=model))
+    assert expected in capsys.readouterr().out

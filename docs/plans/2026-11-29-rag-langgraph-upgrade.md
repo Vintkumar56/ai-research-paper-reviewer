@@ -1107,6 +1107,18 @@ Dated entries for changes approved by the owner after the plan was written. Newe
     - Search time per query (CPU, after a warm-up): mean 0.012 s → 0.585 s, max 0.031 s → 1.048 s.
     - The effect on the paper eval is not measured; that needs the owner to re-run `python -m eval.run_eval` with `REVIEWER_RERANKER_MODEL` set.
 
+- **2026-12-05 · Faithfulness counts; the reranker is on by default (owner).**
+  - **Faithfulness** (`eval/results/faithfulness_2026-12-05T1956.json`). Owner labels, first pass suggested by Claude in the chat app, blind to the model, with the owner reviewing each one. Counts per model, never pooled:
+    - llama3, n=19: supports 11, partly 6, does_not_support 2.
+    - qwen2.5:7b, n=11: supports 2, partly 5, does_not_support 4.
+  - **Reranker decision (owner):** `reranker_model` now defaults to `cross-encoder/ms-marco-MiniLM-L6-v2`, superseding the C3c ruling "default `None`". `REVIEWER_RERANKER_MODEL=none` (also `off` or empty) turns it off, and any other value picks a different model. `doctor` prints the reranker line.
+  - **Basis, on the same 30 owner-verified queries:**
+    - Overall: MRR 0.675 → 0.778, hit@4 0.833 → 0.900.
+    - Section excerpts (n=9, the reviewer's real query form): hit@4 0.444 → 0.778, MRR 0.194 → 0.667.
+    - Plain questions (n=21): hit@4 1.000 → 0.952.
+    - Search time per query on the CPU: mean 0.012 s → 0.585 s.
+  - **Consequence:** the four paper-eval runs so far were measured without the reranker. The owner runs one more paper eval with it on, which also gives the real lock-wait and retrieval timings for the README. The retrieval eval harness stays explicit: no reranker unless `--reranker` is given.
+
 ## Risks & open questions
 
 **Risks**
