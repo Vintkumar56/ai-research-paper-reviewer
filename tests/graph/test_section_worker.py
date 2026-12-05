@@ -9,7 +9,17 @@ from src.graph.section_worker import (
 from src.llm.client import OllamaUnavailableError
 from src.llm.schemas import CheckVerdict, ComplianceVerdicts, ReviewComment, SectionReview
 from src.parsing.sections import Section
-from tests.conftest import EXPERIMENTS_TEXT, METHODS_TEXT
+from src.graph.nodes import plan_task
+from src.rag.checklist import load_checklist
+from tests.conftest import EXPERIMENTS_TEXT, FIXTURE_DIR, METHODS_TEXT
+
+CHECKLIST = load_checklist("test", FIXTURE_DIR)
+
+
+def task(section, check_ids=None):
+    t = plan_task(section, "arr", CHECKLIST)
+    return t if check_ids is None else {**t, "check_ids": check_ids}
+
 
 METHODS = Section(name="methods", title="2 Method", text=METHODS_TEXT)
 EXPERIMENTS = Section(name="experiments", title="3 Experiments", text=EXPERIMENTS_TEXT)
@@ -48,7 +58,7 @@ def test_judge_lets_model_cite_each_checks_own_rule(make_deps, fixture_checklist
 
 def test_review_section_node_happy_path(make_deps):
     deps = make_deps([REVIEW, VERDICTS])
-    out = review_section_node({"section": METHODS, "venue": "arr"}, deps)
+    out = review_section_node(task(METHODS), deps)
     (outcome,) = out["outcomes"]
     assert outcome.errors == [] and not outcome.compliance_failed
     assert outcome.review == REVIEW
@@ -60,7 +70,7 @@ def test_review_section_node_happy_path(make_deps):
 
 def test_review_section_node_records_error_and_continues(make_deps):
     deps = make_deps([REVIEW, ("bad", "{"), ("bad", "{")])
-    (outcome,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["outcomes"]
+    (outcome,) = review_section_node(task(METHODS), deps)["outcomes"]
     assert len(outcome.errors) == 1 and "ComplianceVerdicts" in outcome.errors[0]
     assert outcome.compliance_failed
     assert outcome.review == REVIEW
@@ -69,7 +79,7 @@ def test_review_section_node_records_error_and_continues(make_deps):
 
 def test_review_failure_does_not_mark_compliance_failed(make_deps):
     deps = make_deps([("bad", "{"), ("bad", "{"), VERDICTS])
-    (outcome,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["outcomes"]
+    (outcome,) = review_section_node(task(METHODS), deps)["outcomes"]
     assert outcome.review is None and "SectionReview" in outcome.errors[0]
     assert not outcome.compliance_failed and outcome.verdicts
 
@@ -79,13 +89,13 @@ def test_ollama_down_propagates(make_deps):
 
     deps = make_deps([httpx.ConnectError("refused")])
     with pytest.raises(OllamaUnavailableError):
-        review_section_node({"section": METHODS, "venue": "arr"}, deps)
+        review_section_node(task(METHODS), deps)
 
 
 def test_worker_returns_normalized_chunk_ids(make_deps):
     unprefixed = ComplianceVerdicts(verdicts=[VERDICTS.verdicts[0].model_copy(update={"guideline_chunk_id": "ARR-REPRO-01"})])
     deps = make_deps([REVIEW, unprefixed])
-    (outcome,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["outcomes"]
+    (outcome,) = review_section_node(task(METHODS), deps)["outcomes"]
     assert outcome.errors == []
     assert outcome.verdicts[0].guideline_chunk_id == "arr:ARR-REPRO-01"
     assert len(deps.llm.calls) == 2  # accepted first time, no retry
@@ -103,7 +113,7 @@ def test_one_invalid_verdict_is_unverified_only_for_that_check(make_deps):
     mixed = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "pass", "we used ten seeds"),
                                          _verdict("ARR-REPRO-02", "fail", "")])
     deps = make_deps([NO_COMMENTS, mixed])
-    (outcome,) = review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)["outcomes"]
+    (outcome,) = review_section_node(task(EXPERIMENTS), deps)["outcomes"]
     assert len(deps.llm.calls) == 2  # no retry: one verdict was valid
     assert [v.check_id for v in outcome.verdicts] == ["ARR-REPRO-02"]
     assert list(outcome.invalid_checks) == ["ARR-REPRO-01"]
@@ -115,14 +125,14 @@ def test_retries_once_when_every_verdict_invalid(make_deps):
     bad = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "pass", ""), _verdict("ARR-REPRO-02", "pass", "")])
     good = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "fail", ""), _verdict("ARR-REPRO-02", "fail", "")])
     deps = make_deps([NO_COMMENTS, bad, good])
-    (outcome,) = review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)["outcomes"]
+    (outcome,) = review_section_node(task(EXPERIMENTS), deps)["outcomes"]
     assert len(deps.llm.calls) == 3
     assert len(outcome.verdicts) == 2 and outcome.invalid_checks == {}
 
 
 def test_whole_output_failure_marks_each_check_invalid(make_deps):
     deps = make_deps([NO_COMMENTS, ("bad", "{"), ("bad", "{")])
-    (outcome,) = review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)["outcomes"]
+    (outcome,) = review_section_node(task(EXPERIMENTS), deps)["outcomes"]
     assert set(outcome.invalid_checks) == {"ARR-REPRO-01", "ARR-REPRO-02"}
     assert outcome.compliance_failed and outcome.verdicts == []
 
@@ -164,7 +174,7 @@ def test_failed_batch_marks_only_its_own_checks(make_deps, fixture_checklist):
 
 def test_section_timing_counts_llm_calls_including_retries(make_deps):
     deps = make_deps([REVIEW, ("bad", "{"), ("bad", "{")])
-    (timing,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["timings"]
+    (timing,) = review_section_node(task(METHODS), deps)["timings"]
     assert timing.llm_calls == 3
 
 
@@ -176,7 +186,7 @@ def test_section_time_excludes_lock_wait(make_deps):
     deps.llm_lock.acquire()
     threading.Timer(0.3, deps.llm_lock.release).start()
     t0 = time.perf_counter()
-    (timing,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["timings"]
+    (timing,) = review_section_node(task(METHODS), deps)["timings"]
     wall = time.perf_counter() - t0
     assert timing.lock_wait >= 0.25
     assert timing.seconds < 0.25
@@ -187,7 +197,7 @@ def test_retry_message_names_each_check_that_passed_without_quote(make_deps):
     bad = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "pass", ""), _verdict("ARR-REPRO-02", "pass", "")])
     good = ComplianceVerdicts(verdicts=[_verdict("ARR-REPRO-01", "fail", ""), _verdict("ARR-REPRO-02", "fail", "")])
     deps = make_deps([NO_COMMENTS, bad, good])
-    review_section_node({"section": EXPERIMENTS, "venue": "arr"}, deps)
+    review_section_node(task(EXPERIMENTS), deps)
     retry_note = deps.llm.calls[2][-1].content
     assert "previous output was invalid" in retry_note
     for cid in ("ARR-REPRO-01", "ARR-REPRO-02"):
@@ -200,7 +210,7 @@ def test_review_section_node_keeps_rejected_comments_out_and_records_them(make_d
         ReviewComment(kind="weakness", text="The section could benefit from more visual aids."),
     ])
     deps = make_deps([mixed, VERDICTS])
-    (outcome,) = review_section_node({"section": METHODS, "venue": "arr"}, deps)["outcomes"]
+    (outcome,) = review_section_node(task(METHODS), deps)["outcomes"]
     assert [c.kind for c in outcome.review.comments] == ["strength"]
     assert [(r.kind, r.reason) for r in outcome.rejected_comments] == [("weakness", "no_quote")]
     assert len(deps.llm.calls) == 2  # no retry: one comment was usable
@@ -216,3 +226,56 @@ def test_arr_appendix_is_checked_for_repro_and_annotator_checks_only():
     assert sorted(c.id for c in checks_for_section(arr, appendix)) == [
         "ARR-ETHICS-03", "ARR-REPRO-01", "ARR-REPRO-02", "ARR-REPRO-03",
         "ARR-REPRO-04", "ARR-REPRO-05", "ARR-REPRO-06"]
+
+
+def test_worker_judges_exactly_the_planned_checks(make_deps):
+    from dataclasses import replace
+
+    from tests.fakes import RuleBasedLLM
+
+    deps = replace(make_deps([]), llm=RuleBasedLLM())
+    (outcome,) = review_section_node(task(EXPERIMENTS, ["ARR-REPRO-02"]), deps)["outcomes"]
+    assert [v.check_id for v in outcome.verdicts] == ["ARR-REPRO-02"]
+
+
+def test_retrieval_runs_outside_the_llm_lock(make_deps, hash_store):
+    import threading
+    from dataclasses import replace
+
+    retrieved = threading.Event()
+
+    class SpyStore:
+        def __getattr__(self, name):
+            return getattr(hash_store, name)
+
+        def search(self, query, k):
+            retrieved.set()
+            return hash_store.search(query, k)
+
+    deps = replace(make_deps([REVIEW, VERDICTS]), store_for=lambda venue: SpyStore())
+    deps.llm_lock.acquire()  # another section is using the LLM
+    worker = threading.Thread(target=review_section_node, args=(task(METHODS), deps))
+    worker.start()
+    try:
+        assert retrieved.wait(2.0), "retrieval waited for the LLM lock"
+    finally:
+        deps.llm_lock.release()
+        worker.join(5)
+
+
+def test_retrieval_time_is_reported_apart_from_lock_held_time(make_deps, hash_store):
+    import time
+    from dataclasses import replace
+
+    class SlowStore:
+        def __getattr__(self, name):
+            return getattr(hash_store, name)
+
+        def search(self, query, k):
+            time.sleep(0.2)  # test double only
+            return hash_store.search(query, k)
+
+    deps = replace(make_deps([REVIEW, VERDICTS]), store_for=lambda venue: SlowStore())
+    (timing,) = review_section_node(task(METHODS), deps)["timings"]
+    assert timing.retrieval_s >= 0.2
+    assert timing.seconds < 0.2  # lock-held time only, so steps never double-count wall clock

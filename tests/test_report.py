@@ -27,8 +27,12 @@ def state(sample_paper):
     return {
         "file_path": "C:/papers/my paper.pdf", "venue": "arr", "paper": sample_paper,
         "outcomes": [SectionOutcome(section=sample_paper.sections[2], passages=[], review=review, verdicts=[], errors=[])],
+        "plan": [{"section": sample_paper.sections[2], "venue": "arr", "check_ids": ["ARR-REPRO-01"]},
+                 {"section": sample_paper.sections[1], "venue": "arr", "check_ids": []}],
         "check_results": results, "score": compute_score(results),
-        "timings": [NodeTiming(node="parse", label="parse", seconds=0.5)],
+        "timings": [NodeTiming(node="parse", label="parse", seconds=0.5),
+                    NodeTiming(node="review_section", label="2 Method", seconds=3.0, lock_wait=1.25,
+                               retrieval_s=0.75, llm_calls=2)],
     }
 
 
@@ -90,3 +94,20 @@ def test_report_counts_rejected_comments(state, fixture_checklist, hash_store, s
     assert data["comment_rejections"] == {"total": 2, "by_reason": {"generic": 1, "no_quote": 1}}
     md = render_markdown(state, fixture_checklist, hash_store, settings)
     assert "Rejected comments: 2 (generic 1, no_quote 1)" in md
+
+
+def test_report_shows_review_plan(state, fixture_checklist, hash_store, settings):
+    md = render_markdown(state, fixture_checklist, hash_store, settings)
+    plan = md.split("## Review plan", 1)[1].split("\n## ", 1)[0]
+    assert "rule-based planner" in plan
+    assert "| 2 Method | ARR-REPRO-01 |" in plan
+    assert "| Abstract | (review only) |" in plan
+    data = report_to_json(state, fixture_checklist, hash_store, settings)
+    assert data["plan"][0] == {"section": "2 Method", "check_ids": ["ARR-REPRO-01"]}
+
+
+def test_run_details_show_retrieval_apart(state, fixture_checklist, hash_store, settings):
+    md = render_markdown(state, fixture_checklist, hash_store, settings)
+    details = md.split("## Run details", 1)[1]
+    assert "Retrieval (outside the lock, may overlap)" in details
+    assert "| review_section | 2 Method | 3.0 | 0.75 | 1.25 | 2 |" in details

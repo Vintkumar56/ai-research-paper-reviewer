@@ -35,7 +35,7 @@ def test_cli_review_writes_outputs(fake_env, paper, tmp_path, capsys):
     assert data["schema_version"] == 1
     assert "review_section" in out and "Overall" in out
     assert "wall clock" in out and "lock wait" in out
-    assert set(data["run"]) >= {"wall_seconds", "steps_seconds", "overhead_seconds", "lock_wait_seconds", "llm_calls"}
+    assert set(data["run"]) >= {"wall_seconds", "steps_seconds", "overhead_seconds", "lock_wait_seconds", "retrieval_seconds", "llm_calls"}
 
 
 def test_cli_exit_code_when_ollama_down(fake_env, paper, monkeypatch, capsys):

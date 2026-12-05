@@ -35,7 +35,7 @@ def test_end_to_end_with_fakes(deps, paper_path):
     state = run_review(build_graph(deps), paper_path, "arr")
     assert state["report_markdown"].startswith("# Review report")
     assert state["score"] is not None
-    assert len(state["outcomes"]) == len(state["section_parts"])
+    assert len(state["outcomes"]) == len(state["plan"])
     assert {t.node for t in state["timings"]} >= set(NODE_NAMES)
 
 
@@ -43,7 +43,7 @@ def test_stream_emits_update_per_section_and_custom_status(deps, paper_path):
     chunks = list(stream_review(build_graph(deps), paper_path, "arr"))
     review_updates = [c for c in chunks if c["type"] == "updates" and "review_section" in c["data"]]
     final = [c for c in chunks if c["type"] == "values"][-1]["data"]
-    assert len(review_updates) == len(final["section_parts"])
+    assert len(review_updates) == len(final["plan"])
     assert any(c["type"] == "custom" for c in chunks)
 
 
@@ -87,8 +87,24 @@ def test_step_times_add_up_to_wall_clock(make_deps, paper_path):
     summary = timing_summary(timings, wall)
     assert summary["steps_seconds"] + summary["overhead_seconds"] == pytest.approx(summary["wall_seconds"], abs=0.002)
     assert summary["llm_calls"] == len(deps.llm.calls)
+    assert summary["retrieval_seconds"] == pytest.approx(sum(t.retrieval_s for t in timings), abs=0.002)
 
 
 def test_no_sleep_in_src():
     offenders = [str(p) for p in Path("src").rglob("*.py") if "time.sleep" in p.read_text(encoding="utf-8")]
     assert offenders == []
+
+
+def test_plan_is_streamed_one_event_per_task(deps, paper_path):
+    chunks = list(stream_review(build_graph(deps), paper_path, "arr"))
+    final = [c for c in chunks if c["type"] == "values"][-1]["data"]
+    events = [c["data"] for c in chunks if c["type"] == "custom" and c["data"].get("node") == "plan"]
+    assert [e["section"] for e in events] == [t["section"].label for t in final["plan"]]
+    exp = next(e for e, t in zip(events, final["plan"]) if t["check_ids"] == ["ARR-REPRO-01", "ARR-REPRO-02"])
+    assert exp["status"] == "planned: ARR-REPRO-01, ARR-REPRO-02"
+
+
+def test_graph_starts_with_planner():
+    from src.graph.build import NODE_NAMES
+
+    assert NODE_NAMES[:2] == ("parse", "plan")

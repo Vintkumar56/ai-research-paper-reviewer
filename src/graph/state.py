@@ -16,18 +16,23 @@ from src.scoring.score import CheckResult, ScoreReport
 
 class NodeTiming(BaseModel):
     """`seconds` is time doing the step's own work. For review_section that is the time holding the
-    LLM lock; time spent waiting for it is `lock_wait`, reported separately because it overlaps
-    another section's work. So the sum of `seconds` never counts the same wall-clock time twice."""
+    LLM lock, so these intervals never overlap and the sum of `seconds` never counts the same wall-clock
+    time twice. Two things are reported apart because they can overlap another section's LLM work:
+    `retrieval_s` (guideline retrieval, done before taking the lock) and `lock_wait`."""
     node: str
     label: str
     seconds: float
     lock_wait: float = 0.0
+    retrieval_s: float = 0.0
     llm_calls: int = 0
 
 
 class SectionTask(TypedDict):
+    """One planned sub-task: review `section` and judge exactly `check_ids` (the venue's LLM checks
+    whose `applies_to` names this section)."""
     section: Section
     venue: str
+    check_ids: list[str]
 
 
 class SectionOutcome(BaseModel):
@@ -46,7 +51,7 @@ class ReviewState(TypedDict, total=False):
     file_path: str
     venue: str
     paper: ParsedPaper
-    section_parts: list[Section]
+    plan: list[SectionTask]
     outcomes: Annotated[list[SectionOutcome], operator.add]
     check_results: list[CheckResult]
     score: ScoreReport

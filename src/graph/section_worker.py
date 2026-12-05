@@ -127,15 +127,19 @@ def review_section_node(task: SectionTask, deps: GraphDeps, runtime=None) -> dic
     review = None
     rejected: list[RejectedComment] = []
     judged = JudgedChecks()
-    checks = checks_for_section(deps.checklist_for(venue), section)
+    wanted = set(task["check_ids"])
+    checks = [c for c in deps.checklist_for(venue).items if c.id in wanted]
+    t_start = time.perf_counter()
+    if attempt > 1:
+        status(f"retrying (attempt {attempt} of {deps.max_attempts}, {model})")
+    # Retrieval is CPU work and needs no LLM, so it runs while another section holds the lock.
+    status("retrieving")
+    passages = retrieve_guidelines(section, deps.store_for(venue), deps.settings.top_k)
+    retrieval_s = time.perf_counter() - t_start
     waiting_since = time.perf_counter()
     with deps.llm_lock:
         t0 = time.perf_counter()
         calls_before = deps.llm_calls
-        if attempt > 1:
-            status(f"retrying (attempt {attempt} of {deps.max_attempts}, {model})")
-        status("retrieving")
-        passages = retrieve_guidelines(section, deps.store_for(venue), deps.settings.top_k)
         try:
             status("reviewing")
             try:
@@ -160,5 +164,6 @@ def review_section_node(task: SectionTask, deps: GraphDeps, runtime=None) -> dic
                              errors=errors + judged.errors, compliance_failed=bool(judged.errors),
                              invalid_checks=judged.invalid, rejected_comments=rejected, model=model)
     timing = NodeTiming(node="review_section", label=section.label, seconds=round(seconds, 3),
-                        lock_wait=round(t0 - waiting_since, 3), llm_calls=llm_calls)
+                        lock_wait=round(t0 - waiting_since, 3), llm_calls=llm_calls,
+                        retrieval_s=round(retrieval_s, 3))
     return {"outcomes": [outcome], "timings": [timing]}

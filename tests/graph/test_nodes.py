@@ -1,6 +1,6 @@
 from langgraph.types import Send
 
-from src.graph.nodes import aggregate_node, compliance_node, parse_node, route_sections, split_node
+from src.graph.nodes import aggregate_node, compliance_node, parse_node, plan_node, route_sections
 from src.graph.state import SectionOutcome
 from src.llm.schemas import CheckVerdict
 from src.parsing.sections import Section, estimate_tokens
@@ -26,33 +26,46 @@ def test_parse_node_reads_file(tmp_path, make_deps):
     assert out["timings"][0].node == "parse"
 
 
-def test_split_node_drops_references_and_respects_budget(sample_paper, make_deps):
+def test_plan_node_drops_references_and_respects_budget(sample_paper, make_deps):
     long = sample_paper.model_copy(deep=True)
     long.sections[3] = long.sections[3].model_copy(update={"text": ("Long results paragraph. " * 200 + "\n\n") * 6})
     deps = make_deps([])
-    parts = split_node({"paper": long, "venue": "arr"}, deps)["section_parts"]
+    parts = _sections(plan_node({"paper": long, "venue": "arr"}, deps))
     assert "references" not in {p.name for p in parts}
     assert all(estimate_tokens(p.text) <= deps.settings.section_token_budget for p in parts)
     assert sum(p.name == "experiments" for p in parts) >= 2
 
 
-def test_split_node_keeps_acknowledgments(sample_paper, make_deps):
+def test_plan_node_keeps_acknowledgments(sample_paper, make_deps):
     paper = sample_paper.model_copy(deep=True)
     paper.sections.insert(5, Section(name="acknowledgments", title="Acknowledgments", text="We thank the funders."))
-    parts = split_node({"paper": paper, "venue": "arr"}, make_deps([]))["section_parts"]
+    parts = _sections(plan_node({"paper": paper, "venue": "arr"}, make_deps([])))
     assert "acknowledgments" in {p.name for p in parts}
 
 
-def test_route_sections_sends_one_per_part(sample_paper):
-    parts = sample_paper.sections[:3]
-    sends = route_sections({"section_parts": parts, "venue": "arr"})
-    assert len(sends) == 3
+def _sections(out):
+    return [t["section"] for t in out["plan"]]
+
+
+def test_plan_assigns_llm_checks_by_applies_to(sample_paper, make_deps):
+    plan = plan_node({"paper": sample_paper, "venue": "arr"}, make_deps([]))["plan"]
+    by_name = {t["section"].name: t["check_ids"] for t in plan}
+    assert by_name["methods"] == ["ARR-REPRO-01"]
+    assert by_name["experiments"] == ["ARR-REPRO-01", "ARR-REPRO-02"]
+    assert by_name["abstract"] == []
+    assert all(t["venue"] == "arr" for t in plan)
+
+
+def test_route_sections_sends_each_planned_task(sample_paper, make_deps):
+    plan = plan_node({"paper": sample_paper, "venue": "arr"}, make_deps([]))["plan"]
+    sends = route_sections({"plan": plan, "venue": "arr"})
+    assert len(sends) == len(plan)
     assert all(isinstance(s, Send) and s.node == "review_section" for s in sends)
-    assert sends[1].arg == {"section": parts[1], "venue": "arr"}
+    assert [s.arg for s in sends] == plan
 
 
-def test_route_sections_no_parts_goes_to_compliance():
-    assert route_sections({"section_parts": [], "venue": "arr"}) == "compliance"
+def test_route_sections_empty_plan_goes_to_compliance():
+    assert route_sections({"plan": [], "venue": "arr"}) == "compliance"
 
 
 def test_compliance_node_merges_and_runs_deterministic(sample_paper, make_deps):
@@ -85,9 +98,9 @@ def test_aggregate_matches_compute_score(sample_paper, make_deps):
     assert out["score"] == compute_score(results)
 
 
-def test_split_node_drops_authors_checklist_but_reviews_appendix(sample_paper, make_deps):
+def test_plan_node_drops_authors_checklist_but_reviews_appendix(sample_paper, make_deps):
     paper = sample_paper.model_copy(deep=True)
     paper.sections += [Section(name="appendix", title="Appendices", text="A Data. Released under CC BY."),
                        Section(name="author_checklist", title="Responsible NLP Checklist", text="B2. Yes.")]
-    names = {p.name for p in split_node({"paper": paper, "venue": "arr"}, make_deps([]))["section_parts"]}
+    names = {p.name for p in _sections(plan_node({"paper": paper, "venue": "arr"}, make_deps([])))}
     assert "appendix" in names and "author_checklist" not in names

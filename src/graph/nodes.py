@@ -9,9 +9,11 @@ from pathlib import Path
 from langgraph.types import Send
 
 from src.graph.deps import GraphDeps
-from src.graph.state import NodeTiming, ReviewState
+from src.graph.section_worker import _writer, checks_for_section
+from src.graph.state import NodeTiming, ReviewState, SectionTask
 from src.parsing.paper import parse_paper
-from src.parsing.sections import fit_to_budget
+from src.parsing.sections import Section, fit_to_budget
+from src.rag.checklist import Checklist
 from src.report import render_markdown, report_to_json
 from src.scoring.deterministic import run_deterministic
 from src.scoring.score import compute_score, merge_llm_verdicts
@@ -38,17 +40,31 @@ def parse_node(state: ReviewState, deps: GraphDeps) -> dict:
     return {"paper": parse_paper(Path(state["file_path"]))}
 
 
-@timed("split_sections")
-def split_node(state: ReviewState, deps: GraphDeps) -> dict:
+def plan_task(section: Section, venue: str, checklist: Checklist) -> SectionTask:
+    return {"section": section, "venue": venue,
+            "check_ids": [c.id for c in checks_for_section(checklist, section)]}
+
+
+@timed("plan")
+def plan_node(state: ReviewState, deps: GraphDeps) -> dict:
+    """Rule-based planner: one sub-task per section part that fits the token budget, each with the
+    venue's LLM checks that apply to that section. No LLM call: the checklist's `applies_to` decides."""
+    venue = state["venue"]
+    checklist = deps.checklist_for(venue)
     sections = [s for s in state["paper"].sections if s.name not in NOT_REVIEWED and s.text.strip()]
-    return {"section_parts": fit_to_budget(sections, deps.settings.section_token_budget)}
+    plan = [plan_task(s, venue, checklist) for s in fit_to_budget(sections, deps.settings.section_token_budget)]
+    write = _writer()
+    for t in plan:
+        write({"node": "plan", "section": t["section"].label,
+               "status": "planned: " + (", ".join(t["check_ids"]) or "review only")})
+    return {"plan": plan}
 
 
 def route_sections(state: ReviewState) -> list[Send] | str:
-    parts = state.get("section_parts") or []
-    if not parts:
+    plan = state.get("plan") or []
+    if not plan:
         return "compliance"
-    return [Send("review_section", {"section": s, "venue": state["venue"]}) for s in parts]
+    return [Send("review_section", t) for t in plan]
 
 
 def _short(reason: str, limit: int = 160) -> str:

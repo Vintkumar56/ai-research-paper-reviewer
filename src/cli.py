@@ -94,12 +94,15 @@ def _review(args, settings: Settings) -> int:
           f"{len(score.unverified)} unverified, {len(score.not_applicable)} n/a)")
     timings = final.get("timings", [])
     run = timing_summary(timings, time.perf_counter() - t0)
-    print("\nTimings (step seconds add up to wall clock; lock wait overlaps other steps and is not added):")
-    print(f"  {'step':15} {'item':40} {'seconds':>9} {'lock wait':>10} {'LLM calls':>10}")
+    print("\nTimings (step seconds add up to wall clock; retrieval and lock wait can overlap other steps "
+          "and are not added):")
+    print(f"  {'step':15} {'item':40} {'seconds':>9} {'retrieval':>10} {'lock wait':>10} {'LLM calls':>10}")
     for t in timings:
-        print(f"  {t.node:15} {t.label[:40]:40} {t.seconds:8.1f}s {t.lock_wait:9.1f}s {t.llm_calls:10d}")
-    print(f"  {'sum of steps':56} {run['steps_seconds']:8.1f}s {run['lock_wait_seconds']:9.1f}s {run['llm_calls']:10d}")
-    print(f"  {'overhead (graph scheduling between steps)':56} {run['overhead_seconds']:8.1f}s")
+        print(f"  {t.node:15} {t.label[:40]:40} {t.seconds:8.1f}s {t.retrieval_s:9.1f}s {t.lock_wait:9.1f}s "
+              f"{t.llm_calls:10d}")
+    print(f"  {'sum of steps':56} {run['steps_seconds']:8.1f}s {run['retrieval_seconds']:9.1f}s "
+          f"{run['lock_wait_seconds']:9.1f}s {run['llm_calls']:10d}")
+    print(f"  {'overhead (scheduling, non-overlapped retrieval)':56} {run['overhead_seconds']:8.1f}s")
     print(f"  {'wall clock':56} {run['wall_seconds']:8.1f}s")
     final["report_json"]["run"] = run
     report_md = final["report_markdown"] + (

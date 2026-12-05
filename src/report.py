@@ -67,6 +67,7 @@ def report_to_json(state, checklist: Checklist, store: GuidelineStore, settings:
         "model": settings.model,
         "file": Path(state.get("file_path", "")).name,
         "score": state["score"].model_dump() if state.get("score") else None,
+        "plan": [{"section": t["section"].label, "check_ids": list(t["check_ids"])} for t in state.get("plan", [])],
         "checks": checks,
         "sections": sections,
         "comment_rejections": {"total": sum(reasons.values()), "by_reason": dict(sorted(reasons.items()))},
@@ -104,6 +105,11 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
     lines += ["", f"**Unverified (excluded from score):** {', '.join(score.unverified) or 'none'}",
               f"**Not applicable (excluded from score):** {', '.join(score.not_applicable) or 'none'}"]
 
+    lines += ["", "## Review plan", "",
+              "Made by the rule-based planner (no LLM): one sub-task per section part, with the venue's "
+              "LLM checks whose scope names that section.", "", "| Section | Checks |", "|---|---|"]
+    lines += [f"| {t['section']} | {', '.join(t['check_ids']) or '(review only)'} |" for t in data["plan"]]
+
     rej = data["comment_rejections"]
     detail = ", ".join(f"{k} {v}" for k, v in rej["by_reason"].items())
     lines += ["", "## Section comments (not scored)", "",
@@ -135,9 +141,10 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
     lines += [f"## References found in the paper: {len(refs)}", "", "<details><summary>Show list</summary>", ""]
     lines += [f"{n}. {_cell(r)}" for n, r in enumerate(refs, start=1)]
     lines += ["", "</details>", "", "## Run details", "",
-              "| Step | Item | Seconds | Lock wait (overlaps, not added) | LLM calls |", "|---|---|---|---|---|"]
-    lines += [f"| {t['node']} | {_cell(t['label'])} | {t['seconds']} | {t.get('lock_wait', 0.0)} | "
-              f"{t.get('llm_calls', 0)} |" for t in data["timings"]]
+              "| Step | Item | Seconds | Retrieval (outside the lock, may overlap) | "
+              "Lock wait (overlaps, not added) | LLM calls |", "|---|---|---|---|---|---|"]
+    lines += [f"| {t['node']} | {_cell(t['label'])} | {t['seconds']} | {t.get('retrieval_s', 0.0)} | "
+              f"{t.get('lock_wait', 0.0)} | {t.get('llm_calls', 0)} |" for t in data["timings"]]
     lines += ["", f"Sum of steps: {round(sum(t['seconds'] for t in data['timings']), 1)} s; "
                   f"LLM calls: {sum(t.get('llm_calls', 0) for t in data['timings'])}."]
     idx = data["index"] or {}
@@ -147,8 +154,9 @@ def render_markdown(state, checklist: Checklist, store: GuidelineStore, settings
 
 
 def timing_summary(timings, wall_seconds: float) -> dict:
-    """Steps + overhead = wall clock. Overhead is graph scheduling between steps (and the CLI's own
-    work); lock wait is listed but not added, because it overlaps another section's step time."""
+    """Steps + overhead = wall clock. Overhead is graph scheduling between steps, the CLI's own work and
+    any guideline retrieval that did not overlap another section's LLM work. Retrieval and lock wait are
+    listed but not added, because they can overlap another section's step time."""
     steps = round(sum(t.seconds for t in timings), 3)
     wall = round(wall_seconds, 3)
     return {
@@ -156,5 +164,6 @@ def timing_summary(timings, wall_seconds: float) -> dict:
         "steps_seconds": steps,
         "overhead_seconds": round(wall - steps, 3),
         "lock_wait_seconds": round(sum(t.lock_wait for t in timings), 3),
+        "retrieval_seconds": round(sum(t.retrieval_s for t in timings), 3),
         "llm_calls": sum(t.llm_calls for t in timings),
     }
