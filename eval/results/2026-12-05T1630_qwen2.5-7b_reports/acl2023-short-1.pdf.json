@@ -1,0 +1,998 @@
+{
+ "schema_version": 1,
+ "notes": [
+  "Automated review by local llama3; verdicts can be wrong. Every point below links to its check and guideline source.",
+  "ARR checks assume an anonymized review version; camera-ready papers will fail anonymity checks by design."
+ ],
+ "venue": "arr",
+ "venue_name": "ACL Rolling Review (ARR)",
+ "model": "qwen2.5:7b",
+ "file": "acl2023-short-1.pdf",
+ "score": {
+  "overall": {
+   "score": 92.3,
+   "passed": 12,
+   "failed": 1,
+   "passed_weight": 24,
+   "applicable_weight": 26
+  },
+  "by_category": {
+   "structure": {
+    "score": 81.8,
+    "passed": 4,
+    "failed": 1,
+    "passed_weight": 9,
+    "applicable_weight": 11
+   },
+   "formatting": {
+    "score": 100.0,
+    "passed": 3,
+    "failed": 0,
+    "passed_weight": 6,
+    "applicable_weight": 6
+   },
+   "ethics_reproducibility": {
+    "score": 100.0,
+    "passed": 5,
+    "failed": 0,
+    "passed_weight": 9,
+    "applicable_weight": 9
+   }
+  },
+  "unverified": [
+   "ARR-ANON-01",
+   "ARR-REPRO-01",
+   "ARR-REPRO-02",
+   "ARR-REPRO-03"
+  ],
+  "not_applicable": [
+   "ARR-ETHICS-03"
+  ]
+ },
+ "checks": [
+  {
+   "check_id": "ARR-STRUCT-01",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found section 'Abstract' (142 words)",
+   "evidence_quote": "",
+   "evidence_section": "Abstract",
+   "guideline_chunk_id": "arr:ARR-STRUCT-01",
+   "rule": "The paper includes an abstract.",
+   "citation": "data/guidelines/checklists/arr.yaml § Abstract"
+  },
+  {
+   "check_id": "ARR-FORMAT-01",
+   "category": "formatting",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "abstract has 142 words; limit 200",
+   "evidence_quote": "",
+   "evidence_section": "Abstract",
+   "guideline_chunk_id": "arr:ARR-FORMAT-01",
+   "rule": "The abstract has no more than 200 words.",
+   "citation": "data/guidelines/checklists/arr.yaml § Abstract"
+  },
+  {
+   "check_id": "ARR-STRUCT-02",
+   "category": "structure",
+   "weight": 3,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found section 'Limitations' (142 words)",
+   "evidence_quote": "",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-STRUCT-02",
+   "rule": "The paper has a section titled \"Limitations\" (papers without one are desk rejected).",
+   "citation": "data/guidelines/checklists/arr.yaml § Limitations (required section)"
+  },
+  {
+   "check_id": "ARR-STRUCT-03",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found 20 reference(s); need at least 1",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-STRUCT-03",
+   "rule": "The paper has a reference list for the prior and related work it uses.",
+   "citation": "data/guidelines/checklists/arr.yaml § Citations"
+  },
+  {
+   "check_id": "ARR-STRUCT-05",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "fail",
+   "rationale": "found section 'Acknowledgements'",
+   "evidence_quote": "",
+   "evidence_section": "Acknowledgements",
+   "guideline_chunk_id": "arr:ARR-STRUCT-05",
+   "rule": "The review version has no Acknowledgments section.",
+   "citation": "data/guidelines/checklists/arr.yaml § Acknowledgments"
+  },
+  {
+   "check_id": "ARR-STRUCT-04",
+   "category": "structure",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The section discusses limitations of the proposed approach without introducing new experiments, figures, methods, or results.",
+   "evidence_quote": "The main limitation of the proposed approach is that it would be relatively costly to apply at production time, compared to the conventional LM evaluation.",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-STRUCT-04",
+   "rule": "The Limitations section only discusses limitations of the work already presented; it adds no new experiments, figures, methods or results.",
+   "citation": "data/guidelines/checklists/arr.yaml § Limitations (required section)"
+  },
+  {
+   "check_id": "ARR-ETHICS-01",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The section mentions the lack of potential negative impact, addressing the strong assumptions and the scope of the claims.",
+   "evidence_quote": "As the work is dedicated to evaluating existing models on publicly available datasets, we are not aware of any potential negative impact.",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-ETHICS-01",
+   "rule": "The limitations name the strong assumptions behind the results and how far the claims reach (e.g. how many datasets, languages or runs were tested).",
+   "citation": "data/guidelines/checklists/arr.yaml § A1. Limitations"
+  },
+  {
+   "check_id": "ARR-ETHICS-02",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The paper discusses the potential impact of marginalization over tokenizations, which could be considered a fairness concern.",
+   "evidence_quote": "Our results show that the overall effect of marginalization over tokenizations is often smaller than 0.5%, although it becomes more pronounced for data with long complex words or distribution shift.",
+   "evidence_section": "5 Conclusion",
+   "guideline_chunk_id": "arr:ARR-ETHICS-02",
+   "rule": "The paper discusses possible risks of the work, such as misuse, harm, environmental cost, fairness, privacy or security concerns.",
+   "citation": "data/guidelines/checklists/arr.yaml § A2. Risks"
+  },
+  {
+   "check_id": "ARR-ANON-01",
+   "category": "formatting",
+   "weight": 3,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: Front matter (whole LLM answer unusable: ComplianceVerdicts: invalid LLM output after one retry: no usable verdict: verdict ARR-ANON-01: paper_quote 'The review version does…)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-ANON-01",
+   "rule": "The review version does not name the authors or their affiliations.",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-ANON-02",
+   "category": "formatting",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The citation is written in the third person.",
+   "evidence_quote": "Cao and Rimell (2021) addressed this very same question, by conducting a pioneer study to quantify the gap between the default and marginalized probabilities.",
+   "evidence_section": "1 Introduction",
+   "guideline_chunk_id": "arr:ARR-ANON-02",
+   "rule": "Citations of the authors' own earlier work are written in the third person (\"Smith showed\"), not in a way that reveals who the authors are (\"we previously showed\").",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-ANON-03",
+   "category": "formatting",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The link is anonymized and accessible to reviewers.",
+   "evidence_quote": "https://github.com/naver/marginaliza tion",
+   "evidence_section": "2 Methodology",
+   "guideline_chunk_id": "arr:ARR-ANON-03",
+   "rule": "Links to code, data or other material are anonymized and accessible to reviewers; no download-tracking file hosts (e.g. Dropbox) or \"available on request\" resources are relied on.",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-REPRO-01",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: Appendices (part 1/2) (verdict ARR-REPRO-01: paper_quote 'Datasets, code or models taken from others are credited to their creators, with ' does not appear verbatim in the section. C…)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-REPRO-01",
+   "rule": "Datasets, code or models taken from others are credited to their creators, with the version used. Not applicable if no existing artifacts are used.",
+   "citation": "data/guidelines/checklists/arr.yaml § B1. Citing artifact creators"
+  },
+  {
+   "check_id": "ARR-REPRO-02",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: Appendices (part 1/2) (verdict ARR-REPRO-02: paper_quote 'The licence or terms of use of each artifact used or released are stated. Not ap' does not appear verbatim in the section. C…)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-REPRO-02",
+   "rule": "The licence or terms of use of each artifact used or released are stated. Not applicable if no artifacts are used or released.",
+   "citation": "data/guidelines/checklists/arr.yaml § B2. Licences and terms of use"
+  },
+  {
+   "check_id": "ARR-REPRO-03",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: Appendices (part 1/2) (verdict ARR-REPRO-03: paper_quote 'The data is documented, including its language and domain and the number of exam' does not appear verbatim in the section. C…)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-REPRO-03",
+   "rule": "The data is documented, including its language and domain and the number of examples in each train / dev / test split. Not applicable if no datasets are used.",
+   "citation": "data/guidelines/checklists/arr.yaml § B5-B6. Artifact documentation and statistics"
+  },
+  {
+   "check_id": "ARR-REPRO-04",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "Model sizes and compute used are reported.",
+   "evidence_quote": "We experiment with two language models, GPT-2 (Radford et al. 2019, 126M parameters, English) and the recently released BLOOM (Scao et al. 2022, 1.7B parameters, 45 natural and 12 programming languages).",
+   "evidence_section": "3 Experiments",
+   "guideline_chunk_id": "arr:ARR-REPRO-04",
+   "rule": "For computational experiments, the paper reports model sizes (parameter counts), the compute used (e.g. GPU hours) and the hardware. Not applicable if there are no computational experiments.",
+   "citation": "data/guidelines/checklists/arr.yaml § C1. Parameters and compute budget"
+  },
+  {
+   "check_id": "ARR-REPRO-05",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The experimental setup, including the chosen values and data split, is described.",
+   "evidence_quote": "To validate the proposed algorithm, we compare the marginal BPC estimated with our algorithm to the true marginal BPC, BPCm, obtained by enumerating all tokenizations of several relatively short sentences (⩽ 25 characters, _<_ 1M tokenizations).",
+   "evidence_section": "Appendices (part 2/2)",
+   "guideline_chunk_id": "arr:ARR-REPRO-05",
+   "rule": "The experimental setup is described, including the hyperparameter search, the chosen values and which data split was used for tuning (not the test set). Not applicable if there are no computational experiments.",
+   "citation": "data/guidelines/checklists/arr.yaml § C2. Experimental setup and hyperparameters"
+  },
+  {
+   "check_id": "ARR-REPRO-06",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The GPU usage is described, indicating the number of runs or evaluations.",
+   "evidence_quote": "Evaluation of the GPT-2 model was conducted on a single Tesla V-100 GPU (24–48 GPU hours per dataset), and evaluation of the BLOOM model conducted on a single Tesla A100 GPU (72–120 GPU hours per dataset).",
+   "evidence_section": "Appendices (part 1/2)",
+   "guideline_chunk_id": "arr:ARR-REPRO-06",
+   "rule": "Reported results say whether they come from a single run or are aggregated (mean, max over seeds), ideally with error bars or other summary statistics.",
+   "citation": "data/guidelines/checklists/arr.yaml § C3. Descriptive statistics"
+  },
+  {
+   "check_id": "ARR-ETHICS-03",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "not_applicable",
+   "rationale": "The section does not mention any human annotators or participants.",
+   "evidence_quote": "",
+   "evidence_section": "2 Methodology",
+   "guideline_chunk_id": "arr:ARR-ETHICS-03",
+   "rule": "If human annotators or participants were involved, the paper reports how they were recruited and paid, how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.",
+   "citation": "data/guidelines/checklists/arr.yaml § D. Human annotators and participants"
+  }
+ ],
+ "sections": [
+  {
+   "label": "Front matter",
+   "name": "front_matter",
+   "errors": [
+    "compliance: ComplianceVerdicts: invalid LLM output after one retry: no usable verdict: verdict ARR-ANON-01: paper_quote 'The review version does not name the authors or their affiliations.' does not appear verbatim in the section. Copy the exact words from the section (no ellipsis) or leave it empty.. Give exactly one verdict per listed check id."
+   ],
+   "comments": [
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief discussion of the potential risks and ethical considerations related to the work.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The author list and contact information are provided but do not include any discussion of potential risks or ethical considerations.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The abstract is missing, which is required by the guidelines.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "There is no mention of potential risks or ethical considerations, which is required by the guidelines.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not discuss the broader impacts of the work, as required by the guidelines.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The authors have not completed the responsible NLP research checklist, as required by the guidelines.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "Abstract",
+   "name": "abstract",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The abstract clearly states the problem and the approach taken.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The abstract provides a concise overview of the research and its significance.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The abstract does not discuss the implications of the findings, which could provide more context for the reader.",
+     "paper_quote": "Our results show that the gap in log-likelihood is no larger than 0.5% in most cases, but that it becomes more pronounced for data with long complex words.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider mentioning the specific models and datasets used in the abstract to enhance reproducibility.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:formatting#17",
+     "citation": "data/guidelines/raw/arr/formatting.md § Non-English Text"
+    },
+    {
+     "kind": "suggestion",
+     "text": "Adding a sentence on the implications of the findings could provide more context for the reader.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The abstract does not mention the specific models and datasets used, which could be important for reproducibility.",
+     "paper_quote": "To this end, we devise an importance-sampling-based algorithm that allows us to compute estimates of the marginal probabilities and compare them to the default procedure in a range of state-of-the-art models and datasets.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'To this end, we devise an importance-sampling-based algorithm that allows us to ' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "1 Introduction",
+   "name": "introduction",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The introduction provides a clear and concise explanation of the problem and the significance of the research.",
+     "paper_quote": "However, this assumption has not been adequately evaluated yet.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section effectively contextualizes the research by referencing previous work and highlighting the gap in the current understanding.",
+     "paper_quote": "In part, Cao and Rimell (2021) addressed this very same question, by conducting a pioneer study to quantify the gap between the default and marginalized probabilities.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not clearly state the main contributions of the paper.",
+     "paper_quote": "In this work, we devise a new proposal distribution that allows us to quantify the effect of marginalization for any given tokenizer.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The introduction could provide more detail on the proposed method and its novelty.",
+     "paper_quote": "In this work, we devise a new proposal distribution that allows us to quantify the effect of marginalization for any given tokenizer.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief overview of the proposed algorithm and its key components to give readers a clearer understanding of the methodology.",
+     "paper_quote": "In this work, we devise a new proposal distribution that allows us to quantify the effect of marginalization for any given tokenizer.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The introduction could benefit from a more explicit statement of the research question or hypothesis.",
+     "paper_quote": "In this work, we devise a new proposal distribution that allows us to quantify the effect of marginalization for any given tokenizer.",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "2 Methodology",
+   "name": "methods",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The algorithm is well-explained with a clear pseudo-code and a reference to the full algorithm in Appendix E.",
+     "paper_quote": "The procedure for sampling from this proposal is presented in Algorithm 1 and also illustrated in Figure 1.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide any empirical validation of the proposed approach, which is crucial for demonstrating its effectiveness.",
+     "paper_quote": "In Appendix E, we validate that, for short sentences with a tractable amount of possible tokenizations, for which we can actually compute the true value of the marginalization, our algorithm provides quite precise estimates.",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section lacks a discussion on the computational complexity and potential limitations of the proposed method, especially for longer sequences.",
+     "paper_quote": "Still, because this can sometimes lead to impractically-sized blocks with a number of tokenizations that can exceed what we can reasonably score with a LM, we limit the maximum block size to a parameter _L_ and we only score the top _M_ block tokenizations inversely sorted by their number of tokens.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be beneficial to include a brief discussion on the potential impact of the choice of block size and the number of tokenizations per block on the accuracy of the estimates.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "strength",
+     "text": "The methodology section provides a clear and detailed explanation of the importance sampling technique used to estimate the probability of a sequence.",
+     "paper_quote": "However, this value can be estimated through importance sampling, as follows.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'However, this value can be estimated through importance sampling, as follows.' does not appear verbatim in the section"
+    },
+    {
+     "kind": "strength",
+     "text": "The section includes a theoretical justification for the approach, which adds to the credibility of the method.",
+     "paper_quote": "If we had access to the true posterior distribution _P_ ( _T |S_ ), we would have _P_<sup>_P_</sup> (<sup><u>(</u></sup> _T_<sup>_T_</sup> _|_<sup>_<u>,S</u>_</sup> _S_<sup><u>)</u></sup> _), and therefore (i) one sample would be enough to obtain the needed value _P_ ( _S_ ), and (ii) the variance",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'If we had access to the true posterior distribution _P_ ( _T |S_ ), we would hav' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "3 Experiments",
+   "name": "experiments",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "weakness",
+     "text": "The paper does not disclose the use of generative AI tools for writing or coding.",
+     "paper_quote": "We experiment with two language models, GPT-2 (Radford et al. 2019, 126M parameters, English) and the recently released BLOOM (Scao et al. 2022, 1.7B parameters, 45 natural and 12 programming languages).",
+     "guideline_chunk_id": "arr:cfp#9",
+     "citation": "data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy"
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief description of the hyperparameters used in the experiments.",
+     "paper_quote": "We use _M_ = 128 and choose _L_ to be the maximum token length in the default tokenization of the evaluation data. We provide empirical validation for both these hyper-",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The paper provides detailed results and visualizations of the experiments.",
+     "paper_quote": "Figure 2: Confidence intervals visualisation. Each dot represents one data point (sequence).",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The paper does not provide translations or transliterations for non-English text.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The paper does not describe the domain of the text for all datasets.",
+     "paper_quote": "We select the following datasets for evaluating the LMs, which cover different styles and languages: Wikipedia articles (En), Twitter posts (En), CNN news (En), Transcriptions of White House Speeches (En), Flores-200 (sentences from Wikipedia in various languages, including highresource, lowresource",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'We select the following datasets for evaluating the LMs, which cover different s' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The paper does not report the language of the language data.",
+     "paper_quote": "We select the following datasets for evaluating the LMs, which cover different styles and languages: Wikipedia articles (En), Twitter posts (En), CNN news (En), Transcriptions of White House Speeches (En), Flores-200 (sentences from Wikipedia in various languages, including highresource, lowresource",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'We select the following datasets for evaluating the LMs, which cover different s' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "4 Related Work",
+   "name": "related_work",
+   "errors": [
+    "compliance: ComplianceVerdicts: invalid LLM output after one retry: no usable verdict: verdict ARR-ANON-02: paper_quote 'Stochastic tokenization or marginalisation over tokenizations were widely invest' does not appear verbatim in the section. Copy the exact words from the section (no ellipsis) or leave it empty.. Give exactly one verdict per listed check id."
+   ],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear comparison with existing work, highlighting the novelty of the approach.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors mention the specific tokenizers used in previous studies, which is helpful for understanding the context.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The paper does not provide a detailed explanation of why the inference stage is chosen over the training stage for evaluating marginalization.",
+     "paper_quote": "in contrast, we evaluate the effect of marginalization at the _inference_ stage, when the tokenizer and the LM were trained in the default, commonly-used way.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not mention the number of examples or details of the train/test/dev splits used in the related studies, which could provide necessary context.",
+     "paper_quote": "Stochastic tokenization or marginalisation over tokenizations were widely investigated in the context of model _training_ (Grave et al., 2019; van Merriënboer et al., 2017; Buckman and Neubig, 2018; Provilkov et al., 2020; Kudo, 2018)",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#10",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B6. Did you report relevant statistics like the number of examples, details of train / test / dev splits, etc.?"
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be beneficial to include a brief discussion on the implications of the chosen evaluation stage on the results.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "The authors could provide more details on the specific heuristics used in Cao and Rimell (2021) to make their proposal closer to the posterior.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": []
+  },
+  {
+   "label": "5 Conclusion",
+   "name": "conclusion",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section clearly states the main findings and their implications.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors provide a practical application by releasing their code.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The paper does not discuss the potential impact of the 0.5% effect on downstream tasks or applications.",
+     "paper_quote": "Our results show that the overall effect of marginalization over tokenizations is often smaller than 0.5%, although it becomes more pronounced for data with long complex words or distribution shift.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not mention any limitations of the study or potential areas for future work.",
+     "paper_quote": "Our results show that the overall effect of marginalization over tokenizations is often smaller than 0.5%, although it becomes more pronounced for data with long complex words or distribution shift.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The authors do not provide any discussion on the computational efficiency of their method.",
+     "paper_quote": "Our results show that the overall effect of marginalization over tokenizations is often smaller than 0.5%, although it becomes more pronounced for data with long complex words or distribution shift.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider discussing the potential implications of the 0.5% effect on downstream tasks or applications.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": []
+  },
+  {
+   "label": "Limitations",
+   "name": "limitations",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "weakness",
+     "text": "The section does not provide any documentation of the artifacts, such as the language of the data or basic information about the data.",
+     "paper_quote": "The main limitation of the proposed approach is that it would be relatively costly to apply at production time, compared to the conventional LM evaluation.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "There is no mention of relevant statistics such as the number of examples in train/test/dev splits.",
+     "paper_quote": "First, it requires drawing a number of tokenization samples, as defined by importance sampling, in contrast to a single pass through the evaluated sequence in the conventional approach.",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#10",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B6. Did you report relevant statistics like the number of examples, details of train / test / dev splits, etc.?"
+    },
+    {
+     "kind": "strength",
+     "text": "The section clearly explains the limitations of the proposed approach.",
+     "paper_quote": "The main limitation of the proposed approach is that it would be relatively costly to apply at production time, compared to the conventional LM evaluation.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The broader impact section is appropriately noted, as the work evaluates existing models on publicly available datasets.",
+     "paper_quote": "As the work is dedicated to evaluating existing models on publicly available datasets, we are not aware of any potential negative impact.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief description of the language and domain of the data used in the experiments.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The experimental setup, including hyperparameter search and best-found hyperparameter values, is not discussed.",
+     "paper_quote": "Second, the conventional approach can be conducted with teacher forcing and efficiently parallelized, while the proposed approach relies on block-by-block sequential processing.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'Second, the conventional approach can be conducted with teacher forcing and effi' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "Acknowledgements",
+   "name": "acknowledgments",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The acknowledgements are concise and to the point.",
+     "paper_quote": "We would like to thank Matthias Gallé for his valuable feedback.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The acknowledgements are brief and do not distract from the main content of the paper.",
+     "paper_quote": "We would like to thank Matthias Gallé for his valuable feedback.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief description of Matthias Gallé's role or contribution if space allows.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The acknowledgements section is too brief and does not provide any additional value to the paper.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The acknowledgements do not include any specific contributions or roles of the person thanked, which could be informative.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The acknowledgements are not formatted according to the guidelines, as they should go immediately before the references.",
+     "paper_quote": "The acknowledgments should go immediately before the references.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'The acknowledgments should go immediately before the references.' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "Appendices (part 1/2)",
+   "name": "appendix",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a detailed description of the datasets used and the steps taken to ensure that the evaluation data was not used in model training.",
+     "paper_quote": "We checked that the data we evaluate on was not used in model training as follows. GPT-2 was not trained on Wikipedia data, as reported in its paper (Radford et al., 2019). BLOOM was trained on Wikipedia data, so we do not evaluate it on Wikipedia and English Flores data.",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#8",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B4. Did you discuss the steps taken to check whether the data contains information that names or uniquely identifies individual people or offensive content, and the steps taken to protect / anonymize it?"
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section does not explicitly mention how the data was anonymized or if any personal data was used.",
+     "paper_quote": "null",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'null' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section lacks a clear discussion on the steps taken to protect or anonymize the data, which is required by the guidelines.",
+     "paper_quote": "null",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'null' does not appear verbatim in the section"
+    },
+    {
+     "kind": "strength",
+     "text": "The section provides a clear description of the data statistics and the process of composing sequences for evaluation.",
+     "paper_quote": "Table 3 reports statistics of the data. Maximum 100 sequences per dataset",
+     "reason": "unknown_guideline_id",
+     "detail": "guideline_chunk_id 'null' is not one of the listed ids"
+    },
+    {
+     "kind": "strength",
+     "text": "The section explains the rationale behind the choice of the maximum block length hyperparameter, _L_, and its impact on the tokenization process.",
+     "paper_quote": "Table 4 illustrates the effect that the maximum block length hyperparameter _L_ has for BLOOM on French (low-gap case) and Urdu (higher-gap case).",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'Table 4 illustrates the effect that the maximum block length hyperparameter _L_ ' does not appear verbatim in the section"
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief discussion on the licensing and usage rights of the datasets, especially for the code and news data.",
+     "paper_quote": "null",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'null' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "Appendices (part 2/2)",
+   "name": "appendix",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "weakness",
+     "text": "The table and figure in the section are not referenced in the text, which could make it harder for readers to locate the relevant information.",
+     "paper_quote": "Figure 5: Confidence intervals visualisation. Each dot represents one data point (sequence). Please mind different axes scales.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section lacks a clear introduction or summary, making it difficult for readers to understand the purpose and findings of the experiments.",
+     "paper_quote": "To validate the proposed algorithm, we compare the marginal BPC estimated with our algorithm to the true marginal BPC, BPCm, obtained by enumerating all tokenizations of several relatively short sentences (⩽ 25 characters, _<_ 1M tokenizations).",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide a detailed description of the data used in the experiments, such as the domain of the text, which is required by the guidelines.",
+     "paper_quote": "BPCm, obtained by enumerating all tokenizations of several relatively short sentences (⩽ 25 characters, _<_ 1M tokenizations).",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not mention the languages of the data, which is required by the guidelines.",
+     "paper_quote": "BPCm, obtained by enumerating all tokenizations of several relatively short sentences (⩽ 25 characters, _<_ 1M tokenizations).",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide a clear explanation of the algorithm's validation process, which could make it difficult for readers to understand the methodology.",
+     "paper_quote": "To validate the proposed algorithm, we compare the marginal BPC estimated with our algorithm to the true marginal BPC, BPCm, obtained by enumerating all tokenizations of several relatively short sentences (⩽ 25 characters, _<_ 1M tokenizations).",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief explanation of the significance of the results, especially in the context of the algorithm's intended use-case.",
+     "paper_quote": "However, this ordering almost never happens with long texts, which is the intended use-case of our algorithm.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": []
+  }
+ ],
+ "comment_rejections": {
+  "total": 21,
+  "by_reason": {
+   "generic": 1,
+   "no_quote": 8,
+   "quote_not_in_section": 11,
+   "unknown_guideline_id": 1
+  }
+ },
+ "references": [
+  "Tom Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah, Jared D Kaplan, Prafulla Dhariwal, Arvind Neelakantan, Pranav Shyam, Girish Sastry, Amanda Askell, et al. 2020. Language models are few-shot learners. _Advances in neural information processing systems_ , 33:1877–1901.",
+  "Jacob Buckman and Graham Neubig. 2018. Neural lattice language models. _Transactions of the Association for Computational Linguistics_ , 6:529–541.",
+  "Kris Cao and Laura Rimell. 2021. You should evaluate your language model on marginal likelihood over tokenisations. In _Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing_ , pages 2104–2114, Online and Punta Cana, Dominican Republic. Association for Computational Linguistics.",
+  "Marta R. Costa-jussà, James Cross, Onur Çelebi, Maha Elbayad, Kenneth Heafield, Kevin Heffernan, Elahe Kalbassi, Janice Lam, Daniel Licht, Jean Maillard, Anna Sun, Skyler Wang, Guillaume Wenzek, Al Youngblood, Bapi Akula, Loïc Barrault, Gabriel Mejia Gonzalez, Prangthip Hansanti, John Hoffman, Semarley Jarrett, Kaushik Ram Sadagopan, Dirk Rowe, Shannon Spruit, Chau Tran, Pierre Andrews, Necip Fazil Ayan, Shruti Bhosale, Sergey Edunov, Angela Fan, Cynthia Gao, Vedanuj Goswami, Francisco Guzmán, Philipp Koehn, Alexandre Mourachko, Christophe Ropers, Safiyyah Saleem, Holger Schwenk, and Jeff Wang. 2022. No language left behind: Scaling human-centered machine translation. _arXiv preprint arXiv:2207.04672_ .",
+  "Yoav Goldberg. 2017. _Neural network methods for natural language processing_ , volume 10. Morgan & Claypool Publishers.",
+  "Edouard Grave, Sainbayar Sukhbaatar, Piotr Bojanowski, and Armand Joulin. 2019. Training hybrid language models by marginalizing over segmentations. In _Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics_ , pages 1477–1482, Florence, Italy. Association for Computational Linguistics.",
+  "Xuanli He, Gholamreza Haffari, and Mohammad Norouzi. 2020. Dynamic programming encoding for subword segmentation in neural machine translation. In _Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics_ , pages 3042–3051, Online. Association for Computational Linguistics.",
+  "Dan Jurafsky. 2000. _Speech & language processing_ . Pearson Education India.",
+  "Taku Kudo. 2018. Subword regularization: Improving neural network translation models with multiple subword candidates. _arXiv preprint arXiv:1804.10959_ .",
+  "Stephen Merity, Caiming Xiong, James Bradbury, and Richard Socher. 2016. Pointer sentinel mixture models.",
+  "Saif Mohammad, Felipe Bravo-Marquez, Mohammad Salameh, and Svetlana Kiritchenko. 2018. Semeval2018 task 1: Affect in tweets. In _Proceedings of the 12th international workshop on semantic evaluation_ , pages 1–17.",
+  "Ivan Provilkov, Dmitrii Emelianenko, and Elena Voita. 2020. BPE-dropout: Simple and effective subword regularization. In _Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics_ , pages 1882–1892, Online. Association for Computational Linguistics.",
+  "Alec Radford, Jeffrey Wu, Rewon Child, David Luan, Dario Amodei, Ilya Sutskever, et al. 2019. Language models are unsupervised multitask learners. _OpenAI blog_ .",
+  "Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee, Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li, Peter J Liu, et al. 2020. Exploring the limits of transfer learning with a unified text-to-text transformer. _J. Mach. Learn. Res._ , 21(140):1–67.",
+  "Teven Le Scao, Angela Fan, Christopher Akiki, Ellie Pavlick, Suzana Ili´c, Daniel Hesslow, Roman Castagné, Alexandra Sasha Luccioni, François Yvon, Matthias Gallé, Rush Alexander M. Tow, Jonathan, et al. 2022. Bloom: A 176b-parameter open-access multilingual language model.",
+  "Mike Schuster and Kaisuke Nakajima. 2012. Japanese and korean voice search. In _2012 IEEE international conference on acoustics, speech and signal processing (ICASSP)_ , pages 5149–5152. IEEE.",
+  "Rico Sennrich, Barry Haddow, and Alexandra Birch. 2016. Neural machine translation of rare words with subword units. In _Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)_ , pages 1715–1725.",
+  "Bart van Merriënboer, Amartya Sanyal, Hugo Larochelle, and Yoshua Bengio. 2017. Multiscale sequence modeling with a learned dictionary.",
+  "Larry Wasserman. 2004. _All of statistics: a concise course in statistical inference_ , volume 26. Springer.",
+  "Thomas Wolf, Lysandre Debut, Victor Sanh, Julien Chaumond, Clement Delangue, Anthony Moi, Pierric Cistac, Tim Rault, Remi Louf, Morgan Funtowicz, Joe Davison, Sam Shleifer, Patrick von Platen, Clara Ma, Yacine Jernite, Julien Plu, Canwen Xu, Teven Le Scao, Sylvain Gugger, Mariama Drame, Quentin Lhoest, and Alexander Rush. 2020. Transformers: State-of-the-art natural language processing. In _Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing: System Demonstrations_ , pages 38–45, Online. Association for Computational Linguistics."
+ ],
+ "timings": [
+  {
+   "node": "parse",
+   "label": "parse",
+   "seconds": 13.189,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "split_sections",
+   "label": "split_sections",
+   "seconds": 0.0,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "review_section",
+   "label": "Front matter",
+   "seconds": 172.817,
+   "lock_wait": 0.0,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "Abstract",
+   "seconds": 35.052,
+   "lock_wait": 172.819,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "1 Introduction",
+   "seconds": 61.404,
+   "lock_wait": 35.053,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "2 Methodology",
+   "seconds": 137.834,
+   "lock_wait": 61.405,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "3 Experiments",
+   "seconds": 172.685,
+   "lock_wait": 137.835,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "4 Related Work",
+   "seconds": 81.052,
+   "lock_wait": 172.686,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "5 Conclusion",
+   "seconds": 51.514,
+   "lock_wait": 81.053,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Limitations",
+   "seconds": 78.586,
+   "lock_wait": 51.515,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Acknowledgements",
+   "seconds": 33.915,
+   "lock_wait": 78.587,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "Appendices (part 1/2)",
+   "seconds": 168.924,
+   "lock_wait": 33.916,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "Appendices (part 2/2)",
+   "seconds": 145.919,
+   "lock_wait": 168.932,
+   "llm_calls": 3
+  },
+  {
+   "node": "compliance",
+   "label": "compliance",
+   "seconds": 0.007,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "aggregate",
+   "label": "aggregate",
+   "seconds": 0.002,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  }
+ ],
+ "index": {
+  "venue": "arr",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dim": 384,
+  "count": 75,
+  "fingerprint": "d0de1f8b19b6306b289ac881b6b6819cb403fb71fa2605519d7eba28636e2939",
+  "built_at": "2026-11-29T07:42:15+00:00"
+ }
+}

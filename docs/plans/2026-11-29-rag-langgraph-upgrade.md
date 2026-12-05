@@ -848,7 +848,7 @@ Main:    [Venue ▼ IEEE / ACM / ARR]  [Upload PDF/DOCX/TXT/MD]  [Review]
   4. **Scoring**: the formula, and that `n/a` and `unverified` are excluded.
   5. **Run on Windows**: install Ollama, `ollama pull llama3`, create the venv, install CPU torch first, then `pip install -r requirements.txt`, `python scripts\build_index.py --venue all`, `python run_app.py` or `python -m src.cli review ...`, `python -m src.cli doctor`, the install size/time measured in Task 0.
   6. **Tests**: `pytest -m "not ollama"` and `pytest -m ollama`.
-  7. **Evaluation**: numbers only from `eval/results/<file>.json` with *n*, or "Not yet measured".
+  7. **Evaluation**: numbers only from `eval/results/<file>.json` with *n*, or "Not yet measured". Use the four-run table and note from the decision-log entry "Phase B finished; no more tuning".
   8. **Performance**: only the Task A14 / B1 measured timings, with hardware and *n*.
   9. **Limitations**: no OCR; heading detection heuristics; page limits not checked; llama3 8B verdicts can be wrong; **quote verification checks that a quote exists in the paper, not that it supports the verdict**; small corpus; English only; one venue per run; ARR AI-use disclosure is not checkable from the review version (Risks #10).
   10. **Licence / credits.**
@@ -964,13 +964,19 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 
 - **2026-12-05 · Second eval run, after Improvements 2–4 (owner).** `eval/results/2026-12-05T1311_llama3.json` with reports in `2026-12-05T1311_llama3_reports/`, code `9e33034`, llama3, ARR, 4 papers, stemmed matching. **2 of 11 found, 9 missed, 42 extra** (baseline strict 2 / 9 / 51; baseline stem-rematched 3 / 8 / 50, the fair comparison because both use stemmed matching).
 
-  | Paper | Baseline (stemmed): found / missed / extra (checks + comments) | This run: found / missed / extra (checks + comments) | Comments rejected |
-  |---|---|---|---|
-  | acl2023-short-1 | 0 / 2 / 13 (3 + 10) | 0 / 2 / 9 (2 + 7) | 22 (11 generic, 8 no quote, 3 quote not in section) |
-  | acl2023-short-20 | 0 / 4 / 14 (3 + 11) | 0 / 4 / 8 (2 + 6) | 18 (7 / 7 / 4) |
-  | acl2023-short-60 | 1 / 0 / 12 (2 + 10) | 0 / 1 / 15 (5 + 10) | 18 (11 / 4 / 3) |
-  | acl2023-short-110 | 2 / 2 / 11 (2 + 9) | 2 / 2 / 10 (2 + 8) | 13 (4 / 7 / 2) |
-  | **Total** | **3 / 8 / 50 (10 + 40)** | **2 / 9 / 42 (11 + 31)** | **71** |
+  | Paper | Baseline llama3 (stemmed): found / missed / extra (checks + comments) | New llama3: found / missed / extra (checks + comments) | qwen2.5:7b: found / missed / extra (checks + comments) | Comments rejected: new llama3 / qwen |
+  |---|---|---|---|---|
+  | acl2023-short-1 | 0 / 2 / 13 (3 + 10) | 0 / 2 / 9 (2 + 7) | 0 / 2 / 19 (1 + 18) | 22 (11 generic, 8 no quote, 3 quote not in section) / 21 |
+  | acl2023-short-20 | 0 / 4 / 14 (3 + 11) | 0 / 4 / 8 (2 + 6) | 0 / 4 / 19 (3 + 16) | 18 (7 / 7 / 4) / 11 |
+  | acl2023-short-60 | 1 / 0 / 12 (2 + 10) | 0 / 1 / 15 (5 + 10) | 0 / 1 / 27 (1 + 26) | 18 (11 / 4 / 3) / 11 |
+  | acl2023-short-110 | 2 / 2 / 11 (2 + 9) | 2 / 2 / 10 (2 + 8) | 0 / 4 / 11 (1 + 10) | 13 (4 / 7 / 2) / 18 |
+  | **Total** | **3 / 8 / 50 (10 + 40)** | **2 / 9 / 42 (11 + 31)** | **0 / 11 / 76 (6 + 70)** | **71 / 61** |
+  | Wall time (sum of node times, sequential) | not recorded (no reports saved) | 77.0 min (14.6 / 30.9 / 17.2 / 14.3) | 70.6 min (19.2 / 14.5 / 14.7 / 22.2) | |
+  | LLM calls | not recorded | 88 | 92 | |
+  | All check verdicts (72 = 18 checks x 4): pass / fail / n/a / unverified | not recorded | 46 / 13 / 5 / 8 | 43 / 6 / 14 / 9 | |
+  | LLM check verdicts only (52): pass / fail / n/a / unverified | not recorded | 30 / 9 / 5 / 8 | 27 / 2 / 14 / 9 | |
+
+  The qwen run is `eval/results/2026-12-05T1630_qwen2.5-7b.json` with its reports, code `f5c8dc5`, set by `REVIEWER_MODEL=qwen2.5:7b`. Nothing else changed. Its reports still say "Automated review by local llama3" because `src/report.py` hard-codes the model name in `DISCLAIMER`.
 
   Paper by paper:
   - **short-1.** Same issues missed. The false ARR-REPRO-02 fail is gone, because the licence is in Appendix A, now reviewed (Improvement 3). Comment extras 10 → 7. Two of the remaining 7 are the same text ("does not discuss potential risks or ethical considerations") from two front-matter parts.
@@ -984,6 +990,26 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - The 3 false REPRO fails on the position paper are confirmed (above).
 
   **Effect of the improvements.** Improvement 2 removed 9 comment extras, through 71 rejected comments across the four papers. Improvement 3 fixed the two REPRO-02 false alarms it targeted, but on short-60 it brought in three new false fails. Recall did not improve: the misses are lenient passes, not missing comments. Next: compare models with no code change (qwen2.5:7b, owner's run), then Phase C2.
+
+  **qwen2.5:7b (owner's findings, checked against the reports).** 0 of 11 found, 76 extra.
+  - **Wrong not_applicable verdicts.** qwen gave 14 n/a verdicts (llama3: 5). On the A3DS dataset paper (short-110) it rated ARR-REPRO-02 n/a with "No datasets, code, or models are used or released", which loses the p110-dataset-licence hit. It also rated REPRO-05 n/a there ("does not describe the experimental setup…"). On short-20 it rated REPRO-04 n/a ("does not describe any computational experiments").
+  - **Missed ARR-ANON-01 on 3 of 4 camera-ready papers** (short-1, -60, -110). There it is unverified, not fail: the whole front-matter compliance answer was unusable because the author-line quote was not verbatim. llama3 failed ANON-01 on all 4.
+  - **Far more noise.** 70 comment extras against llama3's 31, although it had fewer comments rejected (61 against 71).
+  - **Rubber-stamping persists.** p1/p20 ETHICS-01, p20 ETHICS-03 and p110 ETHICS-02 still pass. qwen has only 2 LLM fails in 52 verdicts.
+  - About 8% faster in total (70.6 against 77.0 min), with 4 more LLM calls.
+
+  **Decision (owner): keep llama3 as the default.** qwen2.5:7b remains usable through `REVIEWER_MODEL`.
+
+- **2026-12-05 · Phase B finished; no more tuning (owner).** Review quality is not changed further in this plan. The **README Evaluation section (Task C4)** uses this table, with the note below it verbatim:
+
+  | Run | Model | Code | Matching | Found | Missed | Extra | Results file |
+  |---|---|---|---|---|---|---|---|
+  | Baseline | llama3 | `afe48d9` | strict | 2 | 9 | 51 | `eval/results/2026-12-05T1129_llama3.json` |
+  | Baseline, rematched | llama3 | `afe48d9` (matched at `9e33034`) | stemmed | 3 | 8 | 50 | `eval/results/2026-12-05T1129_llama3_rematch.json` |
+  | After Improvements 2–4 | llama3 | `9e33034` | stemmed | 2 | 9 | 42 | `eval/results/2026-12-05T1311_llama3.json` |
+  | Model comparison | qwen2.5:7b | `f5c8dc5` | stemmed | 0 | 11 | 76 | `eval/results/2026-12-05T1630_qwen2.5-7b.json` |
+
+  All runs: n = 4 papers (ACL 2023 short papers, CC BY 4.0, venue ARR), 11 owner-verified expected issues. Note: "AI-assisted drafting of expected issues, each verified by me against the paper." Paper 1 (`2023.acl-short.1`) was also used during development. The README states this too.
 
 ## Risks & open questions
 
