@@ -9,7 +9,7 @@ Built with AI-assisted development (Claude Code); design decisions, checklist re
 - A local RAG + LangGraph reviewer for IEEE, ACM and ARR author guidelines: llama3 via Ollama, a FAISS guideline index and a cross-encoder reranker, with no cloud service.
 - The cross-encoder reranker raised hit@4 on section-excerpt retrieval queries from 0.444 to 0.778 (n = 9).
 - The paper eval finds 2–3 of 11 owner-verified issues with llama3 8B. The main limitation is that small local models pass checks too easily: in the newest run, 5 of the 9 missed issues had their check judged pass.
-- 392 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
+- 396 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
 
 ## Demo
 
@@ -218,6 +218,7 @@ The code is under the MIT licence (see `LICENSE`, copyright 2026 Vinit Kumar). T
 
 - The papers in `eval/papers/` are CC BY 4.0 by their authors (see `eval/papers/SOURCES.md`).
 - The official guideline texts are not redistributed here; the checklists paraphrase them and cite their sources.
+- The Inter font in `src/ui/static/fonts/` is under the SIL Open Font License 1.1 (`Inter-OFL.txt`). The app serves it locally, so the browser fetches nothing from the internet.
 
 - Models: Meta Llama 3 (via Ollama, Meta Llama 3 Community License); `sentence-transformers/all-MiniLM-L6-v2` and `cross-encoder/ms-marco-MiniLM-L6-v2` (Apache-2.0).
 - Libraries: LangGraph, LangChain Ollama, sentence-transformers, FAISS, Streamlit, PyMuPDF / pymupdf4llm, python-docx, Pydantic.

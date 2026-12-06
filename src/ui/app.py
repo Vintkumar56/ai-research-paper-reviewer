@@ -1,6 +1,7 @@
 """The single Streamlit app: upload a paper, watch the LangGraph review run, read the cited report.
 
 Start it with `python run_app.py` (or `streamlit run src/ui/app.py` from the repo root).
+Look and feel come from .streamlit/config.toml (theme, self-hosted Inter font); no custom CSS.
 """
 
 from __future__ import annotations
