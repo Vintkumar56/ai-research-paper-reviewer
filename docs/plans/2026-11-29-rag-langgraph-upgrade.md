@@ -1119,6 +1119,15 @@ Dated entries for changes approved by the owner after the plan was written. Newe
     - Search time per query on the CPU: mean 0.012 s → 0.585 s.
   - **Consequence:** the four paper-eval runs so far were measured without the reranker. The owner runs one more paper eval with it on, which also gives the real lock-wait and retrieval timings for the README. The retrieval eval harness stays explicit: no reranker unless `--reranker` is given.
 
+- **2026-12-06 · Paper eval with the reranker on (owner ran it).**
+  - **Run:** `eval/results/2026-12-05T2000_llama3.json` and `_reports/` (llama3, reranker `cross-encoder/ms-marco-MiniLM-L6-v2`, no fallback model, n=4 papers, 11 expected issues). Found 2/11, extra 28. The previous llama3 run without the reranker (`2026-12-05T1311_llama3.json`) found 2/11 with 42 extra.
+  - **Found set changed:**
+    - Gained `p20-limitations-scope`.
+    - Lost `p110-dataset-licence`: ARR-REPRO-02 is now wrongly `not_applicable` ("No artifacts are used or released"), though the paper releases the A3DS dataset.
+  - **Extras:** down by a third (42 → 28): short-1 9 → 8, short-20 8 → 7, short-60 15 → 9, short-110 10 → 4.
+  - **Judge:** 2–3 contradiction flags per paper (short-1: 3, the others: 2). No failed sections and no fallback model; Claude checked the reports.
+  - **Timings (owner):** another GPU-heavy program was running on the laptop during papers 1–3. There were no timeouts, retries, fallbacks or failed sections; the owner checked. Even so, the timings for acl2023-short-1, -20 and -60 in this run are NOT representative and must not be used in the README. acl2023-short-110 ran clean. README timings use the clean runs (A14 and `2026-12-05T1311_llama3`) plus acl2023-short-110 from this run, and the README says which.
+
 ## Risks & open questions
 
 **Risks**
