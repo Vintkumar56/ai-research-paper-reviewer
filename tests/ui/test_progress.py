@@ -51,3 +51,59 @@ def test_elapsed_computed():
 
 def test_values_chunk_gives_no_events():
     assert to_progress_events({"type": "values", "ns": (), "data": {}}, started_at=0.0, now=1.0) == []
+
+
+# --- the growing list of completed steps shown inside st.status (C5 fix 5) ----------------------
+
+def _info(node, label, t=1.0):
+    return ProgressEvent(node=node, label=label, status="info", elapsed_s=t)
+
+
+def _done(node, label, t=1.0):
+    return ProgressEvent(node=node, label=label, status="done", elapsed_s=t)
+
+
+def test_log_keeps_every_completed_step_in_order():
+    from src.ui.progress import ProgressLog
+
+    log = ProgressLog()
+    for ev in [_done("parse", "parse", 1.2),
+               _info("plan", "Abstract: planned: review only"),
+               _info("plan", "2 Methods: planned: ARR-REPRO-01, ARR-REPRO-02"),
+               _done("plan", "plan", 1.3),
+               _info("review_section", "Abstract: retrieving"),
+               _info("review_section", "Abstract: reviewing"),
+               _done("review_section", "Abstract", 40.5),
+               _done("review_section", "2 Methods", 95.0)]:
+        log.add(ev)
+    assert log.steps == [
+        "`   1.2s` Parsed the paper",
+        "`   1.3s` Planned **Abstract**: review only",
+        "`   1.3s` Planned **2 Methods**: ARR-REPRO-01, ARR-REPRO-02",
+        "`  40.5s` Reviewed **Abstract**",
+        "`  95.0s` Reviewed **2 Methods**",
+    ]
+    assert log.current == "Abstract: reviewing"
+
+
+def test_log_markdown_is_a_list_that_grows():
+    from src.ui.progress import ProgressLog
+
+    log = ProgressLog()
+    log.add(_done("parse", "parse", 1.0))
+    one = log.markdown()
+    log.add(_done("review_section", "Abstract", 9.0))
+    two = log.markdown()
+    assert one.count("\n- ") + one.startswith("- ") == 1
+    assert two.startswith(one) and two.count("- ") == 2
+
+
+def test_log_names_the_final_steps():
+    from src.ui.progress import ProgressLog
+
+    log = ProgressLog()
+    for node in ("compliance", "judge", "aggregate", "report"):
+        log.add(_done(node, node, 2.0))
+    assert [s.split("s` ", 1)[1] for s in log.steps] == [
+        "Merged the checklist verdicts", "Judge checked for contradictions", "Computed the score",
+        "Wrote the report"]

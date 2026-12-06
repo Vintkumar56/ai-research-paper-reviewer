@@ -24,7 +24,7 @@ from src.llm.client import OllamaUnavailableError, check_ollama  # noqa: E402
 from src.parsing.extract import SUPPORTED_SUFFIXES, ExtractionError  # noqa: E402
 from src.rag.store import IndexMissingError, StaleIndexError  # noqa: E402
 from src.report import timing_summary  # noqa: E402
-from src.ui.progress import to_progress_events  # noqa: E402
+from src.ui.progress import ProgressLog, to_progress_events  # noqa: E402
 from src.ui.view import (  # noqa: E402
     category_label,
     checks_rows,
@@ -65,8 +65,13 @@ def sidebar(settings, deps) -> bool:
 
 
 def run_review(upload, venue: str, settings) -> dict | None:
-    """Stream the graph, writing one progress line per event. Returns the result or None on error."""
+    """Stream the graph into an expanded st.status: a growing list of completed steps (planned tasks,
+    finished sections, other graph steps) and the latest in-progress line. Returns None on error."""
     status = st.status("Reviewing...", expanded=True)
+    with status:
+        steps_slot = st.empty()
+        current_slot = st.empty()
+    log = ProgressLog()
     tmp_dir = tempfile.TemporaryDirectory()
     try:
         path = Path(tmp_dir.name) / Path(upload.name).name
@@ -82,11 +87,12 @@ def run_review(upload, venue: str, settings) -> dict | None:
                 final = chunk["data"]
                 continue
             for ev in to_progress_events(chunk, t0, time.perf_counter()):
-                if ev.status == "done":
-                    status.write(f"`{ev.elapsed_s:7.1f}s`  {ev.label} done")
-                else:
-                    status.caption(f"{ev.elapsed_s:7.1f}s  {ev.label}")
+                log.add(ev)
+                steps_slot.markdown(log.markdown())
+                if log.current:
+                    current_slot.caption(f"Now: {log.current}")
                 status.update(label=f"Reviewing... {ev.label}")
+        current_slot.empty()
         run = timing_summary(final.get("timings", []), time.perf_counter() - t0)
     except (OllamaUnavailableError, IndexMissingError, StaleIndexError, ExtractionError) as e:
         status.update(label="Review failed", state="error", expanded=False)
