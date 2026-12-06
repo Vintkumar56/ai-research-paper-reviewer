@@ -50,3 +50,7 @@ eval/papers/private/
 # CLI review outputs (local runs)
 report.md
 report.json
+
+# Local AI-tool config and the Streamlit skill links (never commit; includes .claude/settings.local.json)
+.agents/
+.claude/
