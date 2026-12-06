@@ -1151,6 +1151,10 @@ Dated entries for changes approved by the owner after the plan was written. Newe
     - The test count comes from `pytest --collect-only`: 349 after this change's 6 new README tests (the owner wrote 343, the count before them).
   - **MIT `LICENSE`** (copyright 2026 Vinit Kumar), for the code only. `eval/papers/` stay CC BY 4.0 by their authors, and the guideline texts are not redistributed.
   - **"Demo" placeholder** for the C5 screenshots in `docs/img/`.
+- **2026-12-06 · C5 visual review fix 1: headings that start with a section name (owner).**
+  - **Bug:** "1 Introduction and Related Work" was canonicalised as `related_work`, because the keyword "related work" is checked before "introduction" and matches anywhere in the heading. As a result, IEEE-STRUCT-02 falsely failed, and the plan marked the section "review only", skipping IEEE-PRES-05/06.
+  - **Fix:** `canonical_name` first checks whether the heading starts with a section name: introduction, related work/background/prior work, method, experiment/result/evaluation, discussion, conclusion, limitation, ethic, acknowledg, reference/bibliography, appendix/supplementary or abstract. Only then does it fall back to the old keyword pass. Model words ("model", "approach") stay in the keyword pass.
+  - **Effect on the eval papers:** acl2023-short-110's section 1 is now `introduction` (it was `related_work`); the other three papers are unchanged. This changes behaviour after the measured eval runs.
 
 ## Risks & open questions
 

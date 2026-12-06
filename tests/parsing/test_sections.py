@@ -1,3 +1,5 @@
+import pytest
+
 from src.parsing.paper import parse_paper
 from src.parsing.sections import (
     Section,
@@ -185,3 +187,34 @@ def test_plain_text_lettered_appendix_after_references():
 def test_lettered_heading_before_references_is_untouched():
     text = "## **1 Introduction** \nI.\n## **A Note** \nN.\n## **References** \n- A. Author. 2020. Title here.\n"
     assert "appendix" not in [s.name for s in split_sections(text)]
+
+
+@pytest.mark.parametrize("heading, name", [
+    ("1 Introduction and Related Work", "introduction"),
+    ("Introduction and Background", "introduction"),
+    ("4 Results and Discussion", "experiments"),
+    ("Discussion and Conclusion", "discussion"),
+    ("5 Conclusion and Future Work", "conclusion"),
+    ("Conclusions and Limitations", "conclusion"),
+    ("2 Methods and Data", "methods"),
+    ("Experiments and Results", "experiments"),
+    ("Related Work and Motivation", "related_work"),
+])
+def test_heading_starting_with_a_section_name_takes_that_name(heading, name):
+    assert canonical_name(heading) == name
+
+
+@pytest.mark.parametrize("heading, name", [
+    ("2 Related Work", "related_work"),
+    ("Background", "related_work"),
+    ("3 Proposed Model", "methods"),
+    ("Error Analysis", "experiments"),
+    ("Broader Impact", "ethics"),
+])
+def test_headings_without_a_leading_section_name_keep_keyword_matching(heading, name):
+    assert canonical_name(heading) == name
+
+
+def test_combined_introduction_heading_is_the_introduction_section():
+    text = "Title\n\n# 1 Introduction and Related Work\n\nWe study X.\n\n# 2 Method\n\nWe do Y.\n"
+    assert [s.name for s in split_sections(text)] == ["front_matter", "introduction", "methods"]

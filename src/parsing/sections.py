@@ -73,8 +73,30 @@ def _strip_number(heading: str) -> str:
     return _NUMBER_PREFIX.sub("", heading).strip()
 
 
+# A heading that STARTS with one of these section names takes that name, whatever follows
+# ("Introduction and Related Work", "Results and Discussion"). Model-ish words ("model", "approach")
+# are left to the keyword pass, so "Model Analysis" is not forced into methods.
+_LEADING: list[tuple[str, tuple[str, ...]]] = [
+    ("abstract", ("abstract",)),
+    ("introduction", ("introduction",)),
+    ("related_work", ("related work", "background", "prior work")),
+    ("methods", ("method",)),
+    ("experiments", ("experiment", "result", "evaluation")),
+    ("discussion", ("discussion",)),
+    ("conclusion", ("conclusion",)),
+    ("limitations", ("limitation",)),
+    ("ethics", ("ethic",)),
+    ("acknowledgments", ("acknowledg",)),
+    ("references", ("reference", "bibliography")),
+    ("appendix", ("appendix", "supplementary")),
+]
+
+
 def canonical_name(heading: str) -> str:
     h = _strip_number(_clean_heading(heading)).lower()
+    for name, keys in _LEADING:
+        if h.startswith(keys):
+            return name
     for name, keys in _KEYWORDS:
         if any(k in h for k in keys):
             return name
