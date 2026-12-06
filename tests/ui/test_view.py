@@ -16,14 +16,18 @@ def test_score_cards_overall_first_with_check_counts():
     cards = score_cards(sample_report()["score"])
     assert [c.label for c in cards] == ["Overall", "Structure", "Ethics & reproducibility"]
     assert cards[0].value == "74.2"
-    assert cards[0].detail == "16 checks: 12 passed, 4 failed"
-    assert cards[1].detail == "5 checks: 4 passed, 1 failed"
+    assert cards[0].detail == "12/16 passed"
+    assert cards[1].detail == "4/5 passed"
+
+
+def test_score_card_detail_is_short_enough_not_to_truncate():
+    assert all(len(c.detail) <= 16 for c in score_cards(sample_report()["score"]))
 
 
 def test_score_card_without_applicable_checks_shows_dash():
     card = score_cards(sample_report()["score"])[2]
     assert card.value == "—"
-    assert card.detail == "0 checks scored"
+    assert card.detail == "none scored"
 
 
 def test_category_label_known_and_unknown():

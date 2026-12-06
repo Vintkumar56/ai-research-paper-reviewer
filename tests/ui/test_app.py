@@ -88,7 +88,7 @@ def test_results_render_in_four_tabs(ollama_up, indexes_ok):
     metrics = at.metric
     assert [m.label for m in metrics] == ["Overall", "Structure", "Ethics & reproducibility"]
     assert metrics[0].value == "74.2"
-    assert "16 checks" in metrics[0].delta
+    assert metrics[0].delta == "12/16 passed"
     df = at.dataframe[0].value
     assert list(df["Check"]) == ["ARR-STRUCT-01", "ARR-REPRO-02", "ARR-REPRO-03", "ARR-ETHICS-03"]
     assert "We use the A3DS dataset." in list(df["Evidence quote"])

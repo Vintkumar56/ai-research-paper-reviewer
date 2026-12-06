@@ -48,8 +48,8 @@ def category_label(name: str) -> str:
 def _card(label: str, cs: dict) -> ScoreCard:
     n = cs["passed"] + cs["failed"]
     if cs["score"] is None:
-        return ScoreCard(label, "—", "0 checks scored")
-    return ScoreCard(label, f"{cs['score']:.1f}", f"{n} checks: {cs['passed']} passed, {cs['failed']} failed")
+        return ScoreCard(label, "—", "none scored")
+    return ScoreCard(label, f"{cs['score']:.1f}", f"{cs['passed']}/{n} passed")  # short: metric deltas don't wrap
 
 
 def score_cards(score: dict) -> list[ScoreCard]:
