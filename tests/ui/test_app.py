@@ -42,6 +42,12 @@ def _sidebar_text(at: AppTest) -> str:
     return "\n".join(parts)
 
 
+def _checks_table(at: AppTest):
+    tables = [t.value for t in at.table if "Verdict" in t.value.columns]
+    assert len(tables) == 1
+    return tables[0]
+
+
 def test_app_renders_without_exception(ollama_up, indexes_ok):
     at = _run()
     assert not at.exception
@@ -89,9 +95,10 @@ def test_results_render_in_four_tabs(ollama_up, indexes_ok):
     assert [m.label for m in metrics] == ["Overall", "Structure", "Ethics & reproducibility"]
     assert metrics[0].value == "74.2"
     assert metrics[0].delta == "12/16 passed"
-    df = at.dataframe[0].value
-    assert list(df["Check"]) == ["ARR-STRUCT-01", "ARR-REPRO-02", "ARR-REPRO-03", "ARR-ETHICS-03"]
-    assert "We use the A3DS dataset." in list(df["Evidence quote"])
+    df = _checks_table(at)
+    assert list(df["Check"]) == ["`ARR-STRUCT-01`", "`ARR-REPRO-02`", "`ARR-REPRO-03`", "`ARR-ETHICS-03`"]
+    assert "“We use the A3DS dataset.” (2 Methods)" in list(df["Evidence"])
+    assert "ARR · Responsible NLP Research checklist § B2. Licences and terms of use" in list(df["Guideline"])
     assert [e.label for e in at.expander] == ["Abstract · 1 comment",
                                               "2 Methods (part 1/2) · 1 comment · 1 rejected · 1 LLM error"]
     assert len(at.get("download_button")) == 2

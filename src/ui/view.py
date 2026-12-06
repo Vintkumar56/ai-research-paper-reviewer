@@ -5,6 +5,7 @@ No Streamlit here, so everything is unit-tested without a browser.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Callable, Iterable
 
@@ -18,13 +19,15 @@ CATEGORY_LABELS = {
 
 VERDICT_LABELS = {"not_applicable": "n/a"}
 
-# Soft fills that keep dark text readable; one per verdict.
-VERDICT_STYLES = {
-    "pass": "background-color: #e3f1e6; color: #1e5631",
-    "fail": "background-color: #f9e0e0; color: #8a1c1c",
-    "n/a": "background-color: #eceff3; color: #4a5361",
-    "unverified": "background-color: #fdf1d8; color: #7a5300",
+# Streamlit Markdown badges: a colour, an icon and the verdict word, so colour is never the only cue.
+VERDICT_BADGES = {
+    "pass": ("green", "check"),
+    "fail": ("red", "close"),
+    "unverified": ("orange", "help"),
+    "not_applicable": ("gray", "remove"),
 }
+
+_MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#$~|])")
 
 
 @dataclass(frozen=True)
@@ -63,20 +66,38 @@ def verdict_label(verdict: str) -> str:
     return VERDICT_LABELS.get(verdict, verdict)
 
 
-def verdict_style(verdict: str) -> str:
-    return VERDICT_STYLES.get(verdict, "")
+def md_escape(text: str) -> str:
+    """Model text shown as Markdown: escape characters that would format it ($ starts LaTeX)."""
+    return _MD_SPECIAL.sub(r"\\\1", text)
+
+
+def verdict_badge(verdict: str) -> str:
+    color, icon = VERDICT_BADGES.get(verdict, ("gray", "remove"))
+    return f":{color}-badge[:material/{icon}: {verdict_label(verdict)}]"
+
+
+def guideline_text(item: dict) -> str:
+    """The short guideline label when the report has one, else the full citation (older reports)."""
+    return item.get("guideline_label") or item.get("citation") or ""
+
+
+def _evidence(c: dict) -> str:
+    quote = c.get("evidence_quote") or ""
+    if not quote:
+        return ""
+    section = c.get("evidence_section")
+    return f"“{md_escape(quote)}”" + (f" ({md_escape(section)})" if section else "")
 
 
 def checks_rows(checks: list[dict]) -> list[dict]:
+    """Rows for st.table, which renders Markdown and wraps long text."""
     return [
         {
-            "Check": c["check_id"],
-            "Verdict": verdict_label(c["verdict"]),
-            "Rationale": c.get("rationale") or "",
-            "Evidence quote": c.get("evidence_quote") or "",
-            "Evidence section": c.get("evidence_section") or "",
-            "Guideline": c.get("citation") or "",
-            "Method": c.get("method") or "",
+            "Check": f"`{c['check_id']}`",
+            "Verdict": verdict_badge(c["verdict"]),
+            "Rationale": md_escape(c.get("rationale") or ""),
+            "Evidence": _evidence(c),
+            "Guideline": md_escape(guideline_text(c)),
         }
         for c in checks
     ]

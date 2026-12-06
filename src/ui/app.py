@@ -30,8 +30,8 @@ from src.ui.view import (  # noqa: E402
     checks_rows,
     index_statuses,
     score_cards,
+    guideline_text,
     section_title,
-    verdict_style,
 )
 
 VENUE_OPTIONS = [v.upper() for v in VENUES]  # IEEE, ACM, ARR
@@ -152,22 +152,11 @@ def checks_tab(report: dict) -> None:
     if not rows:
         st.write("No checks were run.")
         return
-    df = pd.DataFrame(rows)
-    styled = df.style.map(verdict_style, subset=["Verdict"])
-    st.dataframe(
-        styled,
-        hide_index=True,
-        width="stretch",
-        column_config={
-            "Check": st.column_config.TextColumn(width="small"),
-            "Verdict": st.column_config.TextColumn(width="small"),
-            "Rationale": st.column_config.TextColumn(width="medium"),
-            "Evidence quote": st.column_config.TextColumn(width="large"),
-            "Guideline": st.column_config.TextColumn(width="medium", help="Guideline source the check comes from"),
-        },
-    )
-    st.caption("Verdict colours: green pass, red fail, grey n/a, amber unverified. An evidence quote is "
-               "verified to appear in the paper; that does not prove it supports the verdict.")
+    # st.table renders Markdown (verdict badges) and wraps long rationale and evidence text.
+    st.table(pd.DataFrame(rows), hide_index=True, border="horizontal",
+             alt="Checklist results: check id, verdict, rationale, evidence quote and guideline source")
+    st.caption("An evidence quote is verified to appear in the paper; that does not prove it supports the "
+               "verdict. The full guideline file paths are in the downloaded reports.")
     by_cat: dict[str, int] = {}
     for c in report["checks"]:
         by_cat[c["category"]] = by_cat.get(c["category"], 0) + 1
@@ -188,7 +177,7 @@ def comments_tab(report: dict) -> None:
                 if c.get("paper_quote"):
                     st.markdown(f"> {c['paper_quote']}")
                 if c.get("citation"):
-                    st.caption(f"Guideline: {c['citation']}")
+                    st.caption(f"Guideline: {guideline_text(c)}")
             if s.get("rejected_comments"):
                 reasons = ", ".join(r["reason"] for r in s["rejected_comments"])
                 st.caption(f"Rejected: {len(s['rejected_comments'])} ({reasons})")

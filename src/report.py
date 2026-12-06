@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from pathlib import Path
 
 from src.config import Settings
 from src.llm.prompts import VENUE_NAMES
 from src.rag.checklist import Checklist
+from src.rag.corpus import GuidelineChunk
 from src.rag.store import GuidelineStore
 
 DISCLAIMER = ("Automated review by local llama3; verdicts can be wrong. "
@@ -22,6 +24,38 @@ def _citation(store: GuidelineStore, chunk_id: str | None) -> str:
         return ""
     try:
         return store.get(chunk_id).citation
+    except KeyError:
+        return chunk_id
+
+
+SECTION_LABEL_CHARS = 48
+
+
+def _short_title(title: str) -> str:
+    """'IEEE Author Center (Conferences) - Structure your paper' -> 'Structure your paper';
+    'ACL paper formatting guidelines (ACLPUB)' -> 'ACL paper formatting guidelines'."""
+    title = title.rsplit(" - ", 1)[-1]
+    return re.sub(r"\s*\([^)]*\)\s*$", "", title).strip()
+
+
+def guideline_label(chunk: GuidelineChunk, checklist: Checklist) -> str:
+    """A short human label for a guideline passage, e.g. 'IEEE · Structure your paper § Abstract'.
+    The full file path stays in `citation` (report downloads)."""
+    file = Path(chunk.source_file).name
+    source = next((s for s in checklist.sources if chunk.source_url and str(s.url) == chunk.source_url), None)
+    source = source or next((s for s in checklist.sources if s.save_as == file), None)
+    title = _short_title(source.title) if source else Path(file).stem.replace("-", " ").replace("_", " ").capitalize()
+    section = chunk.section
+    if len(section) > SECTION_LABEL_CHARS:
+        section = section[:SECTION_LABEL_CHARS].rstrip(" ,.;:") + "…"
+    return f"{checklist.venue.upper()} · {title} § {section}"
+
+
+def _label(store: GuidelineStore, checklist: Checklist, chunk_id: str | None) -> str:
+    if not chunk_id:
+        return ""
+    try:
+        return guideline_label(store.get(chunk_id), checklist)
     except KeyError:
         return chunk_id
 
@@ -45,13 +79,15 @@ def report_to_json(state, checklist: Checklist, store: GuidelineStore, settings:
     venue = state["venue"]
     rules = {i.id: i.rule for i in checklist.items}
     checks = [
-        {**r.model_dump(), "rule": rules.get(r.check_id, ""), "citation": _citation(store, r.guideline_chunk_id)}
+        {**r.model_dump(), "rule": rules.get(r.check_id, ""), "citation": _citation(store, r.guideline_chunk_id),
+         "guideline_label": _label(store, checklist, r.guideline_chunk_id)}
         for r in state.get("check_results", [])
     ]
     sections = []
     for o in state.get("outcomes", []):
         comments = [
-            {**c.model_dump(), "citation": _citation(store, c.guideline_chunk_id)}
+            {**c.model_dump(), "citation": _citation(store, c.guideline_chunk_id),
+             "guideline_label": _label(store, checklist, c.guideline_chunk_id)}
             for c in (o.review.comments if o.review else [])
         ]
         sections.append({"label": o.section.label, "name": o.section.name, "model": o.model or settings.model,

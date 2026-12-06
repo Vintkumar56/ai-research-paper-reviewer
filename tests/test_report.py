@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -111,3 +112,45 @@ def test_run_details_show_retrieval_apart(state, fixture_checklist, hash_store, 
     details = md.split("## Run details", 1)[1]
     assert "Retrieval (outside the lock, may overlap)" in details
     assert "| review_section | 2 Method | 3.0 | 0.75 | 1.25 | 2 |" in details
+
+
+@pytest.mark.parametrize("venue, url, file, section, label", [
+    ("ieee", "https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/structure-your-paper/",
+     "data/guidelines/checklists/ieee.yaml", "Abstract", "IEEE · Structure your paper § Abstract"),
+    ("arr", "https://aclrollingreview.org/cfp", "data/guidelines/raw/arr/cfp.md",
+     "AI Writing/Coding Assistance Policy", "ARR · Call for Papers § AI Writing/Coding Assistance Policy"),
+    ("acm", None, "data/guidelines/raw/acm/authorship-policy.md", "Use of generative AI",
+     "ACM · ACM Policy on Authorship § Use of generative AI"),
+])
+def test_guideline_label_is_short_and_readable(venue, url, file, section, label):
+    from src.rag.checklist import load_checklist
+    from src.rag.corpus import GuidelineChunk
+    from src.report import guideline_label
+
+    checklist = load_checklist(venue, Path("data/guidelines/checklists"))
+    chunk = GuidelineChunk(chunk_id=f"{venue}:x", venue=venue, kind="official", source_file=file,
+                           section=section, text="t", source_url=url)
+    assert guideline_label(chunk, checklist) == label
+
+
+def test_guideline_label_shortens_long_sections_and_unknown_sources():
+    from src.rag.checklist import load_checklist
+    from src.rag.corpus import GuidelineChunk
+    from src.report import guideline_label
+
+    checklist = load_checklist("arr", Path("data/guidelines/checklists"))
+    chunk = GuidelineChunk(chunk_id="arr:y", venue="arr", kind="official", source_file="data/x/my-notes.md",
+                           section="B5. Did you provide documentation of the artifacts, e.g., coverage of domains?",
+                           text="t")
+    label = guideline_label(chunk, checklist)
+    assert label.startswith("ARR · My notes § B5. Did you provide") and label.endswith("…")
+    assert len(label) <= 80
+
+
+def test_report_json_has_guideline_label_next_to_full_citation(state, fixture_checklist, hash_store, settings):
+    data = report_to_json(state, fixture_checklist, hash_store, settings)
+    cited = [c for c in data["checks"] if c["citation"]]
+    assert cited and all(c["guideline_label"] and " § " in c["guideline_label"] for c in cited)
+    assert all("tests/fixtures/checklists/test.yaml" in c["citation"] for c in cited)  # full path kept
+    comments = [c for s in data["sections"] for c in s["comments"]]
+    assert all("guideline_label" in c for c in comments)

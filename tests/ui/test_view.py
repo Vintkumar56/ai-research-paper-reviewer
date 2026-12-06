@@ -7,7 +7,7 @@ from src.ui.view import (
     index_statuses,
     score_cards,
     section_title,
-    verdict_style,
+    verdict_badge,
 )
 from tests.ui.report_fixture import sample_report
 
@@ -35,22 +35,31 @@ def test_category_label_known_and_unknown():
     assert category_label("new_thing") == "New thing"
 
 
-def test_checks_rows_carry_evidence_and_citation():
+def test_checks_rows_are_markdown_with_badges_and_short_guideline_labels():
     rows = checks_rows(sample_report()["checks"])
-    assert list(rows[1]) == ["Check", "Verdict", "Rationale", "Evidence quote", "Evidence section",
-                             "Guideline", "Method"]
-    assert rows[1]["Verdict"] == "fail"
-    assert rows[1]["Evidence quote"] == "We use the A3DS dataset."
-    assert rows[1]["Guideline"] == "arr.yaml, ARR-REPRO-02"
-    assert rows[2]["Evidence section"] == ""  # None becomes empty text
-    assert rows[3]["Verdict"] == "n/a"
+    assert list(rows[1]) == ["Check", "Verdict", "Rationale", "Evidence", "Guideline"]
+    assert rows[1]["Check"] == "`ARR-REPRO-02`"
+    assert rows[1]["Verdict"] == verdict_badge("fail")
+    assert rows[1]["Evidence"] == "“We use the A3DS dataset.” (2 Methods)"
+    assert rows[1]["Guideline"] == "ARR · Responsible NLP Research checklist § B2. Licences and terms of use"
+    assert rows[0]["Guideline"] == "arr.yaml, ARR-STRUCT-01"  # older reports: fall back to the citation
+    assert rows[2]["Evidence"] == ""
+    assert rows[3]["Verdict"] == verdict_badge("not_applicable")
 
 
-def test_verdict_style_distinct_colours():
-    styles = {v: verdict_style(v) for v in ("pass", "fail", "n/a", "unverified")}
-    assert len(set(styles.values())) == 4
-    assert all("background-color" in s for s in styles.values())
-    assert verdict_style("something else") == ""
+def test_verdict_badges_have_distinct_colours_and_always_text():
+    badges = {v: verdict_badge(v) for v in ("pass", "fail", "unverified", "not_applicable")}
+    assert len({b.split("-badge")[0] for b in badges.values()}) == 4
+    for verdict, label in (("pass", "pass"), ("fail", "fail"), ("unverified", "unverified"),
+                           ("not_applicable", "n/a")):
+        assert badges[verdict].endswith(f" {label}]")  # never colour alone
+
+
+def test_checks_rows_escape_markdown_in_model_text():
+    row = checks_rows([{"check_id": "X-1", "verdict": "fail", "rationale": "costs $5 *per* run [sic]",
+                        "evidence_quote": "a_b", "evidence_section": "s", "citation": ""}])[0]
+    assert row["Rationale"] == r"costs \$5 \*per\* run \[sic\]"
+    assert row["Evidence"] == r"“a\_b” (s)"
 
 
 def test_section_title_counts_comments_and_problems():
