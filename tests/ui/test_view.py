@@ -95,3 +95,17 @@ def test_verdict_counts_per_category_from_the_checks():
         {"Category": "Structure", "Passed": 1, "Failed": 0, "Unverified": 0, "N/a": 0},
         {"Category": "Ethics & reproducibility", "Passed": 0, "Failed": 1, "Unverified": 1, "N/a": 1},
     ]
+
+
+def test_sidebar_badges_for_ollama_indexes_and_reranker():
+    from src.ui.view import IndexStatus, sidebar_badges
+
+    statuses = [IndexStatus("IEEE", "ready", "39 guideline chunks"),
+                IndexStatus("ARR", "stale", "out of date. Run: python scripts\build_index.py --venue arr")]
+    up = sidebar_badges(True, "llama3", statuses, "cross-encoder/ms-marco-MiniLM-L6-v2")
+    assert [(b.label, b.color) for b in up] == [
+        ("Ollama · llama3", "green"), ("IEEE · 39 chunks", "green"), ("ARR · stale", "orange"),
+        ("Reranker on", "green")]
+    assert up[2].detail.endswith("--venue arr")
+    down = sidebar_badges(False, "llama3", [], None)
+    assert [(b.label, b.color) for b in down] == [("Ollama offline", "red"), ("Reranker off", "gray")]

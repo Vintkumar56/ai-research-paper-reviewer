@@ -35,6 +35,7 @@ from src.ui.view import (  # noqa: E402
     index_statuses,
     score_cards,
     section_title,
+    sidebar_badges,
     verdict_badge,
     verdict_counts,
 )
@@ -46,29 +47,21 @@ CHART_COLORS = ["#1a7f37", "#c62828", "#d97706", "#8b93a5"]
 
 
 def sidebar(settings, deps) -> bool:
-    """System status. Returns True when Ollama and the model are ready."""
+    """System status as compact badges. Returns True when Ollama and the model are ready."""
+    try:
+        check_ollama(settings)
+        ready, message = True, ""
+    except OllamaUnavailableError as e:
+        ready, message = False, str(e)
+    badges = sidebar_badges(ready, settings.model, index_statuses(deps.store_for, VENUES),
+                            settings.reranker_model, message)
     with st.sidebar:
-        st.header("System status")
-        try:
-            check_ollama(settings)
-            st.success(f"Ollama is running with model {settings.model}")
-            ready = True
-        except OllamaUnavailableError as e:
-            st.error(str(e))
-            ready = False
-
-        st.subheader("Guideline indexes")
-        for s in index_statuses(deps.store_for, VENUES):
-            if s.state == "ready":
-                st.markdown(f"**{s.venue}** ready · {s.message}")
-            else:
-                st.warning(f"**{s.venue}** {s.state}")
-                st.caption(s.message)
-
-        st.subheader("Settings")
-        st.caption(f"Model: {settings.model} (local, via Ollama)  \n"
-                   f"Context: {settings.num_ctx} tokens  \n"
-                   f"Embeddings: {settings.embed_model} on CPU")
+        st.subheader("System status", icon=":material/monitor_heart:")
+        for b in badges:
+            st.badge(b.label, icon=f":material/{b.icon}:", color=b.color)
+            if b.detail and b.color != "green":
+                st.caption(b.detail)
+        st.caption(f"Context {settings.num_ctx} tokens · embeddings {settings.embed_model.split('/')[-1]} on CPU")
     return ready
 
 

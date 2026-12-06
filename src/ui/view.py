@@ -144,3 +144,30 @@ def verdict_counts(checks: list[dict]) -> list[dict]:
         if col:
             row[col] += 1
     return list(rows.values())
+
+
+@dataclass(frozen=True)
+class StatusBadge:
+    label: str
+    color: str
+    icon: str
+    detail: str = ""  # shown as a caption under the badge (e.g. the rebuild command)
+
+
+_INDEX_BADGE = {"ready": ("green", "database"), "missing": ("red", "error"), "stale": ("orange", "warning")}
+
+
+def sidebar_badges(ollama_ready: bool, model: str, statuses: list[IndexStatus],
+                   reranker: str | None, ollama_message: str = "") -> list[StatusBadge]:
+    out = [StatusBadge(f"Ollama · {model}", "green", "check_circle") if ollama_ready
+           else StatusBadge("Ollama offline", "red", "error", ollama_message)]
+    for s in statuses:
+        color, icon = _INDEX_BADGE.get(s.state, ("gray", "help"))
+        if s.state == "ready":
+            count = s.message.split()[0]
+            out.append(StatusBadge(f"{s.venue} · {count} chunks", color, icon))
+        else:
+            out.append(StatusBadge(f"{s.venue} · {s.state}", color, icon, s.message))
+    out.append(StatusBadge("Reranker on", "green", "sort", reranker) if reranker
+               else StatusBadge("Reranker off", "gray", "sort", "FAISS ranking only"))
+    return out

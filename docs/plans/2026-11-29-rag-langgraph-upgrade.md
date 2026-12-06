@@ -1185,6 +1185,10 @@ Dated entries for changes approved by the owner after the plan was written. Newe
     - The y axis is ordinal. A nominal y axis rendered with zero height under Streamlit's `autosize: fit`.
   - The Unverified and Not applicable lines list each check with its verdict badge.
   - Section headings (Judge flags, Review plan, Review of â€¦) get one Material icon each, and the download buttons a download icon. No emojis.
+- **2026-12-06 Â· C5 fix 10: sidebar status as compact badges (owner).**
+  - One badge each for: Ollama (green "Ollama Â· llama3", or red "Ollama offline"), each index (green "IEEE Â· 39 chunks", orange "stale", red "missing") and the reranker (green "Reranker on", grey "Reranker off").
+  - Each badge has an icon and a text state, so colour is never the only cue. A badge that needs action shows its message as a caption under it: the Ollama error, or the index rebuild command.
+  - One caption line keeps the context size and embedding model. The model name is already in the Ollama badge.
 
 ## Risks & open questions
 

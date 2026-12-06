@@ -158,6 +158,14 @@ def test_unverified_and_na_are_listed_as_badges(ollama_up, indexes_ok):
     assert any(m.startswith("**Unverified:**") and "-badge[" in m for m in md)
 
 
+def test_sidebar_shows_status_badges_including_reranker(ollama_up, indexes_ok):
+    at = _run()
+    md = _md(at, at.sidebar)
+    assert any("Ollama · llama3" in m and "green-badge" in m for m in md)
+    assert any("IEEE · 7 chunks" in m for m in md)
+    assert any("Reranker on" in m for m in md)
+
+
 def test_progress_status_stays_expanded_while_running(monkeypatch, ollama_up, indexes_ok):
     """Streamlit 1.67 collapses an st.status when update() omits `expanded`: every running update
     must pass expanded=True so the list of completed steps stays visible."""
