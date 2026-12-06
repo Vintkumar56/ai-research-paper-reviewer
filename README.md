@@ -9,7 +9,7 @@ Built with AI-assisted development (Claude Code); design decisions, checklist re
 - A local RAG + LangGraph reviewer for IEEE, ACM and ARR author guidelines: llama3 via Ollama, a FAISS guideline index and a cross-encoder reranker, with no cloud service.
 - The cross-encoder reranker raised hit@4 on section-excerpt retrieval queries from 0.444 to 0.778 (n = 9).
 - The paper eval finds 2–3 of 11 owner-verified issues with llama3 8B. The main limitation is that small local models pass checks too easily: in the newest run, 5 of the 9 missed issues had their check judged pass.
-- 408 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
+- 411 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
 
 ## Demo
 

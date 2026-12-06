@@ -97,7 +97,8 @@ def test_results_render_in_four_tabs(ollama_up, indexes_ok):
     assert metrics[0].value == "74.2"
     assert metrics[0].delta == "12/16 passed"
     df = _checks_table(at)
-    assert list(df["Check"]) == ["`ARR-STRUCT-01`", "`ARR-REPRO-02`", "`ARR-REPRO-03`", "`ARR-ETHICS-03`"]
+    assert list(df["Check"]) == [f"`{i.replace('-', '‑')}`"
+                                 for i in ("ARR-STRUCT-01", "ARR-REPRO-02", "ARR-REPRO-03", "ARR-ETHICS-03")]
     assert "“We use the A3DS dataset.” (2 Methods)" in list(df["Evidence"])
     assert "ARR · Responsible NLP Research checklist § B2. Licences and terms of use" in list(df["Guideline"])
     assert [e.label for e in at.expander] == ["Abstract · 1 comment",
@@ -157,7 +158,7 @@ def test_results_replace_the_empty_state_and_show_a_chart(ollama_up, indexes_ok)
     at = _run(result={"report_json": sample_report(), "report_markdown": "# r", "file_name": "paper.pdf"})
     assert "How it works" not in [s.value for s in at.subheader]
     assert len(at.get("vega_lite_chart")) == 1
-    assert len(at.progress) == 1  # the overall score bar
+    assert len(at.progress) == len(at.metric) == 3  # one score bar per card
 
 
 def test_unverified_and_na_are_listed_as_badges(ollama_up, indexes_ok):
@@ -220,3 +221,20 @@ def test_overview_chart_is_static_with_full_category_labels(ollama_up, indexes_o
     y = spec["encoding"]["y"]
     assert y["field"] == "Category" and y["axis"]["labelLimit"] >= 200
     assert spec["encoding"]["x"]["axis"]["tickMinStep"] == 1
+
+
+def test_score_card_headings_wrap_instead_of_truncating(ollama_up, indexes_ok):
+    """st.metric labels are cut off with an ellipsis, so each card shows its heading as bold Markdown
+    (which wraps) and keeps the metric label only for assistive technology."""
+    at = _run(result={"report_json": sample_report(), "report_markdown": "# r", "file_name": "paper.pdf"})
+    assert all(m.proto.label_visibility.value == m.proto.label_visibility.COLLAPSED for m in at.metric)
+    md = [m.value for m in at.main.markdown]
+    for label in ("Overall", "Structure", "Ethics & reproducibility"):
+        assert f"**{label}**" in md
+
+
+def test_headings_have_no_anchor_links(ollama_up, indexes_ok):
+    for state in ({}, {"result": {"report_json": sample_report(), "report_markdown": "# r", "file_name": "p.pdf"}}):
+        at = _run(**state)
+        headings = list(at.title) + list(at.subheader) + list(at.header)
+        assert headings and all(h.proto.hide_anchor for h in headings)

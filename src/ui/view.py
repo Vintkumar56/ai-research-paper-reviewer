@@ -27,6 +27,8 @@ VERDICT_BADGES = {
     "not_applicable": ("gray", "remove"),
 }
 
+NB_HYPHEN = "‑"  # non-breaking hyphen: keeps check ids such as IEEE-PRES-01 on one line
+
 _MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#$~|])")
 
 
@@ -35,6 +37,7 @@ class ScoreCard:
     label: str
     value: str
     detail: str
+    progress: float = 0.0  # score / 100 for the card's bar; 0 when nothing was scored
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,8 @@ def _card(label: str, cs: dict) -> ScoreCard:
     n = cs["passed"] + cs["failed"]
     if cs["score"] is None:
         return ScoreCard(label, "—", "none scored")
-    return ScoreCard(label, f"{cs['score']:.1f}", f"{cs['passed']}/{n} passed")  # short: metric deltas don't wrap
+    return ScoreCard(label, f"{cs['score']:.1f}", f"{cs['passed']}/{n} passed",  # short: metric deltas don't wrap
+                     progress=round(cs["score"] / 100, 4))
 
 
 def score_cards(score: dict) -> list[ScoreCard]:
@@ -93,7 +97,7 @@ def checks_rows(checks: list[dict]) -> list[dict]:
     """Rows for st.table, which renders Markdown and wraps long text."""
     return [
         {
-            "Check": f"`{c['check_id']}`",
+            "Check": f"`{c['check_id'].replace('-', NB_HYPHEN)}`",  # st.table can't set nowrap per column
             "Verdict": verdict_badge(c["verdict"]),
             "Rationale": md_escape(c.get("rationale") or ""),
             "Evidence": _evidence(c),

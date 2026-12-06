@@ -38,7 +38,7 @@ def test_category_label_known_and_unknown():
 def test_checks_rows_are_markdown_with_badges_and_short_guideline_labels():
     rows = checks_rows(sample_report()["checks"])
     assert list(rows[1]) == ["Check", "Verdict", "Rationale", "Evidence", "Guideline"]
-    assert rows[1]["Check"] == "`ARR-REPRO-02`"
+    assert rows[1]["Check"] == "`ARR‑REPRO‑02`"  # non-breaking hyphens: the id never wraps
     assert rows[1]["Verdict"] == verdict_badge("fail")
     assert rows[1]["Evidence"] == "“We use the A3DS dataset.” (2 Methods)"
     assert rows[1]["Guideline"] == "ARR · Responsible NLP Research checklist § B2. Licences and terms of use"
@@ -124,3 +124,9 @@ def test_how_it_works_strip_has_five_steps():
 
     assert [s[0] for s in HOW_IT_WORKS] == ["Plan", "Retrieve", "Review", "Judge", "Score"]
     assert all(icon and text for _, icon, text in HOW_IT_WORKS)
+
+
+def test_every_score_card_has_a_progress_fraction():
+    cards = score_cards(sample_report()["score"])
+    assert cards[0].progress == 0.742
+    assert cards[2].progress == 0.0  # none scored: an empty bar, next to "—" and "none scored"

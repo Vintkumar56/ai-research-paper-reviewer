@@ -1205,6 +1205,11 @@ Dated entries for changes approved by the owner after the plan was written. Newe
     - Inter loads from `/app/static/`;
     - the results tabs, chart, badges and comment rows render as intended.
   - The C5 screenshots in `docs/img/` are still for the owner to take.
+- **2026-12-06 Â· C5 final polish from the owner's screenshots.**
+  - **Check ids stay on one line.** `st.table` has no per-column width or nowrap setting, and custom CSS is out, so the ids in the Checks table use non-breaking hyphens (U+2011). The table wraps the rationale and evidence but never breaks inside "IEEE-PRES-01". Trade-off: text copied from that column contains U+2011, not "-". The downloaded reports keep plain ids.
+  - **Score card headings wrap.** `st.metric` labels are truncated with an ellipsis, with no option to wrap. Each card now shows its heading as bold Markdown, and the metric keeps its label, collapsed, for assistive technology.
+  - **Every card has a progress bar** (owner preferred every card over none). A category with nothing scored shows an empty bar next to "â€”" and "none scored". The overall card stays the widest.
+  - **No anchor link icons on headings** (`anchor=False` on the title and every subheader).
 
 ## Risks & open questions
 

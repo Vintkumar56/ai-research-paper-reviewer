@@ -59,7 +59,7 @@ def sidebar(settings, deps) -> bool:
     badges = sidebar_badges(ready, settings.model, index_statuses(deps.store_for, VENUES),
                             settings.reranker_model, message)
     with st.sidebar:
-        st.subheader("System status", icon=":material/monitor_heart:")
+        st.subheader("System status", anchor=False, icon=":material/monitor_heart:")
         for b in badges:
             st.badge(b.label, icon=f":material/{b.icon}:", color=b.color)
             if b.detail and b.color != "green":
@@ -69,7 +69,7 @@ def sidebar(settings, deps) -> bool:
 
 
 def header(venue: str) -> None:
-    st.title("Research paper reviewer", icon=":material/fact_check:")
+    st.title("Research paper reviewer", anchor=False, icon=":material/fact_check:")
     st.caption("Checks a paper against a venue's author guidelines with a local LLM. Every finding cites "
                "its guideline source and a quote from the paper.")
     with st.container(horizontal=True, gap="xsmall"):
@@ -97,7 +97,7 @@ def input_card(ready: bool):
 
 def how_it_works() -> None:
     """Empty state: what happens when you press Review."""
-    st.subheader("How it works", icon=":material/route:")
+    st.subheader("How it works", anchor=False, icon=":material/route:")
     with st.container(horizontal=True, gap="small"):
         for n, (name, icon, text) in enumerate(HOW_IT_WORKS, start=1):
             with st.container(border=True, height="stretch"):
@@ -175,16 +175,15 @@ def overview(report: dict) -> None:
     if not score:
         return
     cards = score_cards(score)
-    overall, rest = cards[0], cards[1:]
-    cols = st.columns([1.4] + [1] * len(rest))
-    with cols[0], st.container(border=True, height="stretch"):
-        st.metric(overall.label, overall.value, delta=overall.detail, delta_color="off", delta_arrow="off")
-        if score["overall"]["score"] is not None:
-            st.progress(score["overall"]["score"] / 100)
-    for col, card in zip(cols[1:], rest):
-        with col:
+    rest = cards[1:]
+    # Every card has the same parts. The heading is bold Markdown because metric labels are truncated with
+    # an ellipsis ("Ethics & reprod…"); the metric keeps its label, collapsed, for assistive technology.
+    for col, card in zip(st.columns([1.4] + [1] * len(rest)), cards):
+        with col, st.container(border=True, height="stretch"):
+            st.markdown(f"**{card.label}**")
             st.metric(card.label, card.value, delta=card.detail, delta_color="off", delta_arrow="off",
-                      border=True, height="stretch")
+                      label_visibility="collapsed")
+            st.progress(card.progress)
     st.caption("Scores are weighted pass rates out of 100. Unverified and not-applicable checks are "
                "excluded from the score.")
 
@@ -204,7 +203,7 @@ def summary_tab(report: dict) -> None:
     st.caption(f"File {report['file']} · {report['venue_name']} · model {report['model']}")
     overview(report)
 
-    st.subheader("Judge flags", icon=":material/gavel:")
+    st.subheader("Judge flags", anchor=False, icon=":material/gavel:")
     st.caption("Rule-based checks of the combined output (no LLM). Flags never change the score.")
     for flag in report.get("judge_flags", []):
         st.warning(flag["message"], title=flag["kind"].replace("_", " ").capitalize())
@@ -213,7 +212,7 @@ def summary_tab(report: dict) -> None:
 
     plan = report.get("plan") or []
     if plan:
-        st.subheader("Review plan", icon=":material/account_tree:")
+        st.subheader("Review plan", anchor=False, icon=":material/account_tree:")
         st.caption("Made by the rule-based planner: one sub-task per section part, with the checks that apply to it.")
         st.table({"Section": [t["section"] for t in plan],
                   "Checks": [", ".join(t["check_ids"]) or "(review only)" for t in plan]},
@@ -274,7 +273,7 @@ def downloads_tab(result: dict) -> None:
 
 def results(result: dict) -> None:
     report = result["report_json"]
-    st.subheader(f"Review of {result['file_name']}", icon=":material/description:")
+    st.subheader(f"Review of {result['file_name']}", anchor=False, icon=":material/description:")
     summary, checks, comments, downloads = st.tabs(["Summary", "Checks", "Section comments", "Downloads"])
     with summary:
         summary_tab(report)
