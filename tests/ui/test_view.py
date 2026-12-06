@@ -117,3 +117,10 @@ def test_sidebar_badges_for_ollama_indexes_and_reranker():
     assert up[2].detail.endswith("--venue arr")
     down = sidebar_badges(False, "llama3", [], None)
     assert [(b.label, b.color) for b in down] == [("Ollama offline", "red"), ("Reranker off", "gray")]
+
+
+def test_how_it_works_strip_has_five_steps():
+    from src.ui.view import HOW_IT_WORKS
+
+    assert [s[0] for s in HOW_IT_WORKS] == ["Plan", "Retrieve", "Review", "Judge", "Score"]
+    assert all(icon and text for _, icon, text in HOW_IT_WORKS)

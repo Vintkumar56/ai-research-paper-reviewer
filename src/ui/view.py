@@ -183,3 +183,12 @@ def sidebar_badges(ollama_ready: bool, model: str, statuses: list[IndexStatus],
     out.append(StatusBadge("Reranker on", "green", "sort", reranker) if reranker
                else StatusBadge("Reranker off", "gray", "sort", "FAISS ranking only"))
     return out
+
+
+HOW_IT_WORKS = [
+    ("Plan", "account_tree", "Split the paper into sections and pick the checks for each."),
+    ("Retrieve", "travel_explore", "Find the matching guideline passages (FAISS + reranker)."),
+    ("Review", "rate_review", "llama3 comments and judges each check, quoting the paper."),
+    ("Judge", "gavel", "Rule-based flags for contradictions and duplicates."),
+    ("Score", "scoreboard", "Weighted pass rate from validated verdicts only."),
+]

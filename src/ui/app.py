@@ -29,6 +29,7 @@ from src.rag.store import IndexMissingError, StaleIndexError  # noqa: E402
 from src.report import timing_summary  # noqa: E402
 from src.ui.progress import ProgressLog, to_progress_events  # noqa: E402
 from src.ui.view import (  # noqa: E402
+    HOW_IT_WORKS,
     category_label,
     checks_rows,
     guideline_text,
@@ -92,6 +93,16 @@ def input_card(ready: bool):
         if not ready:
             st.caption("Start Ollama to enable reviews (see the sidebar).")
     return (venue_label or "IEEE").lower(), upload, clicked
+
+
+def how_it_works() -> None:
+    """Empty state: what happens when you press Review."""
+    st.subheader("How it works", icon=":material/route:")
+    with st.container(horizontal=True, gap="small"):
+        for n, (name, icon, text) in enumerate(HOW_IT_WORKS, start=1):
+            with st.container(border=True, height="stretch"):
+                st.markdown(f":material/{icon}: **{n}. {name}**")
+                st.caption(text)
 
 
 def run_review(upload, venue: str, settings) -> dict | None:
@@ -293,6 +304,8 @@ def main() -> None:
 
     if "result" in st.session_state:
         results(st.session_state["result"])
+    else:
+        how_it_works()
 
 
 main()

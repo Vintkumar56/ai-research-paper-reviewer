@@ -1196,6 +1196,15 @@ Dated entries for changes approved by the owner after the plan was written. Newe
     - the paper quote as a Markdown block quote;
     - the guideline citation as a small caption with a book icon.
   - Model text is Markdown-escaped. The expander title still gives the comment, rejected and error counts.
+- **2026-12-06 Â· C5 fix 12: "How it works" empty state (owner).**
+  - Before a review, the page shows five equal-height bordered steps under a "How it works" heading: Plan â†’ Retrieve â†’ Review â†’ Judge â†’ Score. Each step has a Material icon, a number, its name and one plain sentence.
+  - The steps disappear once a result is shown. The texts live in `view.HOW_IT_WORKS`, so they are unit-tested.
+  - **Checked in a real browser after fixes 6â€“12** (headless Streamlit on 127.0.0.1, `tests/fixtures/mini_paper.md`, IEEE, 299 s, 11 LLM calls):
+    - the status box stays open with the growing step list;
+    - no Deploy button;
+    - Inter loads from `/app/static/`;
+    - the results tabs, chart, badges and comment rows render as intended.
+  - The C5 screenshots in `docs/img/` are still for the owner to take.
 
 ## Risks & open questions
 

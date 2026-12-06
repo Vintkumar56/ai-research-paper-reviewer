@@ -145,6 +145,14 @@ def test_review_button_is_the_primary_action(ollama_up, indexes_ok):
     assert at.button[0].label == "Review" and at.button[0].proto.type == "primary"
 
 
+def test_empty_state_shows_how_it_works(ollama_up, indexes_ok):
+    at = _run()
+    assert [s.value for s in at.main.subheader] == ["How it works"]
+    md = " ".join(_md(at, at.main))
+    for step in ("Plan", "Retrieve", "Review", "Judge", "Score"):
+        assert step in md
+
+
 def test_results_replace_the_empty_state_and_show_a_chart(ollama_up, indexes_ok):
     at = _run(result={"report_json": sample_report(), "report_markdown": "# r", "file_name": "paper.pdf"})
     assert "How it works" not in [s.value for s in at.subheader]
