@@ -881,7 +881,7 @@ Owner-expanded CV tracker "Done when": Task 7 needs four graph patterns (planner
 - Confirm the exact Hugging Face id (`cross-encoder/ms-marco-MiniLM-L6-v2` vs `-L-6-`). `GuidelineStore.search` takes FAISS top-`rerank_candidates` (20), reranks with the cross-encoder on CPU, returns `top_k`. `reranker_model=None` turns it off.
 - Before/after on the same 30 queries → two results files. Measure rerank time per query. The effect on the paper eval is not measured unless the owner re-runs `python -m eval.run_eval`; the README says so.
 
-### Task C4: Mermaid export + honest README
+### Task C4: Mermaid export + honest README (done 2026-12-06)
 
 **Files:** Create `scripts/export_mermaid.py`, `docs/graph.mmd`; Modify `README.md`; Test `tests/test_readme.py`
 
@@ -1127,6 +1127,21 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - **Extras:** down by a third (42 → 28): short-1 9 → 8, short-20 8 → 7, short-60 15 → 9, short-110 10 → 4.
   - **Judge:** 2–3 contradiction flags per paper (short-1: 3, the others: 2). No failed sections and no fallback model; Claude checked the reports.
   - **Timings (owner):** another GPU-heavy program was running on the laptop during papers 1–3. There were no timeouts, retries, fallbacks or failed sections; the owner checked. Even so, the timings for acl2023-short-1, -20 and -60 in this run are NOT representative and must not be used in the README. acl2023-short-110 ran clean. README timings use the clean runs (A14 and `2026-12-05T1311_llama3`) plus acl2023-short-110 from this run, and the README says which.
+
+- **2026-12-06 · C4: generated graph diagram and README rewrite.**
+  - `scripts/export_mermaid.py` writes `docs/graph.mmd` from the compiled graph, built with dummy deps (no Ollama, no index). The README embeds it.
+  - `tests/test_readme.py` has 20 tests, beyond the five planned. Among the additions:
+    - Each paper-eval row's found/missed/extra must equal its results file's totals.
+    - The retrieval before/after numbers and the questions note must match the files.
+    - The faithfulness counts and the owner's labelling wording must match.
+    - Performance must use only the clean runs, and none of the three non-representative step totals may appear.
+    - The README must state the ARR D1–D5 limitation, the anonymity note, "never changes the score", "rule-based planner" and the AI-assisted-development line.
+    - The removed components must not be mentioned.
+  - Rulings (Claude):
+    - The README's paper-eval table is the agreed four-run table plus the reranker run as a fifth row.
+    - The eval runner records no per-paper wall clock, so those rows say "sum of steps".
+    - The licence section says plainly that there is no licence file yet. Choosing one is the owner's call.
+    - The owner's development line, in the README's third person: "Built with AI-assisted development (Claude Code); design decisions, checklist review and evaluation are by the author."
 
 ## Risks & open questions
 
