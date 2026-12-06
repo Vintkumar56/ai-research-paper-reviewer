@@ -1177,6 +1177,14 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - The header has the app name with a Material icon, a one-line description, and three badges: "Local Â· llama3", "RAG + LangGraph" and the selected venue's full name. The venue badge follows the picker, because the header is placed in a container that is filled after the picker runs.
   - The venue picker is now `st.segmented_control` (three options, so they stay visible instead of sitting in a dropdown). It sits beside the upload in one bordered card, with Review as a full-width primary button under the picker.
   - The old test `test_venue_selector_has_three_venues` became `test_venue_picker_has_three_venues`.
+- **2026-12-06 Â· C5 fix 9: results overview (owner).**
+  - The score cards are bordered, and the overall card is wider and has a progress bar, so it stands out most. The category cards share one height.
+  - A small stacked bar chart shows passed, failed, unverified and n/a checks per category, with the same colours as the verdict badges and a text legend.
+    - **Built with Altair, not `st.bar_chart`.** The built-in chart binds zoom to the mouse wheel, so scrolling the page over it zoomed the axis into negative counts, and it cut long labels to "Ethics & reprodâ€¦".
+    - The Altair chart is static, uses whole-number ticks and shows full category labels. A test checks the spec.
+    - The y axis is ordinal. A nominal y axis rendered with zero height under Streamlit's `autosize: fit`.
+  - The Unverified and Not applicable lines list each check with its verdict badge.
+  - Section headings (Judge flags, Review plan, Review of â€¦) get one Material icon each, and the download buttons a download icon. No emojis.
 
 ## Risks & open questions
 

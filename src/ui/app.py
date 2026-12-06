@@ -15,6 +15,7 @@ import json  # noqa: E402
 import tempfile  # noqa: E402
 import time  # noqa: E402
 
+import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
@@ -34,9 +35,14 @@ from src.ui.view import (  # noqa: E402
     index_statuses,
     score_cards,
     section_title,
+    verdict_badge,
+    verdict_counts,
 )
 
 VENUE_OPTIONS = [v.upper() for v in VENUES]  # IEEE, ACM, ARR
+# Chart series colours in column order: passed, failed, unverified, n/a (same meaning as the badges).
+CHART_COLUMNS = ["Passed", "Failed", "Unverified", "N/a"]
+CHART_COLORS = ["#1a7f37", "#c62828", "#d97706", "#8b93a5"]
 
 
 def sidebar(settings, deps) -> bool:
@@ -141,26 +147,58 @@ def run_review(upload, venue: str, settings) -> dict | None:
     return {"report_json": report_json, "report_markdown": report_md, "file_name": upload.name}
 
 
-def summary_tab(report: dict) -> None:
-    for note in report["notes"]:
-        st.info(note)
-    st.markdown(f"**File:** {report['file']}  ·  **Venue:** {report['venue_name']}  ·  "
-                f"**Model:** {report['model']}")
+def verdict_chart(counts: list[dict]) -> alt.Chart:
+    """Stacked horizontal bars per category. Static (no zoom on scroll); full category labels."""
+    order = [r["Category"] for r in counts]
+    long = (pd.DataFrame(counts).melt("Category", value_vars=CHART_COLUMNS, var_name="Verdict", value_name="Checks")
+            .query("Checks > 0"))
+    long["rank"] = long["Verdict"].map(CHART_COLUMNS.index)
+    return alt.Chart(long).mark_bar().encode(
+        x=alt.X("Checks:Q", stack="zero", title="Checks", axis=alt.Axis(tickMinStep=1, format="d")),
+        y=alt.Y("Category:O", sort=order, title="", axis=alt.Axis(labelLimit=240)),
+        color=alt.Color("Verdict:N", scale=alt.Scale(domain=CHART_COLUMNS, range=CHART_COLORS),
+                        legend=alt.Legend(orient="bottom", title=None)),
+        order=alt.Order("rank:Q"),
+        tooltip=["Category", "Verdict", "Checks"],
+    )
 
+
+def overview(report: dict) -> None:
+    """Score cards (overall most prominent) and a passed/failed/unverified chart per category."""
     score = report.get("score")
-    if score:
-        cards = score_cards(score)
-        for col, card in zip(st.columns(len(cards)), cards):
-            with col:
-                st.metric(card.label, card.value, delta=card.detail, delta_color="off", delta_arrow="off",
-                          border=True)
-        st.caption("Scores are weighted pass rates out of 100. Unverified and not-applicable checks are "
-                   "excluded from the score.")
-        c1, c2 = st.columns(2)
-        c1.markdown(f"**Unverified:** {', '.join(score['unverified']) or 'none'}")
-        c2.markdown(f"**Not applicable:** {', '.join(score['not_applicable']) or 'none'}")
+    if not score:
+        return
+    cards = score_cards(score)
+    overall, rest = cards[0], cards[1:]
+    cols = st.columns([1.4] + [1] * len(rest))
+    with cols[0], st.container(border=True, height="stretch"):
+        st.metric(overall.label, overall.value, delta=overall.detail, delta_color="off", delta_arrow="off")
+        if score["overall"]["score"] is not None:
+            st.progress(score["overall"]["score"] / 100)
+    for col, card in zip(cols[1:], rest):
+        with col:
+            st.metric(card.label, card.value, delta=card.detail, delta_color="off", delta_arrow="off",
+                      border=True, height="stretch")
+    st.caption("Scores are weighted pass rates out of 100. Unverified and not-applicable checks are "
+               "excluded from the score.")
 
-    st.subheader("Judge flags")
+    counts = verdict_counts(report["checks"])
+    if counts:
+        st.altair_chart(verdict_chart(counts),
+                        alt="Checks per category: passed, failed, unverified and not applicable")
+
+    for label, ids, verdict in (("Unverified", score["unverified"], "unverified"),
+                                ("Not applicable", score["not_applicable"], "not_applicable")):
+        badges = " ".join(f"{verdict_badge(verdict)} `{i}`" for i in ids) or "none"
+        st.markdown(f"**{label}:** {badges}")
+
+
+def summary_tab(report: dict) -> None:
+    st.info(" ".join(report["notes"]), icon=":material/info:")
+    st.caption(f"File {report['file']} · {report['venue_name']} · model {report['model']}")
+    overview(report)
+
+    st.subheader("Judge flags", icon=":material/gavel:")
     st.caption("Rule-based checks of the combined output (no LLM). Flags never change the score.")
     for flag in report.get("judge_flags", []):
         st.warning(flag["message"], title=flag["kind"].replace("_", " ").capitalize())
@@ -169,18 +207,17 @@ def summary_tab(report: dict) -> None:
 
     plan = report.get("plan") or []
     if plan:
-        st.subheader("Review plan")
+        st.subheader("Review plan", icon=":material/account_tree:")
         st.caption("Made by the rule-based planner: one sub-task per section part, with the checks that apply to it.")
         st.table({"Section": [t["section"] for t in plan],
                   "Checks": [", ".join(t["check_ids"]) or "(review only)" for t in plan]},
-                 hide_index=True, alt="Review plan: sections and the checks planned for each")
+                 hide_index=True, border="horizontal", alt="Review plan: sections and the checks planned for each")
 
     rej = report.get("comment_rejections") or {}
     detail = ", ".join(f"{k} {v}" for k, v in rej.get("by_reason", {}).items())
-    st.markdown(f"**Rejected comments:** {rej.get('total', 0)}" + (f" ({detail})" if detail else ""))
     run = report.get("run")
-    if run:
-        st.markdown(f"**Run:** {run['wall_seconds']:.0f} s wall clock, {run['llm_calls']} LLM calls")
+    st.caption(f"Rejected comments: {rej.get('total', 0)}" + (f" ({detail})" if detail else "")
+               + (f" · run: {run['wall_seconds']:.0f} s wall clock, {run['llm_calls']} LLM calls" if run else ""))
 
 
 def checks_tab(report: dict) -> None:
@@ -222,15 +259,15 @@ def comments_tab(report: dict) -> None:
 def downloads_tab(result: dict) -> None:
     stem = Path(result["file_name"]).stem
     st.download_button("Download report (Markdown)", result["report_markdown"], file_name=f"{stem}_review.md",
-                       mime="text/markdown")
+                       mime="text/markdown", icon=":material/download:")
     st.download_button("Download report (JSON)",
                        json.dumps(result["report_json"], indent=1, ensure_ascii=False),
-                       file_name=f"{stem}_review.json", mime="application/json")
+                       file_name=f"{stem}_review.json", mime="application/json", icon=":material/download:")
 
 
 def results(result: dict) -> None:
     report = result["report_json"]
-    st.subheader(f"Review of {result['file_name']}")
+    st.subheader(f"Review of {result['file_name']}", icon=":material/description:")
     summary, checks, comments, downloads = st.tabs(["Summary", "Checks", "Section comments", "Downloads"])
     with summary:
         summary_tab(report)

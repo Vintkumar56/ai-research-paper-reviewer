@@ -127,3 +127,20 @@ def index_statuses(store_for: Callable[[str], object], venues: Iterable[str]) ->
         except StaleIndexError as e:
             out.append(IndexStatus(venue.upper(), "stale", str(e)))
     return out
+
+
+# --- design helpers (C5) ------------------------------------------------------------------------
+
+_COUNT_COLUMNS = {"pass": "Passed", "fail": "Failed", "unverified": "Unverified", "not_applicable": "N/a"}
+
+
+def verdict_counts(checks: list[dict]) -> list[dict]:
+    """Checks per category and verdict, in first-seen category order (for the overview bar chart)."""
+    rows: dict[str, dict] = {}
+    for c in checks:
+        label = category_label(c["category"])
+        row = rows.setdefault(label, {"Category": label, **{col: 0 for col in _COUNT_COLUMNS.values()}})
+        col = _COUNT_COLUMNS.get(c["verdict"])
+        if col:
+            row[col] += 1
+    return list(rows.values())

@@ -145,6 +145,19 @@ def test_review_button_is_the_primary_action(ollama_up, indexes_ok):
     assert at.button[0].label == "Review" and at.button[0].proto.type == "primary"
 
 
+def test_results_replace_the_empty_state_and_show_a_chart(ollama_up, indexes_ok):
+    at = _run(result={"report_json": sample_report(), "report_markdown": "# r", "file_name": "paper.pdf"})
+    assert "How it works" not in [s.value for s in at.subheader]
+    assert len(at.get("vega_lite_chart")) == 1
+    assert len(at.progress) == 1  # the overall score bar
+
+
+def test_unverified_and_na_are_listed_as_badges(ollama_up, indexes_ok):
+    at = _run(result={"report_json": sample_report(), "report_markdown": "# r", "file_name": "paper.pdf"})
+    md = _md(at, at.main)
+    assert any(m.startswith("**Unverified:**") and "-badge[" in m for m in md)
+
+
 def test_progress_status_stays_expanded_while_running(monkeypatch, ollama_up, indexes_ok):
     """Streamlit 1.67 collapses an st.status when update() omits `expanded`: every running update
     must pass expanded=True so the list of completed steps stays visible."""
@@ -171,3 +184,16 @@ def test_progress_status_stays_expanded_while_running(monkeypatch, ollama_up, in
     running = [c for c in calls if c.get("state") == "running"]
     assert running and all(c.get("expanded") is True for c in running)
     assert calls[-1]["state"] == "complete"
+
+
+def test_overview_chart_is_static_with_full_category_labels(ollama_up, indexes_ok):
+    """Scrolling the page over the chart must not zoom it (no scale-bound params), and long category
+    names such as "Ethics & reproducibility" must not be cut off."""
+    import json
+
+    at = _run(result={"report_json": sample_report(), "report_markdown": "# r", "file_name": "paper.pdf"})
+    spec = json.loads(at.get("vega_lite_chart")[0].proto.spec)
+    assert not any(p.get("bind") == "scales" for p in spec.get("params", []))
+    y = spec["encoding"]["y"]
+    assert y["field"] == "Category" and y["axis"]["labelLimit"] >= 200
+    assert spec["encoding"]["x"]["axis"]["tickMinStep"] == 1

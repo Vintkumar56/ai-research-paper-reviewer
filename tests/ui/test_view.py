@@ -83,3 +83,15 @@ def test_index_statuses_report_ok_missing_and_stale():
     assert [(s.venue, s.state) for s in got] == [("IEEE", "ready"), ("ACM", "missing"), ("ARR", "stale")]
     assert got[0].message == "12 guideline chunks"
     assert "build_index.py --venue arr" in got[2].message
+
+
+# --- C5 design: chart data, badges, sidebar status, empty state ---------------------------------
+
+def test_verdict_counts_per_category_from_the_checks():
+    from src.ui.view import verdict_counts
+
+    rows = verdict_counts(sample_report()["checks"])
+    assert rows == [
+        {"Category": "Structure", "Passed": 1, "Failed": 0, "Unverified": 0, "N/a": 0},
+        {"Category": "Ethics & reproducibility", "Passed": 0, "Failed": 1, "Unverified": 1, "N/a": 1},
+    ]
