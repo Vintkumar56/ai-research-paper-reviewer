@@ -104,3 +104,12 @@ def test_plan_node_drops_authors_checklist_but_reviews_appendix(sample_paper, ma
                        Section(name="author_checklist", title="Responsible NLP Checklist", text="B2. Yes.")]
     names = {p.name for p in _sections(plan_node({"paper": paper, "venue": "arr"}, make_deps([])))}
     assert "appendix" in names and "author_checklist" not in names
+
+
+def test_plan_tasks_carry_the_papers_section_names():
+    from src.graph.nodes import plan_task
+    from src.parsing.sections import Section
+
+    sec = Section(name="methods", title="2 Methods", text="x")
+    t = plan_task(sec, "arr", type("C", (), {"items": []})(), paper_sections=["abstract", "methods"])
+    assert t["paper_sections"] == ["abstract", "methods"]

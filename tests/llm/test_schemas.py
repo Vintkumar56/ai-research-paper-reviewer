@@ -139,7 +139,7 @@ def test_validation_accepts_and_normalizes_unprefixed_ids():
     assert out.verdicts[0].guideline_chunk_id == "ARR-REPRO-05"  # the original is not mutated
 
     review = SectionReview(comments=[ReviewComment(kind="strength", text="Tuning split is stated clearly.",
-                                                   guideline_chunk_id="cfp#3")])
+                                                   paper_quote="development set", guideline_chunk_id="cfp#3")])
     validate_review(review, CTX)
     assert normalize_review(review, CTX).comments[0].guideline_chunk_id == "arr:cfp#3"
 
@@ -220,10 +220,62 @@ def test_specific_weakness_with_verified_quote_is_kept():
     assert kept == ["Only one learning rate is reported; no search is described."] and rejected == []
 
 
-def test_strengths_and_suggestions_may_have_no_quote():
-    kept, rejected = _reasons(_c("strength", "Clear statement of the task."),
-                              _c("suggestion", "Report the variance over several seeds."))
-    assert len(kept) == 2 and rejected == []
+@pytest.mark.parametrize("kind", ["strength", "suggestion"])
+def test_strengths_and_suggestions_need_a_quote_too(kind):
+    kept, rejected = _reasons(_c(kind, "Report the variance over several seeds."))
+    assert kept == [] and rejected == [("Report the variance over several seeds.", "no_quote")]
+
+
+@pytest.mark.parametrize("kind", ["strength", "suggestion"])
+def test_strengths_and_suggestions_with_a_verified_quote_are_kept(kind):
+    kept, rejected = _reasons(_c(kind, "The tuning split is named explicitly.", quote="development set"))
+    assert kept == ["The tuning split is named explicitly."] and rejected == []
+
+
+@pytest.mark.parametrize("text", [
+    "The section is clean and easy to read.",
+    "Well-written and easy to follow.",
+    "The section is well organized.",
+    "The writing is clear and concise.",
+])
+def test_generic_praise_is_rejected_even_with_a_quote(text):
+    _, rejected = _reasons(_c("strength", text, quote="4 epochs"))
+    assert rejected == [(text, "generic")]
+
+
+def test_generic_could_benefit_suggestion_is_rejected():
+    text = "The section could benefit from more examples."
+    _, rejected = _reasons(_c("suggestion", text, quote="4 epochs"))
+    assert rejected == [(text, "generic")]
+
+
+def _with_sections(*names):
+    from dataclasses import replace
+
+    return replace(CTX, paper_sections=frozenset(names))
+
+
+@pytest.mark.parametrize("text, section", [
+    ("Consider adding a brief abstract that summarizes the findings.", "abstract"),
+    ("Add a limitations section.", "limitations"),
+    ("Consider including a short conclusion.", "conclusion"),
+    ("Please provide a related work section.", "related_work"),
+])
+def test_suggesting_a_section_the_paper_already_has_is_rejected(text, section):
+    from src.llm.schemas import split_review
+
+    s = split_review(SectionReview(comments=[_c("suggestion", text, quote="4 epochs")]), _with_sections(section))
+    assert [(r.text, r.reason) for r in s.rejected] == [(text, "generic")]
+    assert section.replace("_", " ") in s.rejected[0].detail
+
+
+def test_suggesting_a_missing_section_is_kept():
+    from src.llm.schemas import split_review
+
+    text = "Consider adding a limitations section."
+    s = split_review(SectionReview(comments=[_c("suggestion", text, quote="4 epochs")]),
+                     _with_sections("abstract", "introduction"))
+    assert [c.text for c in s.kept] == [text]
 
 
 def test_any_comment_with_bad_quote_or_unknown_id_is_rejected():

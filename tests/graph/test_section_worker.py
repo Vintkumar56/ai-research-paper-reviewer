@@ -279,3 +279,14 @@ def test_retrieval_time_is_reported_apart_from_lock_held_time(make_deps, hash_st
     (timing,) = review_section_node(task(METHODS), deps)["timings"]
     assert timing.retrieval_s >= 0.2
     assert timing.seconds < 0.2  # lock-held time only, so steps never double-count wall clock
+
+
+def test_worker_rejects_suggesting_a_section_the_paper_has(make_deps):
+    review = SectionReview(comments=[
+        REVIEW.comments[0],
+        ReviewComment(kind="suggestion", text="Consider adding a brief abstract.",
+                      paper_quote="selected on the development set")])
+    t = {**task(METHODS), "paper_sections": ["abstract", "methods", "experiments"]}
+    out = review_section_node(t, make_deps([review, VERDICTS]))["outcomes"][0]
+    assert [c.text for c in out.review.comments] == ["The tuning split is stated."]
+    assert [(r.text, r.reason) for r in out.rejected_comments] == [("Consider adding a brief abstract.", "generic")]

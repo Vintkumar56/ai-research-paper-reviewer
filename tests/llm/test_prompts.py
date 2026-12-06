@@ -79,7 +79,12 @@ def test_compliance_prompt_has_one_synthetic_example_in_field_order():
     assert "EXAMPLE" not in user  # the example never mixes with the real section text
 
 
-def test_review_prompt_requires_a_quote_for_each_weakness_and_no_generic_ones():
+def test_review_prompt_rejects_could_benefit_comments():
     system, _ = review_messages(A, [passage(0)], "arr")
-    assert "Every weakness must have a paper_quote" in system
     assert "could benefit from" in system
+
+
+def test_review_prompt_requires_a_quote_for_every_comment_and_no_filler():
+    system, _ = review_messages(A, [passage(0)], "arr")
+    assert "Every comment (strength, weakness or suggestion) must have a paper_quote" in system
+    assert "generic praise" in system and "a section the paper already has" in system

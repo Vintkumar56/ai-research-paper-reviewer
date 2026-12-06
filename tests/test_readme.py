@@ -211,3 +211,9 @@ def test_demo_placeholder_points_at_docs_img(readme):
 def test_readme_names_no_removed_components(readme):
     for gone in ("CrewAI", "streamlit_app.py", "pdfplumber", "SIMPLIFICATION_SUMMARY"):
         assert gone not in readme, gone
+
+
+def test_readme_says_the_paper_eval_used_the_earlier_comment_rule(readme):
+    ev = _flat(_section(readme, "Evaluation"))
+    assert "used the earlier comment rule" in ev
+    assert "strengths and suggestions also need a verbatim quote" in ev

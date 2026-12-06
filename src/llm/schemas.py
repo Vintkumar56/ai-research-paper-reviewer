@@ -41,6 +41,7 @@ class OutputContext:
     section_text: str
     allowed_chunk_ids: frozenset[str]
     expected_check_ids: frozenset[str] = field(default_factory=frozenset)
+    paper_sections: frozenset[str] = field(default_factory=frozenset)  # canonical names of the whole paper
 
 
 class InvalidOutput(ValueError):
@@ -129,6 +130,25 @@ _GENERIC_WEAKNESS = re.compile(
 )
 
 
+# Praise that fits any paper says nothing about this one.
+_GENERIC_PRAISE = re.compile(
+    r"\b(clean and easy to (read|follow)|easy to (read|follow|understand)|well[- ]written|"
+    r"well[- ]organi[sz]ed|well[- ]structured|clear and concise|concise and clear|nicely written)\b",
+    re.IGNORECASE,
+)
+# "Consider adding a brief abstract": a request to add a section, checked against the paper's sections.
+_ADD_SECTION = re.compile(
+    r"\b(add|adding|include|including|provide|providing|write|writing)\s+(an?\s+)?"
+    r"((brief|short|concise|clear|separate|dedicated)\s+)?"
+    r"(abstract|introduction|conclusions?|limitations|related[- ]work|references|acknowledg(e)?ments)\b",
+    re.IGNORECASE,
+)
+_SECTION_WORD = {"abstract": "abstract", "introduction": "introduction", "conclusion": "conclusion",
+                 "conclusions": "conclusion", "limitations": "limitations", "related work": "related_work",
+                 "related-work": "related_work", "references": "references",
+                 "acknowledgments": "acknowledgments", "acknowledgements": "acknowledgments"}
+
+
 class RejectedComment(BaseModel):
     kind: str
     text: str
@@ -149,11 +169,16 @@ def _comment_problem(c: ReviewComment, ctx: OutputContext) -> tuple[RejectReason
         return "quote_not_in_section", f"paper_quote {c.paper_quote[:80]!r} does not appear verbatim in the section"
     if c.guideline_chunk_id is not None and c.guideline_chunk_id not in ctx.allowed_chunk_ids:
         return "unknown_guideline_id", f"guideline_chunk_id {c.guideline_chunk_id!r} is not one of the listed ids"
-    if c.kind == "weakness":
-        if not c.paper_quote.strip():
-            return "no_quote", "a weakness needs a verbatim paper_quote showing the problem"
-        if _GENERIC_WEAKNESS.search(c.text):
-            return "generic", "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    if not c.paper_quote.strip():
+        return "no_quote", f"a {c.kind} needs a verbatim paper_quote from the section"
+    if _GENERIC_WEAKNESS.search(c.text):
+        return "generic", f"a {c.kind} must be concrete, not that the section 'could benefit from' more"
+    if _GENERIC_PRAISE.search(c.text):
+        return "generic", f"a {c.kind} must say something specific to this paper, not generic praise"
+    m = _ADD_SECTION.search(c.text)
+    if m and _SECTION_WORD.get(m.group(5).lower()) in ctx.paper_sections:
+        name = _SECTION_WORD[m.group(5).lower()]
+        return "generic", f"suggests adding a {name.replace('_', ' ')} section, but the paper already has one"
     return None
 
 

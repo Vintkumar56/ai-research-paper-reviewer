@@ -9,7 +9,7 @@ Built with AI-assisted development (Claude Code); design decisions, checklist re
 - A local RAG + LangGraph reviewer for IEEE, ACM and ARR author guidelines: llama3 via Ollama, a FAISS guideline index and a cross-encoder reranker, with no cloud service.
 - The cross-encoder reranker raised hit@4 on section-excerpt retrieval queries from 0.444 to 0.778 (n = 9).
 - The paper eval finds 2–3 of 11 owner-verified issues with llama3 8B. The main limitation is that small local models pass checks too easily: in the newest run, 5 of the 9 missed issues had their check judged pass.
-- 364 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
+- 381 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
 
 ## Demo
 
@@ -17,7 +17,7 @@ Screenshots will be added in `docs/img/` (the app during a review, and a finishe
 
 ## What it does
 
-You give it a paper (PDF, DOCX, TXT or Markdown) and a venue. It splits the paper into sections and plans one review task per section, each with the checklist items that apply to that section. For every section it retrieves the most relevant guideline passages and asks llama3 for strengths, weaknesses and suggestions, plus a verdict on each planned checklist item. Every comment must quote the paper and cite a retrieved passage. Every "pass" verdict must quote text that is found in the section, or it is rejected and the check counts as unverified. Deterministic checks run in Python: the abstract word limit, required sections, front-matter labels such as keywords, a minimum number of references, and for ARR no acknowledgments section in the review version. A deterministic judge then flags contradictions and duplicates across sections, and the score is computed from the validated verdicts only. The model never produces a number.
+You give it a paper (PDF, DOCX, TXT or Markdown) and a venue. It splits the paper into sections and plans one review task per section, each with the checklist items that apply to that section. For every section it retrieves the most relevant guideline passages and asks llama3 for strengths, weaknesses and suggestions, plus a verdict on each planned checklist item. Every comment (strength, weakness or suggestion) must quote the paper verbatim, and generic praise is rejected; a comment may cite a retrieved guideline passage. Every "pass" verdict must quote text that is found in the section, or it is rejected and the check counts as unverified. Deterministic checks run in Python: the abstract word limit, required sections, front-matter labels such as keywords, a minimum number of references, and for ARR no acknowledgments section in the review version. A deterministic judge then flags contradictions and duplicates across sections, and the score is computed from the validated verdicts only. The model never produces a number.
 
 ## How it works
 
@@ -146,6 +146,8 @@ All numbers below are read from the named results files; tests check that the RE
 | With the cross-encoder reranker | llama3 | `f28bdf3` | stemmed | 2 | 9 | 28 | `eval/results/2026-12-05T2000_llama3.json` |
 
 All runs: n = 4 papers (ACL 2023 short papers, CC BY 4.0, venue ARR), 11 owner-verified expected issues. Expected issues: AI-assisted drafting, each verified by the author (Vinit Kumar) against the paper. Paper 1 (`2023.acl-short.1`) was also used during development.
+
+These runs used the earlier comment rule, under which only weaknesses needed a verbatim quote from the section. Since 2026-12-06, strengths and suggestions also need a verbatim quote, and generic praise or suggestions to add a section the paper already has are rejected. Headings that start with a section name (for example "Introduction and Related Work") are now classed by that name. New runs are therefore not directly comparable with the table.
 
 With the reranker on (newest run, `eval/results/2026-12-05T2000_llama3.json`, n = 4 papers) compared with the previous llama3 run: the found count stayed at 2 of 11, but the found set changed. It gained `p20-limitations-scope` and lost `p110-dataset-licence`: the licence check is now wrongly `not_applicable` ("No artifacts are used or released"), though the paper releases a dataset. Extra (unmatched) issues fell by a third, from 42 to 28. The judge flagged 2–3 contradictions per paper. No section failed and no fallback model was used.
 

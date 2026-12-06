@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import operator
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from pydantic import BaseModel
 
@@ -33,6 +33,7 @@ class SectionTask(TypedDict):
     section: Section
     venue: str
     check_ids: list[str]
+    paper_sections: NotRequired[list[str]]  # canonical names of every section in the paper
 
 
 class SectionOutcome(BaseModel):

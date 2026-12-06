@@ -50,11 +50,14 @@ def retrieve_guidelines(section: Section, store: GuidelineStore, k: int) -> list
 
 
 def review_section_text(section: Section, passages: list[RetrievedPassage], venue: str,
-                        deps: GraphDeps, llm=None) -> tuple[SectionReview, list[RejectedComment]]:
-    """The review with only usable comments, plus the comments rejected from the final answer."""
+                        deps: GraphDeps, llm=None,
+                        paper_sections: frozenset[str] = frozenset()) -> tuple[SectionReview, list[RejectedComment]]:
+    """The review with only usable comments, plus the comments rejected from the final answer.
+    `paper_sections` (canonical names) lets validation reject suggestions to add a section that exists."""
     system, user = review_messages(section, passages, venue)
     ctx = OutputContext(section_text=section.text,
-                        allowed_chunk_ids=frozenset(p.chunk.chunk_id for p in passages))
+                        allowed_chunk_ids=frozenset(p.chunk.chunk_id for p in passages),
+                        paper_sections=paper_sections)
     review = structured_call(llm or deps.llm, SectionReview, system, user, settings=deps.settings,
                              validate=lambda r: validate_review(r, ctx))
     split = split_review(review, ctx)
@@ -143,7 +146,8 @@ def review_section_node(task: SectionTask, deps: GraphDeps, runtime=None) -> dic
         try:
             status("reviewing")
             try:
-                review, rejected = review_section_text(section, passages, venue, deps, llm)
+                review, rejected = review_section_text(section, passages, venue, deps, llm,
+                                                       frozenset(task.get("paper_sections", ())))
             except (LLMOutputError, PromptTooLongError) as e:
                 errors.append(f"review: {e}")
             if checks:

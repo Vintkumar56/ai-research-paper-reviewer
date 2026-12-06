@@ -40,9 +40,11 @@ def parse_node(state: ReviewState, deps: GraphDeps) -> dict:
     return {"paper": parse_paper(Path(state["file_path"]))}
 
 
-def plan_task(section: Section, venue: str, checklist: Checklist) -> SectionTask:
+def plan_task(section: Section, venue: str, checklist: Checklist,
+              paper_sections: list[str] | tuple[str, ...] = ()) -> SectionTask:
     return {"section": section, "venue": venue,
-            "check_ids": [c.id for c in checks_for_section(checklist, section)]}
+            "check_ids": [c.id for c in checks_for_section(checklist, section)],
+            "paper_sections": list(paper_sections)}
 
 
 @timed("plan")
@@ -52,7 +54,9 @@ def plan_node(state: ReviewState, deps: GraphDeps) -> dict:
     venue = state["venue"]
     checklist = deps.checklist_for(venue)
     sections = [s for s in state["paper"].sections if s.name not in NOT_REVIEWED and s.text.strip()]
-    plan = [plan_task(s, venue, checklist) for s in fit_to_budget(sections, deps.settings.section_token_budget)]
+    names = sorted({s.name for s in state["paper"].sections})
+    plan = [plan_task(s, venue, checklist, names)
+            for s in fit_to_budget(sections, deps.settings.section_token_budget)]
     write = _writer()
     for t in plan:
         write({"node": "plan", "section": t["section"].label,

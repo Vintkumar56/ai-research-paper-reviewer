@@ -1155,6 +1155,17 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - **Bug:** "1 Introduction and Related Work" was canonicalised as `related_work`, because the keyword "related work" is checked before "introduction" and matches anywhere in the heading. As a result, IEEE-STRUCT-02 falsely failed, and the plan marked the section "review only", skipping IEEE-PRES-05/06.
   - **Fix:** `canonical_name` first checks whether the heading starts with a section name: introduction, related work/background/prior work, method, experiment/result/evaluation, discussion, conclusion, limitation, ethic, acknowledg, reference/bibliography, appendix/supplementary or abstract. Only then does it fall back to the old keyword pass. Model words ("model", "approach") stay in the keyword pass.
   - **Effect on the eval papers:** acl2023-short-110's section 1 is now `introduction` (it was `related_work`); the other three papers are unchanged. This changes behaviour after the measured eval runs.
+- **2026-12-06 · C5 fix 2: one comment rule for all kinds (owner).**
+  - Strengths and suggestions now follow the weakness rule:
+    - A verbatim `paper_quote` from the section, or the comment is rejected as `no_quote`.
+    - No "could benefit from more …" (`generic`).
+  - New for every kind, also `generic`:
+    - Generic praise ("clean and easy to read", "well written", "easy to follow", "well organized", "clear and concise").
+    - A suggestion to add a section the paper already has ("consider adding a brief abstract" when there is an abstract). The planner now passes the paper's canonical section names in `SectionTask.paper_sections`.
+  - Rejections are counted and shown as before; the reasons are unchanged and the detail names the kind.
+  - The review prompt states the rule.
+  - **This changes behaviour after the measured eval runs.** Every paper-eval result in the README used the earlier rule (only weaknesses needed a quote), and the README says so; new runs are not directly comparable.
+  - One older test changed to the new rule: `test_strengths_and_suggestions_may_have_no_quote` became `test_strengths_and_suggestions_need_a_quote_too`.
 
 ## Risks & open questions
 
