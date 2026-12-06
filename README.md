@@ -2,7 +2,18 @@
 
 Checks a research paper against one venue's author guidelines (IEEE conference, ACM conference or ACL Rolling Review) and writes a report with checklist verdicts, section comments and a score. Everything runs on your own machine: llama3 through Ollama, a FAISS index of guideline passages, and a Streamlit app or a command line.
 
-Built with AI-assisted development (Claude Code); design decisions, checklist review and evaluation are by the author.
+Built with AI-assisted development (Claude Code); design decisions, checklist review and evaluation are by the author (Vinit Kumar).
+
+## At a glance
+
+- A local RAG + LangGraph reviewer for IEEE, ACM and ARR author guidelines: llama3 via Ollama, a FAISS guideline index and a cross-encoder reranker, with no cloud service.
+- The cross-encoder reranker raised hit@4 on section-excerpt retrieval queries from 0.444 to 0.778 (n = 9).
+- The paper eval finds 2–3 of 11 owner-verified issues with llama3 8B. The main limitation is that small local models pass checks too easily: in the newest run, 5 of the 9 missed issues had their check judged pass.
+- 349 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
+
+## Demo
+
+Screenshots will be added in `docs/img/` (the app during a review, and a finished report).
 
 ## What it does
 
@@ -134,7 +145,7 @@ All numbers below are read from the named results files; tests check that the RE
 | Model comparison | qwen2.5:7b | `f5c8dc5` | stemmed | 0 | 11 | 76 | `eval/results/2026-12-05T1630_qwen2.5-7b.json` |
 | With the cross-encoder reranker | llama3 | `f28bdf3` | stemmed | 2 | 9 | 28 | `eval/results/2026-12-05T2000_llama3.json` |
 
-All runs: n = 4 papers (ACL 2023 short papers, CC BY 4.0, venue ARR), 11 owner-verified expected issues. Note: "AI-assisted drafting of expected issues, each verified by me against the paper." Paper 1 (`2023.acl-short.1`) was also used during development.
+All runs: n = 4 papers (ACL 2023 short papers, CC BY 4.0, venue ARR), 11 owner-verified expected issues. Expected issues: AI-assisted drafting, each verified by the author (Vinit Kumar) against the paper. Paper 1 (`2023.acl-short.1`) was also used during development.
 
 With the reranker on (newest run, `eval/results/2026-12-05T2000_llama3.json`, n = 4 papers) compared with the previous llama3 run: the found count stayed at 2 of 11, but the found set changed. It gained `p20-limitations-scope` and lost `p110-dataset-licence`: the licence check is now wrongly `not_applicable` ("No artifacts are used or released"), though the paper releases a dataset. Extra (unmatched) issues fell by a third, from 42 to 28. The judge flagged 2–3 contradictions per paper. No section failed and no fallback model was used.
 
@@ -157,7 +168,7 @@ The reranker helps most on section excerpts and costs a little on plain question
 
 ### Citation faithfulness: does the cited passage support the comment?
 
-30 (review comment, cited guideline passage) pairs from the saved paper-eval reports: all 19 llama3 comment citations plus a seeded random 11 of the 50 from qwen2.5:7b. Each pair is labelled supports, partly or does_not_support, with the model hidden while labelling (`eval/retrieval/faithfulness.yaml`). The first-pass labels were suggested by Claude in the chat app, blind to the model, and I reviewed each one. Counts per model (`eval/results/faithfulness_2026-12-05T1956.json`), not pooled:
+30 (review comment, cited guideline passage) pairs from the saved paper-eval reports: all 19 llama3 comment citations plus a seeded random 11 of the 50 from qwen2.5:7b. Each pair is labelled supports, partly or does_not_support, with the model hidden while labelling (`eval/retrieval/faithfulness.yaml`). The first-pass labels were suggested by Claude in the chat app, blind to the model, and the author reviewed each one. Counts per model (`eval/results/faithfulness_2026-12-05T1956.json`), not pooled:
 
 | Model | n | supports | partly | does_not_support |
 |---|---|---|---|---|
@@ -201,7 +212,10 @@ The other three papers of the reranker run (acl2023-short-1, -20 and -60) are no
 
 ## Licence and credits
 
-This repository has no licence file yet.
+The code is under the MIT licence (see `LICENSE`, copyright 2026 Vinit Kumar). That licence covers the code only:
+
+- The papers in `eval/papers/` are CC BY 4.0 by their authors (see `eval/papers/SOURCES.md`).
+- The official guideline texts are not redistributed here; the checklists paraphrase them and cite their sources.
 
 - Models: Meta Llama 3 (via Ollama, Meta Llama 3 Community License); `sentence-transformers/all-MiniLM-L6-v2` and `cross-encoder/ms-marco-MiniLM-L6-v2` (Apache-2.0).
 - Libraries: LangGraph, LangChain Ollama, sentence-transformers, FAISS, Streamlit, PyMuPDF / pymupdf4llm, python-docx, Pydantic.

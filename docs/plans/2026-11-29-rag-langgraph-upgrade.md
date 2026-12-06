@@ -1142,6 +1142,15 @@ Dated entries for changes approved by the owner after the plan was written. Newe
     - The eval runner records no per-paper wall clock, so those rows say "sum of steps".
     - The licence section says plainly that there is no licence file yet. Choosing one is the owner's call.
     - The owner's development line, in the README's third person: "Built with AI-assisted development (Claude Code); design decisions, checklist review and evaluation are by the author."
+- **2026-12-06 · README review (owner).**
+  - **Voice:** the README says "the author (Vinit Kumar)" throughout, including the expected-issues note and the faithfulness labelling line. The quoted `Note: "..."` form is gone.
+  - **"At a glance"** added, with every number tested against the results files:
+    - Excerpt hit@4 0.444 → 0.778 (n = 9).
+    - 2–3 of 11 issues found.
+    - In `2026-12-05T2000_llama3`, 5 of the 9 missed issues had their check judged pass (1 more was `not_applicable`). This backs the owner's "small local models pass checks too easily".
+    - The test count comes from `pytest --collect-only`: 349 after this change's 6 new README tests (the owner wrote 343, the count before them).
+  - **MIT `LICENSE`** (copyright 2026 Vinit Kumar), for the code only. `eval/papers/` stay CC BY 4.0 by their authors, and the guideline texts are not redistributed.
+  - **"Demo" placeholder** for the C5 screenshots in `docs/img/`.
 
 ## Risks & open questions
 
