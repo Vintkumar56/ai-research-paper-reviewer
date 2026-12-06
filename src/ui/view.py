@@ -146,6 +146,18 @@ def verdict_counts(checks: list[dict]) -> list[dict]:
     return list(rows.values())
 
 
+KIND_BADGES = {
+    "strength": ("green", "thumb_up", "Strength"),
+    "weakness": ("red", "flag", "Weakness"),
+    "suggestion": ("blue", "lightbulb", "Suggestion"),
+}
+
+
+def kind_badge(kind: str) -> str:
+    color, icon, text = KIND_BADGES.get(kind, ("gray", "chat", kind.capitalize()))
+    return f":{color}-badge[:material/{icon}: {text}]"
+
+
 @dataclass(frozen=True)
 class StatusBadge:
     label: str

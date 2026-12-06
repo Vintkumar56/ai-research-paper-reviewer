@@ -33,6 +33,8 @@ from src.ui.view import (  # noqa: E402
     checks_rows,
     guideline_text,
     index_statuses,
+    kind_badge,
+    md_escape,
     score_cards,
     section_title,
     sidebar_badges,
@@ -230,8 +232,8 @@ def checks_tab(report: dict) -> None:
 
 
 def comments_tab(report: dict) -> None:
-    st.caption("Section comments are not scored. A weakness needs a verbatim quote from the section and a "
-               "concrete problem; other comments were rejected.")
+    st.caption("Section comments are not scored. Every comment needs a verbatim quote from the section and "
+               "must be specific to this paper; other comments were rejected.")
     for s in report["sections"]:
         with st.expander(section_title(s)):
             for err in s["errors"]:
@@ -239,11 +241,12 @@ def comments_tab(report: dict) -> None:
             if not s["comments"] and not s["errors"]:
                 st.write("No comments.")
             for c in s["comments"]:
-                st.markdown(f"**{c['kind'].capitalize()}.** {c['text']}")
-                if c.get("paper_quote"):
-                    st.markdown(f"> {c['paper_quote']}")
-                if c.get("citation"):
-                    st.caption(f"Guideline: {guideline_text(c)}")
+                with st.container(border=True):
+                    st.markdown(f"{kind_badge(c['kind'])} {md_escape(c['text'])}")
+                    if c.get("paper_quote"):
+                        st.markdown(f"> {md_escape(c['paper_quote'])}")
+                    if guideline_text(c):
+                        st.caption(f":material/menu_book: {md_escape(guideline_text(c))}")
             if s.get("rejected_comments"):
                 reasons = ", ".join(r["reason"] for r in s["rejected_comments"])
                 st.caption(f"Rejected: {len(s['rejected_comments'])} ({reasons})")

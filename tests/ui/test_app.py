@@ -158,6 +158,13 @@ def test_unverified_and_na_are_listed_as_badges(ollama_up, indexes_ok):
     assert any(m.startswith("**Unverified:**") and "-badge[" in m for m in md)
 
 
+def test_section_comments_have_kind_badges_quotes_and_citations(ollama_up, indexes_ok):
+    at = _run(result={"report_json": sample_report(), "report_markdown": "# r", "file_name": "paper.pdf"})
+    md = _md(at, at.main)
+    assert any(m.startswith(":green-badge[:material/thumb_up: Strength]") for m in md)
+    assert any(m.startswith("> ") for m in md)
+
+
 def test_sidebar_shows_status_badges_including_reranker(ollama_up, indexes_ok):
     at = _run()
     md = _md(at, at.sidebar)

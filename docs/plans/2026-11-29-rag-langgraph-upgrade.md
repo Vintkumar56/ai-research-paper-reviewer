@@ -1189,6 +1189,13 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - One badge each for: Ollama (green "Ollama Â· llama3", or red "Ollama offline"), each index (green "IEEE Â· 39 chunks", orange "stale", red "missing") and the reranker (green "Reranker on", grey "Reranker off").
   - Each badge has an icon and a text state, so colour is never the only cue. A badge that needs action shows its message as a caption under it: the Ollama error, or the index rebuild command.
   - One caption line keeps the context size and embedding model. The model name is already in the Ollama badge.
+- **2026-12-06 Â· C5 fix 11: section comments as tidy rows (owner).**
+  - Each comment is a bordered row:
+    - a kind badge with an icon and the word (green Strength, red Weakness, blue Suggestion);
+    - the comment text;
+    - the paper quote as a Markdown block quote;
+    - the guideline citation as a small caption with a book icon.
+  - Model text is Markdown-escaped. The expander title still gives the comment, rejected and error counts.
 
 ## Risks & open questions
 

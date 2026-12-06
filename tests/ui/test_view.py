@@ -97,6 +97,14 @@ def test_verdict_counts_per_category_from_the_checks():
     ]
 
 
+def test_comment_kind_badges_carry_text():
+    from src.ui.view import kind_badge
+
+    assert kind_badge("strength") == ":green-badge[:material/thumb_up: Strength]"
+    assert kind_badge("weakness") == ":red-badge[:material/flag: Weakness]"
+    assert kind_badge("suggestion") == ":blue-badge[:material/lightbulb: Suggestion]"
+
+
 def test_sidebar_badges_for_ollama_indexes_and_reranker():
     from src.ui.view import IndexStatus, sidebar_badges
 
