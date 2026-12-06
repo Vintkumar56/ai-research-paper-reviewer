@@ -53,9 +53,10 @@ def test_app_renders_without_exception(ollama_up, indexes_ok):
     assert not at.exception
 
 
-def test_venue_selector_has_three_venues(ollama_up, indexes_ok):
+def test_venue_picker_has_three_venues(ollama_up, indexes_ok):
     at = _run()
-    assert at.selectbox[0].options == ["IEEE", "ACM", "ARR"]
+    assert at.segmented_control[0].options == ["IEEE", "ACM", "ARR"]
+    assert at.segmented_control[0].value == "IEEE"
 
 
 def test_sidebar_shows_ollama_down_message(monkeypatch, indexes_ok):
@@ -121,6 +122,27 @@ def test_summary_shows_judge_flags_and_review_plan(ollama_up, indexes_ok):
     plan = at.table[0].value
     assert list(plan["Section"]) == ["Abstract", "2 Methods (part 1/2)"]
     assert list(plan["Checks"]) == ["(review only)", "ARR-REPRO-02, ARR-REPRO-03"]
+
+
+# --- C5 design -----------------------------------------------------------------------------------
+
+def _md(at, where=None) -> list[str]:
+    return [m.value for m in (where or at).markdown]
+
+
+def test_compact_header_with_badges_for_the_selected_venue(ollama_up, indexes_ok):
+    at = _run()
+    assert [t.value for t in at.title] == ["Research paper reviewer"]
+    md = _md(at, at.main)
+    assert any("Local · llama3" in m for m in md) and any("RAG + LangGraph" in m for m in md)
+    assert any("IEEE conference" in m for m in md)
+    at.segmented_control[0].set_value("ARR").run()
+    assert any("ACL Rolling Review" in m for m in _md(at, at.main))
+
+
+def test_review_button_is_the_primary_action(ollama_up, indexes_ok):
+    at = _run()
+    assert at.button[0].label == "Review" and at.button[0].proto.type == "primary"
 
 
 def test_progress_status_stays_expanded_while_running(monkeypatch, ollama_up, indexes_ok):

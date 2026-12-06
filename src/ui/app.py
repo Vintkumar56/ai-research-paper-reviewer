@@ -22,6 +22,7 @@ from src.cli import default_deps  # noqa: E402
 from src.config import VENUES, load_settings  # noqa: E402
 from src.graph.build import build_graph, stream_review  # noqa: E402
 from src.llm.client import OllamaUnavailableError, check_ollama  # noqa: E402
+from src.llm.prompts import VENUE_NAMES  # noqa: E402
 from src.parsing.extract import SUPPORTED_SUFFIXES, ExtractionError  # noqa: E402
 from src.rag.store import IndexMissingError, StaleIndexError  # noqa: E402
 from src.report import timing_summary  # noqa: E402
@@ -63,6 +64,33 @@ def sidebar(settings, deps) -> bool:
                    f"Context: {settings.num_ctx} tokens  \n"
                    f"Embeddings: {settings.embed_model} on CPU")
     return ready
+
+
+def header(venue: str) -> None:
+    st.title("Research paper reviewer", icon=":material/fact_check:")
+    st.caption("Checks a paper against a venue's author guidelines with a local LLM. Every finding cites "
+               "its guideline source and a quote from the paper.")
+    with st.container(horizontal=True, gap="xsmall"):
+        st.badge("Local · llama3", icon=":material/computer:", color="primary")
+        st.badge("RAG + LangGraph", icon=":material/hub:", color="violet")
+        st.badge(VENUE_NAMES.get(venue, venue.upper()), icon=":material/school:", color="gray")
+
+
+def input_card(ready: bool):
+    """Venue, upload and the Review button in one bordered card. Returns (venue, upload, clicked)."""
+    with st.container(border=True):
+        left, right = st.columns([1, 2], vertical_alignment="bottom")
+        with left:
+            venue_label = st.segmented_control("Venue", VENUE_OPTIONS, default="IEEE", required=True,
+                                               key="venue")
+            clicked_slot = st.empty()
+        with right:
+            upload = st.file_uploader("Paper", type=[s.lstrip(".") for s in SUPPORTED_SUFFIXES])
+        clicked = clicked_slot.button("Review", type="primary", icon=":material/play_arrow:",
+                                      width="stretch", disabled=not (ready and upload))
+        if not ready:
+            st.caption("Start Ollama to enable reviews (see the sidebar).")
+    return (venue_label or "IEEE").lower(), upload, clicked
 
 
 def run_review(upload, venue: str, settings) -> dict | None:
@@ -215,24 +243,18 @@ def results(result: dict) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Research Paper Reviewer", layout="wide")
+    st.set_page_config(page_title="Research Paper Reviewer", page_icon=":material/fact_check:", layout="wide")
     settings = load_settings()
     deps = default_deps(settings)
     ready = sidebar(settings, deps)
 
-    st.title("Research Paper Reviewer")
-    st.caption("Checks a paper against a venue's guidelines with a local LLM. Every finding cites its "
-               "guideline source and a quote from the paper.")
-
-    c1, c2 = st.columns([1, 3])
-    venue_label = c1.selectbox("Venue", VENUE_OPTIONS)
-    upload = c2.file_uploader("Paper", type=[s.lstrip(".") for s in SUPPORTED_SUFFIXES])
-    clicked = st.button("Review", type="primary", disabled=not (ready and upload))
-    if not ready:
-        st.caption("Start Ollama to enable reviews (see the sidebar).")
+    header_slot = st.container()  # filled after the venue picker so the badge shows the chosen venue
+    venue, upload, clicked = input_card(ready)
+    with header_slot:
+        header(venue)
 
     if clicked and upload:
-        result = run_review(upload, venue_label.lower(), settings)
+        result = run_review(upload, venue, settings)
         if result:
             st.session_state["result"] = result
 

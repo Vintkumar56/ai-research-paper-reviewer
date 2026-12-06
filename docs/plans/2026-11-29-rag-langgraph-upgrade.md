@@ -1173,6 +1173,10 @@ Dated entries for changes approved by the owner after the plan was written. Newe
 - **2026-12-06 Â· C5 fix 7: theme in `.streamlit/config.toml`, no custom CSS (owner).**
   - One accent, deep indigo `#3730a3` (7.4:1 on white, so white text on primary buttons is readable). Soft off-white page `#f6f7fb` with white `secondaryBackgroundColor`, so inputs and cards read as white panels. Subtle `#e1e4ee` borders, `baseRadius` 10px, and verdict colours (green pass, red fail, amber unverified, grey n/a) all at least 4.5:1 on white. A test checks these contrast ratios.
   - **Inter is self-hosted, not loaded from Google Fonts.** Loading it from Google would make the browser contact a cloud service, which contradicts "runs locally". The Latin subset (48 KB, variable 400â€“700) and its OFL licence are in `src/ui/static/fonts/`, declared with `[[theme.fontFaces]]` and `server.enableStaticServing`. Streamlit serves the `static/` folder next to the app script, which is why the folder is under `src/ui/`. The README licence section names the font.
+- **2026-12-06 Â· C5 fix 8: compact header and one input card (owner).**
+  - The header has the app name with a Material icon, a one-line description, and three badges: "Local Â· llama3", "RAG + LangGraph" and the selected venue's full name. The venue badge follows the picker, because the header is placed in a container that is filled after the picker runs.
+  - The venue picker is now `st.segmented_control` (three options, so they stay visible instead of sitting in a dropdown). It sits beside the upload in one bordered card, with Review as a full-width primary button under the picker.
+  - The old test `test_venue_selector_has_three_venues` became `test_venue_picker_has_three_venues`.
 
 ## Risks & open questions
 
