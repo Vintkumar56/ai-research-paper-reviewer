@@ -40,5 +40,13 @@ data/vector_store/
 .DS_Store
 Thumbs.db
 
-# Stray file containing only the word "ollama" (accidental shell redirect)
-query
+# Official guideline documents (copyrighted; download locally, never commit)
+data/guidelines/raw/*
+!data/guidelines/raw/README.md
+
+# Unpublished papers used for eval
+eval/papers/private/
+
+# CLI review outputs (local runs)
+report.md
+report.json

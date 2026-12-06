@@ -1,0 +1,964 @@
+{
+ "schema_version": 1,
+ "notes": [
+  "Automated review by local llama3; verdicts can be wrong. Every point below links to its check and guideline source.",
+  "ARR checks assume an anonymized review version; camera-ready papers will fail anonymity checks by design."
+ ],
+ "venue": "arr",
+ "venue_name": "ACL Rolling Review (ARR)",
+ "model": "llama3",
+ "file": "acl2023-short-20.pdf",
+ "score": {
+  "overall": {
+   "score": 83.3,
+   "passed": 13,
+   "failed": 2,
+   "passed_weight": 25,
+   "applicable_weight": 30
+  },
+  "by_category": {
+   "structure": {
+    "score": 77.8,
+    "passed": 3,
+    "failed": 1,
+    "passed_weight": 7,
+    "applicable_weight": 9
+   },
+   "formatting": {
+    "score": 66.7,
+    "passed": 3,
+    "failed": 1,
+    "passed_weight": 6,
+    "applicable_weight": 9
+   },
+   "ethics_reproducibility": {
+    "score": 100.0,
+    "passed": 7,
+    "failed": 0,
+    "passed_weight": 12,
+    "applicable_weight": 12
+   }
+  },
+  "unverified": [
+   "ARR-STRUCT-04",
+   "ARR-REPRO-02",
+   "ARR-REPRO-06"
+  ],
+  "not_applicable": []
+ },
+ "checks": [
+  {
+   "check_id": "ARR-STRUCT-01",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found section 'Abstract' (114 words)",
+   "evidence_quote": "",
+   "evidence_section": "Abstract",
+   "guideline_chunk_id": "arr:ARR-STRUCT-01",
+   "rule": "The paper includes an abstract.",
+   "citation": "data/guidelines/checklists/arr.yaml § Abstract"
+  },
+  {
+   "check_id": "ARR-FORMAT-01",
+   "category": "formatting",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "abstract has 114 words; limit 200",
+   "evidence_quote": "",
+   "evidence_section": "Abstract",
+   "guideline_chunk_id": "arr:ARR-FORMAT-01",
+   "rule": "The abstract has no more than 200 words.",
+   "citation": "data/guidelines/checklists/arr.yaml § Abstract"
+  },
+  {
+   "check_id": "ARR-STRUCT-02",
+   "category": "structure",
+   "weight": 3,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found section 'Limitations' (104 words)",
+   "evidence_quote": "",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-STRUCT-02",
+   "rule": "The paper has a section titled \"Limitations\" (papers without one are desk rejected).",
+   "citation": "data/guidelines/checklists/arr.yaml § Limitations (required section)"
+  },
+  {
+   "check_id": "ARR-STRUCT-03",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found 20 reference(s); need at least 1",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-STRUCT-03",
+   "rule": "The paper has a reference list for the prior and related work it uses.",
+   "citation": "data/guidelines/checklists/arr.yaml § Citations"
+  },
+  {
+   "check_id": "ARR-STRUCT-05",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "fail",
+   "rationale": "found section 'Acknowledgments'",
+   "evidence_quote": "",
+   "evidence_section": "Acknowledgments",
+   "guideline_chunk_id": "arr:ARR-STRUCT-05",
+   "rule": "The review version has no Acknowledgments section.",
+   "citation": "data/guidelines/checklists/arr.yaml § Acknowledgments"
+  },
+  {
+   "check_id": "ARR-STRUCT-04",
+   "category": "structure",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: Limitations (verdict ARR-STRUCT-04: paper_quote 'Our method is limited in several ways. First, it focuses on information that is ' does not appear verbatim in the section. …)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-STRUCT-04",
+   "rule": "The Limitations section only discusses limitations of the work already presented; it adds no new experiments, figures, methods or results.",
+   "citation": "data/guidelines/checklists/arr.yaml § Limitations (required section)"
+  },
+  {
+   "check_id": "ARR-ETHICS-01",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The limitations name the strong assumptions behind the results and how far the claims reach.",
+   "evidence_quote": "Our method is limited in several ways. First, it focuses on information that is explicitly missing, and does not discuss information that is inaccurate or incomplete in other ways. Second, it only asks one follow-up question and does not address multi-turn dialogue about a student answer, or ...",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-ETHICS-01",
+   "rule": "The limitations name the strong assumptions behind the results and how far the claims reach (e.g. how many datasets, languages or runs were tested).",
+   "citation": "data/guidelines/checklists/arr.yaml § A1. Limitations"
+  },
+  {
+   "check_id": "ARR-ETHICS-02",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The paper discusses possible risks of the work, such as misuse, harm, environmental cost, fairness, privacy or security concerns.",
+   "evidence_quote": "We consider the task of question generation in a novel setting where there is an information gap between speakers, and the gap-focused questions (GFQs) aim to reduce this gap. Building on advances in question generation and question answering, we show how to generate useful GFQs that meet several  [",
+   "evidence_section": "6 Conclusion",
+   "guideline_chunk_id": "arr:ARR-ETHICS-02",
+   "rule": "The paper discusses possible risks of the work, such as misuse, harm, environmental cost, fairness, privacy or security concerns.",
+   "citation": "data/guidelines/checklists/arr.yaml § A2. Risks"
+  },
+  {
+   "check_id": "ARR-ANON-01",
+   "category": "formatting",
+   "weight": 3,
+   "method": "llm",
+   "verdict": "fail",
+   "rationale": "The authors' names and affiliations are listed.",
+   "evidence_quote": "Roni Rabin**<sup>1</sup> **Alexandre Djerbetian**<sup>1</sup> **Roee Engelberg**<sup>1</sup><sup>_,_2</sup> **Lidan Hackmon**<sup>1</sup> **Gal Elidan**<sup>1</sup><sup>_,_3</sup> **Reut Tsarfaty**<sup>1</sup><sup>_,_4</sup> **Amir Globerson**<sup>1</sup><sup>_,_5</sup> ",
+   "evidence_section": "Front matter",
+   "guideline_chunk_id": "arr:ARR-ANON-01",
+   "rule": "The review version does not name the authors or their affiliations.",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-ANON-02",
+   "category": "formatting",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "Citations of the authors' own earlier work are written in the third person.",
+   "evidence_quote": "Several works have focused on the problem of follow-up question generation in dialogues.",
+   "evidence_section": "2 Related work",
+   "guideline_chunk_id": "arr:ARR-ANON-02",
+   "rule": "Citations of the authors' own earlier work are written in the third person (\"Smith showed\"), not in a way that reveals who the authors are (\"we previously showed\").",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-ANON-03",
+   "category": "formatting",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The evaluation dataset is anonymized and accessible to reviewers.",
+   "evidence_quote": "We release this evaluation dataset to the public, it is available here.",
+   "evidence_section": "5 Experiments",
+   "guideline_chunk_id": "arr:ARR-ANON-03",
+   "rule": "Links to code, data or other material are anonymized and accessible to reviewers; no download-tracking file hosts (e.g. Dropbox) or \"available on request\" resources are relied on.",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-REPRO-01",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The dataset is credited to its creators, with the version used.",
+   "evidence_quote": "We use the _SNLI Dataset_ (Bowman et al., 2015) where a Natural language inference (NLI) pair contains two sentences denoting a premise and a hypothesis, and the relation between them can be _entailment_ , _contradiction_ and _neutral_ .",
+   "evidence_section": "5 Experiments",
+   "guideline_chunk_id": "arr:ARR-REPRO-01",
+   "rule": "Datasets, code or models taken from others are credited to their creators, with the version used. Not applicable if no existing artifacts are used.",
+   "citation": "data/guidelines/checklists/arr.yaml § B1. Citing artifact creators"
+  },
+  {
+   "check_id": "ARR-REPRO-02",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: Appendices (verdict ARR-REPRO-02: paper_quote 'The data is licensed under a Creative Commons Attribution-ShareAlike 4.0 Interna' does not appear verbatim in the section. C…)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-REPRO-02",
+   "rule": "The licence or terms of use of each artifact used or released are stated. Not applicable if no artifacts are used or released.",
+   "citation": "data/guidelines/checklists/arr.yaml § B2. Licences and terms of use"
+  },
+  {
+   "check_id": "ARR-REPRO-03",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The data is documented, including its language and domain and the number of examples in each train / dev / test split.",
+   "evidence_quote": "We do not use any data for training, and apply our model to the test partition of the SNLI dataset.",
+   "evidence_section": "5 Experiments",
+   "guideline_chunk_id": "arr:ARR-REPRO-03",
+   "rule": "The data is documented, including its language and domain and the number of examples in each train / dev / test split. Not applicable if no datasets are used.",
+   "citation": "data/guidelines/checklists/arr.yaml § B5-B6. Artifact documentation and statistics"
+  },
+  {
+   "check_id": "ARR-REPRO-04",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "Model sizes, compute used, and hardware are reported.",
+   "evidence_quote": "We are now ready to describe our approach for generating GFQs. The model generates an ordered set of possible follow-up questions _QG_ via the following steps, which roughly correspond to the desired criteria described in §3: **Step 1: Generate answerable questions (P1).** Using the constituency ...",
+   "evidence_section": "4 The GFQs Generation approach",
+   "guideline_chunk_id": "arr:ARR-REPRO-04",
+   "rule": "For computational experiments, the paper reports model sizes (parameter counts), the compute used (e.g. GPU hours) and the hardware. Not applicable if there are no computational experiments.",
+   "citation": "data/guidelines/checklists/arr.yaml § C1. Parameters and compute budget"
+  },
+  {
+   "check_id": "ARR-REPRO-05",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "Experimental setup and hyperparameters are described.",
+   "evidence_quote": "We are now ready to describe our approach for generating GFQs. The model generates an ordered set of possible follow-up questions _QG_ via the following steps, which roughly correspond to the desired criteria described in §3: **Step 1: Generate answerable questions (P1).** Using the constituency ...",
+   "evidence_section": "4 The GFQs Generation approach",
+   "guideline_chunk_id": "arr:ARR-REPRO-05",
+   "rule": "The experimental setup is described, including the hyperparameter search, the chosen values and which data split was used for tuning (not the test set). Not applicable if there are no computational experiments.",
+   "citation": "data/guidelines/checklists/arr.yaml § C2. Experimental setup and hyperparameters"
+  },
+  {
+   "check_id": "ARR-REPRO-06",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: 5 Experiments (verdict ARR-REPRO-06: paper_quote 'We present annotators with TC, TS and a candidate GFQ q and ask them to provide ' does not appear verbatim in the section. C…)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-REPRO-06",
+   "rule": "Reported results say whether they come from a single run or are aggregated (mean, max over seeds), ideally with error bars or other summary statistics.",
+   "citation": "data/guidelines/checklists/arr.yaml § C3. Descriptive statistics"
+  },
+  {
+   "check_id": "ARR-ETHICS-03",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The paper reports how annotators were recruited and paid, and how consent was obtained.",
+   "evidence_quote": "Annotators were paid by the hour, and recruited as contractors for a variety of annotating projects by our team and related teams. The annotators are all native English speakers (from Canada and the US). They are also aware of the way in which the information will be used. There are no special ethi",
+   "evidence_section": "Appendices",
+   "guideline_chunk_id": "arr:ARR-ETHICS-03",
+   "rule": "If human annotators or participants were involved, the paper reports how they were recruited and paid, how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.",
+   "citation": "data/guidelines/checklists/arr.yaml § D. Human annotators and participants"
+  }
+ ],
+ "sections": [
+  {
+   "label": "Front matter",
+   "name": "front_matter",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief overview of the paper's contributions and significance to the introduction.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The paper's title and author list are clear and well-formatted.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The paper's formatting and layout are clean and easy to read.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section lacks information about the number of parameters in the models used, the total computational budget, and computing infrastructure used.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not report the language of any language data, even for commonly-used benchmarks.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide documentation of the artifacts, such as coverage of domains, languages, and linguistic phenomena, demographic groups represented.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "Abstract",
+   "name": "abstract",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The abstract provides a clear and concise overview of the paper's topic and contributions.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The abstract effectively highlights the importance of the problem and the novelty of the proposed approach.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding more context about the significance of the problem and the potential impact of the proposed solution.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The abstract provides a clear and concise definition of the task and the desired aspects of a good GFQ.",
+     "paper_quote": "We define the task, highlight key desired aspects of a good GFQ, and propose a model that satisfies these.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The abstract could benefit from more clarity on the specific contributions of the proposed model.",
+     "paper_quote": "We propose a model that satisfies these.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'We propose a model that satisfies these.' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The abstract does not explicitly mention the evaluation methodology or the results.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "1 Introduction",
+   "name": "introduction",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear introduction to the problem of generating gap-focused questions and motivates the need for such a task.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors provide a concise overview of the related work in dialogue learning and question generation, highlighting the gap in the current research.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a more detailed explanation of the formal traditional approach to representing the dialogic information gap, as mentioned in the section.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section provides a clear outline of the process for generating gap-focused questions, as shown in Figure 1.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a clearer explanation of the desiderata for gap-focused questions, particularly Grice's maxims.",
+     "paper_quote": "For example, the maxim of quantity states that speakers are economic and do not communicate what is already known.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'For example, the maxim of quantity states that speakers are economic and do not ' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a more detailed description of the SNLI dataset and the evaluation process used to assess the model's performance.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "2 Related work",
+   "name": "related_work",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear overview of the related work in the field of follow-up question generation.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors provide a thorough review of the existing literature, highlighting the differences between their approach and previous works.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a more detailed explanation of how the proposed approach addresses the limitations of previous works.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a clearer distinction between the different types of follow-up questions.",
+     "paper_quote": "Another class of follow-up questions are clarification ones (Rao and Daumé III, 2018), which can also be viewed as a special case of inquisitive questions.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'Another class of follow-up questions are clarification ones (Rao and Daumé III, ' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a more detailed explanation of the novel explanation mechanism of why the student text is entailed by the source text.",
+     "paper_quote": "The GFQ output can be viewed as a novel explanation mechanism of why the student text is entailed by the source text, as it explicitly refers to the gap between these texts.",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a clearer explanation of how the proposed approach addresses the challenge of explainable NLI.",
+     "paper_quote": "Our task can be viewed as the inverse of the knowledge grounding task, and our particular focus is on the questions generated rather than just pointing to information gaps.",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "3 Criteria for Gap-Focused Questions",
+   "name": "other",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear and concise overview of the desired properties of gap-focused questions.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The use of Grice's maxims (relevance, quantity, and manner) to justify the desired properties is a strong point.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not explicitly state how the model generates gap-focused questions that satisfy these desiderata.",
+     "paper_quote": "We next identify desired properties for the generated questions, followed by a description of our model for generating gap-focused questions that satisfy these desiderata.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a concrete example to illustrate how the desired properties are applied in practice.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be helpful to provide more context about the importance of the information gap concept in natural language settings.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a clearer explanation of how the desired properties are related to the collaborative communication concepts.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "4 The GFQs Generation approach",
+   "name": "methods",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear and concise overview of the GFQs generation approach.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The use of specific models and components (e.g., constituency parser, question generation model) is well-explained.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding more context or motivation for the specific design choices made in the approach.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be helpful to provide more information on the performance of the approach, such as evaluation metrics or results.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from more clarity on the specific criteria for filtering questions in Step 2.",
+     "paper_quote": "We next wish to remove questions that are answerable by the student text _TS_ .",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from more detail on how the ranking of questions in Step 3 is implemented.",
+     "paper_quote": "To do so, let _R_ be all the answers to the questions in _QG_ .",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "5 Experiments",
+   "name": "experiments",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear and concise overview of the evaluation process and results.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The use of tables and figures to present the results is helpful in understanding the performance of the different generation methods.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a clearer explanation of the experimental setup and how the models were trained.",
+     "paper_quote": "We do not use any data for training, and apply our model to the test partition of the SNLI dataset.",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide sufficient information about the hyperparameter search process and the best-found values.",
+     "paper_quote": "We report the hyperparameter search process and the best-found values.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'We report the hyperparameter search process and the best-found values.' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "6 Conclusion",
+   "name": "conclusion",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The conclusion effectively summarizes the main contributions and future directions of the research.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding more context or background information to help readers understand the significance of the research and its potential impact.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The conclusion clearly outlines the potential for future work and its significance.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The conclusion effectively highlights the main contributions and future directions of the research.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The conclusion does not explicitly discuss the potential limitations or challenges of the proposed approach.",
+     "paper_quote": "This is a natural direction for future study, and we believe that the criteria and design choices we studied here will be significant in defining and evaluating such future work.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The conclusion could benefit from more explicit connections to the broader research landscape.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "Limitations",
+   "name": "limitations",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section clearly acknowledges the limitations of the study, which is important for transparency and credibility.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors provide specific examples of the limitations, which helps to clarify the scope of the study.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief discussion of the ethical implications of the study's limitations, as per the ARR Ethics Policy.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:cfp#7",
+     "citation": "data/guidelines/raw/arr/cfp.md § Ethics Policy"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not explicitly discuss the potential biases or risks associated with the study's limitations.",
+     "paper_quote": "Our approach makes somewhat restricted use of the student answer, and it will be better to generate questions that directly uptake information from the student text (Demszky et al., 2021).",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide a clear plan for addressing the limitations in future work, as per the ARR Responsible NLP Checklist.",
+     "paper_quote": "We leave the deep investigation of these for future work.",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#1",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § Guidelines for Answering Checklist Questions"
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from a clearer explanation of how the limitations affect the study's conclusions and potential applications.",
+     "paper_quote": "Our approach makes somewhat restricted use of the student answer, and it will be better to generate questions that directly uptake information from the student text (Demszky et al., 2021).",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "Acknowledgments",
+   "name": "acknowledgments",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear discussion of the ethical considerations and potential impacts of the work.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding more details about how the authors plan to mitigate the risks of generating truthful information and avoiding biases.",
+     "paper_quote": "Regarding risks, as with any NLP model, care must be taken in application, so that it generates truthful information, and does not introduce biases.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors demonstrate an understanding of the ethical considerations and potential impacts of their work.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not explicitly discuss the potential negative societal impacts of the work.",
+     "paper_quote": "Regarding risks, as with any NLP model, care must be taken in application, so that it generates truthful information, and does not introduce biases.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The authors provide a clear and concise discussion of the ethical considerations and potential impacts of their work.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section could benefit from more concrete examples of how the approach can be used to improve specific applications.",
+     "paper_quote": "In terms of impact, our approach can be used to improve a wide array of applications, including educational dialogue (e.g., reading comprehension), supportline bots, and automated fact checking.",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "Appendices",
+   "name": "appendix",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The paper provides clear guidelines for human annotators and participants.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:ARR-ETHICS-03",
+     "citation": "data/guidelines/checklists/arr.yaml § D. Human annotators and participants"
+    },
+    {
+     "kind": "strength",
+     "text": "The paper provides detailed information about the data collection process, including the recruitment and payment of annotators.",
+     "paper_quote": "Annotators were paid by the hour, and recruited as contractors for a variety of annotating projects by our team and related teams.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The paper does not provide sufficient information about the ethics review board and its exemption.",
+     "paper_quote": "There are no special ethical sensitivities in the collection process and thus it was exempt from an ethics review board.",
+     "guideline_chunk_id": "arr:ARR-ETHICS-03",
+     "citation": "data/guidelines/checklists/arr.yaml § D. Human annotators and participants"
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding more details about the ethics review board and its exemption to ensure transparency and accountability.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": []
+  }
+ ],
+ "comment_rejections": {
+  "total": 18,
+  "by_reason": {
+   "generic": 7,
+   "no_quote": 7,
+   "quote_not_in_section": 4
+  }
+ },
+ "references": [
+  "Samuel Bowman, Gabor Angeli, Christopher Potts, and Christopher D Manning. 2015. A large annotated corpus for learning natural language inference. In _Proceedings of the 2015 Conference on Empirical Methods in Natural Language Processing_ , pages 632–642.",
+  "Dorottya Demszky, Jing Liu, Zid Mancenido, Julie Cohen, Heather Hill, Dan Jurafsky, and Tatsunori B Hashimoto. 2021. Measuring conversational uptake: A case study on student-teacher interactions. In _Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers)_ , pages 1638– 1653.",
+  "H. P. Grice. 1975. Logic and conversation. In Peter Cole and Jerry L. Morgan, editors, _Syntax and Semantics: Vol. 3: Speech Acts_ , pages 41–58. Academic Press, New York.",
+  "Or Honovich, Roee Aharoni, Jonathan Herzig, Hagai Taitelbaum, Doron Kukliansy, Vered Cohen, Thomas Scialom, Idan Szpektor, Avinatan Hassidim, and Yossi Matias. 2022. True: Re-evaluating factual consistency evaluation. In _Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies_ , pages 3905—-3920.",
+  "Or Honovich, Leshem Choshen, Roee Aharoni, Ella Neeman, Idan Szpektor, and Omri Abend. 2021. Q2: Evaluating factual consistency in knowledgegrounded dialogues via question generation and question answering. In _Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing_ , pages 7856–7870.",
+  "Aikaterini-Lida Kalouli, Rita Sevastjanova, Valeria de Paiva, Richard Crouch, and Mennatallah ElAssady. 2020. XplaiNLI: Explainable natural language inference through visual analytics. In _Proceedings of the 28th International Conference on Computational Linguistics: System Demonstrations_ , pages 48–52, Barcelona, Spain (Online). International Committee on Computational Linguistics (ICCL).",
+  "Nikita Kitaev and Dan Klein. 2018. Constituency parsing with a self-attentive encoder. In _Proceedings of the 56th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)_ , pages 2676–2686, Melbourne, Australia. Association for Computational Linguistics.",
+  "Wei-Jen Ko, Te-yuan Chen, Yiyan Huang, Greg Durrett, and Junyi Jessy Li. 2020. Inquisitive question generation for high level text comprehension. In _Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)_ .",
+  "Julian Michael, Gabriel Stanovsky, Luheng He, Ido Dagan, and Luke S. Zettlemoyer. 2018. Crowdsourcing question-answer meaning representations. In _NAACL-HLT_ .",
+  "Jinjie Ni, Tom Young, Vlad Pandelea, Fuzhao Xue, and Erik Cambria. 2022. Recent advances in deep learning based dialogue systems: A systematic survey. _Artificial intelligence review_ , pages 1–101.",
+  "Valentina Pyatkin, Ayal Klein, Reut Tsarfaty, and Ido Dagan. 2020. QADiscourse - Discourse Relations as QA Pairs: Representation, Crowdsourcing and Baselines. In _Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)_ , pages 2804–2819, Online. Association for Computational Linguistics.",
+  "Valentina Pyatkin, Paul Roit, Julian Michael, Yoav Goldberg, Reut Tsarfaty, and Ido Dagan. 2021. Asking it all: Generating contextualized questions for any semantic role. In _Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing_ , pages 1429–1441, Online and Punta Cana, Dominican Republic. Association for Computational Linguistics.",
+  "Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee, Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li, and Peter J. Liu. 2020. Exploring the limits of transfer learning with a unified text-to-text transformer. _Journal of Machine Learning Research_ , 21(140):1–67.",
+  "Pranav Rajpurkar, Robin Jia, and Percy Liang. 2018. Know what you don’t know: Unanswerable questions for SQuAD. In _Proceedings of the 56th Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers)_ , pages 784– 789, Melbourne, Australia. Association for Computational Linguistics.",
+  "Pranav Rajpurkar, Jian Zhang, Konstantin Lopyrev, and Percy Liang. 2016. SQuAD: 100,000+ questions for machine comprehension of text. In _Proceedings of the 2016 Conference on Empirical Methods in Natural Language Processing_ , pages 2383–2392, Austin, Texas. Association for Computational Linguistics.",
+  "Sudha Rao and Hal Daumé III. 2018. Learning to ask good questions: Ranking clarification questions using neural expected value of perfect information. In _Proceedings of the 56th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)_ , pages 2737–2746.",
+  "Marzieh Saeidi, Max Bartolo, Patrick Lewis, Sameer Singh, Tim Rocktäschel, Mike Sheldon, Guillaume Bouchard, and Sebastian Riedel. 2018. Interpretation of natural language rules in conversational machine reading. In _EMNLP_ .",
+  "Thomas Scialom, Benjamin Piwowarski, and Jacopo Staiano. 2019. Self-attention architectures for answer-agnostic neural question generation. In _Proceedings of the 57th annual meeting of the Association for Computational Linguistics_ , pages 6027– 6032.",
+  "Robert Stalnaker. 2002. Common ground. _Linguistics and Philosophy_ , 25(5/6):701–721.",
+  "Zheng Zhang, Ryuichi Takanobu, Qi Zhu, MinLie Huang, and XiaoYan Zhu. 2020. Recent advances and challenges in task-oriented dialog systems. _Science China Technological Sciences_ , 63(10):2011– 2027."
+ ],
+ "timings": [
+  {
+   "node": "parse",
+   "label": "parse",
+   "seconds": 10.374,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "split_sections",
+   "label": "split_sections",
+   "seconds": 0.0,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "review_section",
+   "label": "Front matter",
+   "seconds": 51.689,
+   "lock_wait": 0.0,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Abstract",
+   "seconds": 29.267,
+   "lock_wait": 51.687,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "1 Introduction",
+   "seconds": 85.413,
+   "lock_wait": 29.267,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "2 Related work",
+   "seconds": 185.963,
+   "lock_wait": 85.419,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "3 Criteria for Gap-Focused Questions",
+   "seconds": 62.02,
+   "lock_wait": 185.969,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "4 The GFQs Generation approach",
+   "seconds": 581.842,
+   "lock_wait": 62.025,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "5 Experiments",
+   "seconds": 518.421,
+   "lock_wait": 581.849,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "6 Conclusion",
+   "seconds": 69.772,
+   "lock_wait": 518.434,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Limitations",
+   "seconds": 111.971,
+   "lock_wait": 69.787,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Acknowledgments",
+   "seconds": 36.305,
+   "lock_wait": 111.981,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "Appendices",
+   "seconds": 112.999,
+   "lock_wait": 36.306,
+   "llm_calls": 3
+  },
+  {
+   "node": "compliance",
+   "label": "compliance",
+   "seconds": 0.002,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "aggregate",
+   "label": "aggregate",
+   "seconds": 0.0,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  }
+ ],
+ "index": {
+  "venue": "arr",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dim": 384,
+  "count": 75,
+  "fingerprint": "d0de1f8b19b6306b289ac881b6b6819cb403fb71fa2605519d7eba28636e2939",
+  "built_at": "2026-11-29T07:42:15+00:00"
+ }
+}

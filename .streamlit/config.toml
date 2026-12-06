@@ -1,0 +1,46 @@
+[client]
+# Hides the Deploy button and developer menu entries; this is a local tool, not a deployed app.
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+# One accent colour (deep indigo), dark enough for white text on primary buttons (contrast 7.4:1).
+primaryColor = "#3730a3"
+linkColor = "#3730a3"
+# Soft off-white page; inputs, code and alerts sit on white so they read as cards.
+backgroundColor = "#f6f7fb"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#1b1f2e"
+borderColor = "#e1e4ee"
+dataframeBorderColor = "#e1e4ee"
+dataframeHeaderBackgroundColor = "#eef0f8"
+# Inter, self-hosted from src/ui/static/fonts (OFL licence there), so nothing is fetched from the internet.
+font = "Inter"
+headingFontWeights = [700, 600, 600, 600, 600, 600]
+baseRadius = "10px"
+buttonRadius = "8px"
+# Verdict and chart colours: green pass, red fail, amber unverified, grey n/a.
+greenColor = "#1a7f37"
+redColor = "#c62828"
+orangeColor = "#b45309"
+grayColor = "#5b6170"
+chartCategoricalColors = ["#1a7f37", "#c62828", "#d97706", "#8b93a5", "#3730a3"]
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-latin.woff2"
+weight = "400 700"
+
+[theme.sidebar]
+backgroundColor = "#eef0f7"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#1b1f2e"
+borderColor = "#dde1ec"
+
+[server]
+port = 8501
+address = "localhost"
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false

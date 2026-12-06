@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["ollama: needs a running Ollama with llama3 (skipped otherwise)"]
+addopts = "-ra"

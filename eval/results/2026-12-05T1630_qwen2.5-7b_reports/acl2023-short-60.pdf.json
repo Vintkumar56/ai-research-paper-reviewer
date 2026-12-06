@@ -1,0 +1,1009 @@
+{
+ "schema_version": 1,
+ "notes": [
+  "Automated review by local llama3; verdicts can be wrong. Every point below links to its check and guideline source.",
+  "ARR checks assume an anonymized review version; camera-ready papers will fail anonymity checks by design."
+ ],
+ "venue": "arr",
+ "venue_name": "ACL Rolling Review (ARR)",
+ "model": "qwen2.5:7b",
+ "file": "acl2023-short-60.pdf",
+ "score": {
+  "overall": {
+   "score": 90.5,
+   "passed": 9,
+   "failed": 1,
+   "passed_weight": 19,
+   "applicable_weight": 21
+  },
+  "by_category": {
+   "structure": {
+    "score": 81.8,
+    "passed": 4,
+    "failed": 1,
+    "passed_weight": 9,
+    "applicable_weight": 11
+   },
+   "formatting": {
+    "score": 100.0,
+    "passed": 2,
+    "failed": 0,
+    "passed_weight": 4,
+    "applicable_weight": 4
+   },
+   "ethics_reproducibility": {
+    "score": 100.0,
+    "passed": 3,
+    "failed": 0,
+    "passed_weight": 6,
+    "applicable_weight": 6
+   }
+  },
+  "unverified": [
+   "ARR-ANON-01",
+   "ARR-ANON-03"
+  ],
+  "not_applicable": [
+   "ARR-REPRO-01",
+   "ARR-REPRO-02",
+   "ARR-REPRO-03",
+   "ARR-REPRO-04",
+   "ARR-REPRO-05",
+   "ARR-ETHICS-03"
+  ]
+ },
+ "checks": [
+  {
+   "check_id": "ARR-STRUCT-01",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found section 'Abstract' (114 words)",
+   "evidence_quote": "",
+   "evidence_section": "Abstract",
+   "guideline_chunk_id": "arr:ARR-STRUCT-01",
+   "rule": "The paper includes an abstract.",
+   "citation": "data/guidelines/checklists/arr.yaml § Abstract"
+  },
+  {
+   "check_id": "ARR-FORMAT-01",
+   "category": "formatting",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "abstract has 114 words; limit 200",
+   "evidence_quote": "",
+   "evidence_section": "Abstract",
+   "guideline_chunk_id": "arr:ARR-FORMAT-01",
+   "rule": "The abstract has no more than 200 words.",
+   "citation": "data/guidelines/checklists/arr.yaml § Abstract"
+  },
+  {
+   "check_id": "ARR-STRUCT-02",
+   "category": "structure",
+   "weight": 3,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found section 'Limitations' (163 words)",
+   "evidence_quote": "",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-STRUCT-02",
+   "rule": "The paper has a section titled \"Limitations\" (papers without one are desk rejected).",
+   "citation": "data/guidelines/checklists/arr.yaml § Limitations (required section)"
+  },
+  {
+   "check_id": "ARR-STRUCT-03",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "pass",
+   "rationale": "found 41 reference(s); need at least 1",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-STRUCT-03",
+   "rule": "The paper has a reference list for the prior and related work it uses.",
+   "citation": "data/guidelines/checklists/arr.yaml § Citations"
+  },
+  {
+   "check_id": "ARR-STRUCT-05",
+   "category": "structure",
+   "weight": 2,
+   "method": "deterministic",
+   "verdict": "fail",
+   "rationale": "found section 'Acknowledgements'",
+   "evidence_quote": "",
+   "evidence_section": "Acknowledgements",
+   "guideline_chunk_id": "arr:ARR-STRUCT-05",
+   "rule": "The review version has no Acknowledgments section.",
+   "citation": "data/guidelines/checklists/arr.yaml § Acknowledgments"
+  },
+  {
+   "check_id": "ARR-STRUCT-04",
+   "category": "structure",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The section discusses limitations of the work already presented.",
+   "evidence_quote": "Our approach to surveying the research literature has limitations.",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-STRUCT-04",
+   "rule": "The Limitations section only discusses limitations of the work already presented; it adds no new experiments, figures, methods or results.",
+   "citation": "data/guidelines/checklists/arr.yaml § Limitations (required section)"
+  },
+  {
+   "check_id": "ARR-ETHICS-01",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The limitations section mentions how the claims reach and the assumptions behind them.",
+   "evidence_quote": "the relevance of glosses for sign language translation may need to be re-evaluated.",
+   "evidence_section": "Limitations",
+   "guideline_chunk_id": "arr:ARR-ETHICS-01",
+   "rule": "The limitations name the strong assumptions behind the results and how far the claims reach (e.g. how many datasets, languages or runs were tested).",
+   "citation": "data/guidelines/checklists/arr.yaml § A1. Limitations"
+  },
+  {
+   "check_id": "ARR-ETHICS-02",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The paper discusses potential risks and limitations of gloss translation approaches.",
+   "evidence_quote": "We urge researchers to spell out limitations of gloss translation approaches, e.g. in the now mandatory limitation sections of *ACL papers, and to strengthen their findings by implementing existing best practices in MT.",
+   "evidence_section": "5 Conclusion",
+   "guideline_chunk_id": "arr:ARR-ETHICS-02",
+   "rule": "The paper discusses possible risks of the work, such as misuse, harm, environmental cost, fairness, privacy or security concerns.",
+   "citation": "data/guidelines/checklists/arr.yaml § A2. Risks"
+  },
+  {
+   "check_id": "ARR-ANON-01",
+   "category": "formatting",
+   "weight": 3,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "LLM output invalid for: Front matter (whole LLM answer unusable: ComplianceVerdicts: invalid LLM output after one retry: no usable verdict: verdict ARR-ANON-01: paper_quote 'Mathias Müller**, Zifan…)",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-ANON-01",
+   "rule": "The review version does not name the authors or their affiliations.",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-ANON-02",
+   "category": "formatting",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The citations are in the third person and do not reveal the authors' own earlier work.",
+   "evidence_quote": "For a general, interdisciplinary introduction to sign language processing see Bragg et al. (2019). For an overview in the context of NLP see Yin et al. (2021); Moryossef and Goldberg (2021) and De Coster et al. (2022) for a comprehensive survey",
+   "evidence_section": "2 Related work (part 1/2)",
+   "guideline_chunk_id": "arr:ARR-ANON-02",
+   "rule": "Citations of the authors' own earlier work are written in the third person (\"Smith showed\"), not in a way that reveals who the authors are (\"we previously showed\").",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-ANON-03",
+   "category": "formatting",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "unverified",
+   "rationale": "no matching section found in paper",
+   "evidence_quote": "",
+   "evidence_section": null,
+   "guideline_chunk_id": "arr:ARR-ANON-03",
+   "rule": "Links to code, data or other material are anonymized and accessible to reviewers; no download-tracking file hosts (e.g. Dropbox) or \"available on request\" resources are relied on.",
+   "citation": "data/guidelines/checklists/arr.yaml § Instructions for Two-Way Anonymized Review"
+  },
+  {
+   "check_id": "ARR-REPRO-01",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "not_applicable",
+   "rationale": "No datasets, code or models are used.",
+   "evidence_quote": "",
+   "evidence_section": "Appendices",
+   "guideline_chunk_id": "arr:ARR-REPRO-01",
+   "rule": "Datasets, code or models taken from others are credited to their creators, with the version used. Not applicable if no existing artifacts are used.",
+   "citation": "data/guidelines/checklists/arr.yaml § B1. Citing artifact creators"
+  },
+  {
+   "check_id": "ARR-REPRO-02",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "not_applicable",
+   "rationale": "No datasets, code or models are used.",
+   "evidence_quote": "",
+   "evidence_section": "Appendices",
+   "guideline_chunk_id": "arr:ARR-REPRO-02",
+   "rule": "The licence or terms of use of each artifact used or released are stated. Not applicable if no artifacts are used or released.",
+   "citation": "data/guidelines/checklists/arr.yaml § B2. Licences and terms of use"
+  },
+  {
+   "check_id": "ARR-REPRO-03",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "not_applicable",
+   "rationale": "No datasets are used.",
+   "evidence_quote": "",
+   "evidence_section": "Appendices",
+   "guideline_chunk_id": "arr:ARR-REPRO-03",
+   "rule": "The data is documented, including its language and domain and the number of examples in each train / dev / test split. Not applicable if no datasets are used.",
+   "citation": "data/guidelines/checklists/arr.yaml § B5-B6. Artifact documentation and statistics"
+  },
+  {
+   "check_id": "ARR-REPRO-04",
+   "category": "ethics_reproducibility",
+   "weight": 1,
+   "method": "llm",
+   "verdict": "not_applicable",
+   "rationale": "No computational experiments are described.",
+   "evidence_quote": "",
+   "evidence_section": "Appendices",
+   "guideline_chunk_id": "arr:ARR-REPRO-04",
+   "rule": "For computational experiments, the paper reports model sizes (parameter counts), the compute used (e.g. GPU hours) and the hardware. Not applicable if there are no computational experiments.",
+   "citation": "data/guidelines/checklists/arr.yaml § C1. Parameters and compute budget"
+  },
+  {
+   "check_id": "ARR-REPRO-05",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "not_applicable",
+   "rationale": "The section does not describe an experimental setup or hyperparameters.",
+   "evidence_quote": "",
+   "evidence_section": "Appendices",
+   "guideline_chunk_id": "arr:ARR-REPRO-05",
+   "rule": "The experimental setup is described, including the hyperparameter search, the chosen values and which data split was used for tuning (not the test set). Not applicable if there are no computational experiments.",
+   "citation": "data/guidelines/checklists/arr.yaml § C2. Experimental setup and hyperparameters"
+  },
+  {
+   "check_id": "ARR-REPRO-06",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "pass",
+   "rationale": "The results are reported with a score and some statistics.",
+   "evidence_quote": "BLEU = 25.61 63.6/50.0/33.3/25.0 (BP = 0.635 ratio = 0.688 hyp_len = 11 ref_len = 16)",
+   "evidence_section": "Appendices",
+   "guideline_chunk_id": "arr:ARR-REPRO-06",
+   "rule": "Reported results say whether they come from a single run or are aggregated (mean, max over seeds), ideally with error bars or other summary statistics.",
+   "citation": "data/guidelines/checklists/arr.yaml § C3. Descriptive statistics"
+  },
+  {
+   "check_id": "ARR-ETHICS-03",
+   "category": "ethics_reproducibility",
+   "weight": 2,
+   "method": "llm",
+   "verdict": "not_applicable",
+   "rationale": "No human annotators or participants were involved.",
+   "evidence_quote": "",
+   "evidence_section": "Appendices",
+   "guideline_chunk_id": "arr:ARR-ETHICS-03",
+   "rule": "If human annotators or participants were involved, the paper reports how they were recruited and paid, how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.",
+   "citation": "data/guidelines/checklists/arr.yaml § D. Human annotators and participants"
+  }
+ ],
+ "sections": [
+  {
+   "label": "Front matter",
+   "name": "front_matter",
+   "errors": [
+    "compliance: ComplianceVerdicts: invalid LLM output after one retry: no usable verdict: verdict ARR-ANON-01: paper_quote 'Mathias Müller**, Zifan Jiang**, Amit Moryossef**_,2** , Annette Rios**** and Sa' does not appear verbatim in the section. Copy the exact words from the section (no ellipsis) or leave it empty.. Give exactly one verdict per listed check id."
+   ],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The authors have provided clear author names and affiliations.",
+     "paper_quote": "{mmueller,jiang,rios,ebling}@cl.uzh.ch, amitmoryossef@gmail.com",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The email addresses provided are not in a standard format and may be difficult for readers to use.",
+     "paper_quote": "{mmueller,jiang,rios,ebling}@cl.uzh.ch, amitmoryossef@gmail.com",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The authors should provide a more detailed description of the data used in the glosses, as required by the Responsible NLP Checklist.",
+     "paper_quote": "Considerations for meaningful sign language machine translation based on glosses",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not mention the use of any AI tools, which should be disclosed according to the CFP guidelines.",
+     "paper_quote": "Considerations for meaningful sign language machine translation based on glosses",
+     "guideline_chunk_id": "arr:cfp#9",
+     "citation": "data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy"
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be beneficial to include a brief abstract or summary of the paper's main contributions.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not include any non-English text or non-Latin characters, so no translation or transliteration is required.",
+     "paper_quote": "Considerations for meaningful sign language machine translation based on glosses",
+     "guideline_chunk_id": "arr:formatting#17",
+     "citation": "data/guidelines/raw/arr/formatting.md § Non-English Text"
+    }
+   ],
+   "rejected_comments": []
+  },
+  {
+   "label": "Abstract",
+   "name": "abstract",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The abstract clearly states the research focus and the main contributions.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The abstract does not mention the specific sign language (e.g., ASL, BSL) being used, which is important for context.",
+     "paper_quote": "KINDER FREUEN WARUM FERIEN NÄHER-KOMMEN",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The abstract could benefit from a brief mention of the datasets used, as their limitations are a key focus of the paper.",
+     "paper_quote": "limitations of glosses in general and limitations of specific datasets are not discussed in a transparent manner",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The abstract does not specify the evaluation metrics or criteria, which are important for the paper's contributions.",
+     "paper_quote": "there is no common standard for evaluation",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a sentence about the significance of the research in the context of NLP and sign language processing.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The abstract does not mention the proposed recommendations for future research, which are a key part of the paper's contributions.",
+     "paper_quote": "we put forward concrete recommendations for future research on gloss translation",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": []
+  },
+  {
+   "label": "1 Introduction",
+   "name": "introduction",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The introduction provides a clear motivation for the paper and highlights the importance of gloss translation in SLT.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The introduction does not provide a clear definition of glosses, which could confuse readers unfamiliar with the concept.",
+     "paper_quote": "Glosses provide semantic labels for individual signs. They typically consist of the base form of a word in the surrounding spoken language written in capital letters (see Table 1).",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be helpful to include a brief overview of the limitations of gloss-based approaches in the introduction to set the stage for the review.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The introduction could benefit from a more explicit statement on the language of the data, as required by the guidelines.",
+     "paper_quote": "Table 1: Example of sign language glosses. DSGS=Swiss German Sign Language, DE=German, EN=English. English translations are provided for convenience.",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    },
+    {
+     "kind": "weakness",
+     "text": "The introduction does not mention the use of any generative AI tools, which should be disclosed according to the guidelines.",
+     "paper_quote": "The introduction does not mention the use of any generative AI tools.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'The introduction does not mention the use of any generative AI tools.' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The introduction could benefit from a more detailed explanation of the evaluation methods used in the reviewed works, especially regarding the computation of BLEU scores.",
+     "paper_quote": "Furthermore, among gloss translation papers there is no common standard for evaluation, especially regarding the exact method to compute BLEU scores.",
+     "reason": "generic",
+     "detail": "a weakness must name the concrete problem, not that the section 'could benefit from' more"
+    }
+   ]
+  },
+  {
+   "label": "2 Related work (part 1/2)",
+   "name": "related_work",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "weakness",
+     "text": "The section does not document the artifacts, such as the domains, languages, and linguistic phenomena represented in the datasets.",
+     "paper_quote": "The gloss transcription conventions of different corpora vary greatly, as does the level of detail (see Kopf et al. (2022) for an overview of differences and commonalities between corpora).",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide a clear description of the demographic groups represented in the datasets.",
+     "paper_quote": "The gloss transcription conventions of different corpora vary greatly, as does the level of detail (see Kopf et al. (2022) for an overview of differences and commonalities between corpora).",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not mention the number of examples in each train/dev/test split, which is required for ARR submissions.",
+     "paper_quote": "PHOENIX is based on German weather reports interpreted into DGS and broadcast on the TV station Phoenix. The broadcast videos served as input for the DGS side of the parallel corpus.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section provides a detailed review of recent works on gloss translation, including datasets, translation directions, and evaluation details.",
+     "paper_quote": "We conduct a more narrow literature review of 14 recent publications on gloss translation. We report characteristics such as the datasets used, translation directions, and evaluation details (Table 2).",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not discuss the limitations of the BLEU and ROUGE metrics used for evaluation.",
+     "paper_quote": "All but four papers do not contain enough information about how exactly BLEU was computed. Different BLEU implementations, settings (e.g. ngram orders, tokenization schemes) and versions are used.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section does not provide translations or transliterations for non-English text.",
+     "paper_quote": "",
+     "reason": "no_quote",
+     "detail": "a weakness needs a verbatim paper_quote showing the problem"
+    }
+   ]
+  },
+  {
+   "label": "2 Related work (part 2/2)",
+   "name": "related_work",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "weakness",
+     "text": "The BLEU scores are reported without specifying the exact tokenization method used, which could lead to misleading results.",
+     "paper_quote": "For instance, in corpora that make use of the character $ in glosses (e.g. the DGS Corpus (Konrad et al., 2022)), $ is split off as a single character, inflating the ngram sub-scores.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "weakness",
+     "text": "The section does not provide documentation of the artifacts, such as the domain of the text or the languages used.",
+     "paper_quote": "Report the language of any language data, even for commonly-used benchmarks. Describe basic information about the data, such as the domain of the text.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'Report the language of any language data, even for commonly-used benchmarks. Des' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not disclose the use of generative AI tools for writing or coding, which is required by the guidelines.",
+     "paper_quote": "Generally, generative AI tools do not qualify for authorship. Their use for writing or coding, as well as its scope, must be disclosed in the Responsible NLP Checklist.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'Generally, generative AI tools do not qualify for authorship. Their use for writ' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide a detailed description of the data, such as the demographic groups represented.",
+     "paper_quote": "Report the language of any language data, even for commonly-used benchmarks. Describe basic information about the data, such as the domain of the text.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'Report the language of any language data, even for commonly-used benchmarks. Des' does not appear verbatim in the section"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not include acknowledgments for the use of AI tools, as required by the guidelines.",
+     "paper_quote": "Details should be included in the Acknowledgements section. For coding assistance, details may also be included in the README files.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'Details should be included in the Acknowledgements section. For coding assistanc' does not appear verbatim in the section"
+    }
+   ]
+  },
+  {
+   "label": "3 Recommendations for gloss translation",
+   "name": "other",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides clear and specific recommendations for future research in gloss translation.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section references specific sections of the paper, which enhances the clarity of the recommendations.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section mentions a tension between making recommendations and the inadequacy of the gloss translation paradigm, but does not provide a clear resolution or justification for this tension.",
+     "paper_quote": "There is an **Justification for recommendations** apparent tension between making recommendations for future work on gloss translation and at the same time claiming that the paradigm of gloss translation is inadequate to begin with (§2.1).",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be beneficial to provide more details on the specific metrics and evaluation procedures that are well-established in MT, to ensure clarity for the readers.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "suggestion",
+     "text": "The section could benefit from a more detailed explanation of the corpus-specific processing of glosses, as mentioned in recommendation 3.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "The section might include a brief discussion on the importance of reproducible code, as it is mentioned but not elaborated upon.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:cfp#14",
+     "citation": "data/guidelines/raw/arr/cfp.md § Optional Supplementary Materials: Appendices, Software, and Data"
+    }
+   ],
+   "rejected_comments": []
+  },
+  {
+   "label": "4 Alternatives to gloss translation",
+   "name": "other",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear rationale for exploring alternatives to gloss translation.",
+     "paper_quote": "Alternatives include translation models that extract features directly from video, generate video directly or use pose estimation data as a sign language representation (Tarrés et al., 2023; Müller et al., 2022).",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section highlights the practical advantages of direct video generation.",
+     "paper_quote": "A distinct advantage of such systems is that they produce a sign language output that is immediately useful to a user, whereas glosses are only an intermediate output that are not intelligible by themselves.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not provide specific details about the PHOENIX corpus, such as the languages or domains it covers.",
+     "paper_quote": "We also argued that the most prominent benchmark corpus for gloss translation (PHOENIX) is inadequate, but other, preferable corpora do not contain glosses.",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not mention any evaluation metrics for the alternative approaches, which could be important for the evaluation of the proposed systems.",
+     "paper_quote": "Even though there are recent proposals for metrics (e.g. Arkushin et al., 2023), more fundamental research in this direction is still required.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be beneficial to include a brief discussion on the current state of metrics for evaluating continuous sign language outputs.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "The section could benefit from a brief mention of the languages and domains covered by the PHOENIX corpus.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    }
+   ],
+   "rejected_comments": []
+  },
+  {
+   "label": "5 Conclusion",
+   "name": "conclusion",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section clearly outlines the main contributions and future directions of the research.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The paper does not provide any documentation of the artifacts, such as the domains, languages, or demographic groups represented in the datasets used.",
+     "paper_quote": "In this paper we have shown that some recent works on gloss translation lack awareness of the inherent limitations of glosses and common datasets, as well as a standardized evaluation method (§2).",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not describe the domain of the text, which is important for understanding the context of the research.",
+     "paper_quote": "In this paper we have shown that some recent works on gloss translation lack awareness of the inherent limitations of glosses and common datasets, as well as a standardized evaluation method (§2).",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    }
+   ],
+   "rejected_comments": [
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief description of the datasets used, including their language and domain, to provide more context.",
+     "paper_quote": "",
+     "reason": "unknown_guideline_id",
+     "detail": "guideline_chunk_id 'null' is not one of the listed ids"
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not disclose the use of any AI writing or coding assistance tools, which is required by the guidelines.",
+     "paper_quote": "The paper does not mention the use of any AI tools for writing or coding.",
+     "reason": "quote_not_in_section",
+     "detail": "paper_quote 'The paper does not mention the use of any AI tools for writing or coding.' does not appear verbatim in the section"
+    },
+    {
+     "kind": "suggestion",
+     "text": "Include a brief acknowledgment of any AI tools used, if applicable, to adhere to the guidelines.",
+     "paper_quote": "",
+     "reason": "unknown_guideline_id",
+     "detail": "guideline_chunk_id 'null' is not one of the listed ids"
+    }
+   ]
+  },
+  {
+   "label": "Limitations",
+   "name": "limitations",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section clearly outlines the limitations of the survey approach, which is important for the validity of the research.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The phrase 'it is somewhat subjective' is used multiple times, which could be more clearly articulated.",
+     "paper_quote": "it is somewhat subjective whether a paper “includes an adequate discussion of the limitations of glosses” and somewhat subjective whether the evaluation procedure is explained in enough detail.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The mention of the Public DGS Corpus license is abrupt and lacks context.",
+     "paper_quote": "The license of the Public DGS Corpus<sup>1</sup> (which we use only as examples in Table 4 and Appendix C) does not allow any computational research except if express permission is given by the University of Hamburg.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider providing a more detailed explanation of the criteria used for subjectivity in the survey.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be helpful to elaborate on the potential impact of future scientific breakthroughs on the relevance of glosses.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "Clarify the relevance of the Public DGS Corpus license to the overall research and how it affects the findings.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": []
+  },
+  {
+   "label": "Acknowledgements",
+   "name": "acknowledgments",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The acknowledgements section is clear and concise, providing relevant funding sources and thanking contributors.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The section appropriately thanks the DGS Corpus team for discussions, which adds credibility to the research.",
+     "paper_quote": "We thank the DGS Corpus team at the University of Hamburg for helpful discussions on gloss preprocessing.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "Acknowledging the anonymous reviewers is a standard and important practice.",
+     "paper_quote": "Finally, we thank the anonymous reviewers for their help in improving this paper.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section does not mention any tools or methods used for AI writing or coding assistance, which could be relevant given the policy.",
+     "paper_quote": "This work was funded by the EU Horizon 2020 project EASIER (grant agreement no. 101016982), the Swiss Innovation Agency (Innosuisse) flagship IICT (PFFS-21-47) and the EU Horizon 2020 project iEXTRACT (grant agreement no. 802774).",
+     "guideline_chunk_id": "arr:cfp#9",
+     "citation": "data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy"
+    },
+    {
+     "kind": "weakness",
+     "text": "No information is provided about the data or language used in the research, which is required by the checklist.",
+     "paper_quote": "This work was funded by the EU Horizon 2020 project EASIER (grant agreement no. 101016982), the Swiss Innovation Agency (Innosuisse) flagship IICT (PFFS-21-47) and the EU Horizon 2020 project iEXTRACT (grant agreement no. 802774).",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    },
+    {
+     "kind": "suggestion",
+     "text": "Consider adding a brief description of the data or language used in the research, as it is required by the checklist.",
+     "paper_quote": "",
+     "guideline_chunk_id": "arr:responsible-nlp-checklist#9",
+     "citation": "data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts, e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?"
+    }
+   ],
+   "rejected_comments": []
+  },
+  {
+   "label": "Appendices",
+   "name": "appendix",
+   "errors": [],
+   "comments": [
+    {
+     "kind": "strength",
+     "text": "The section provides a clear example of how internal tokenization affects BLEU scores, which is a valuable contribution.",
+     "paper_quote": "computing BLEU on gloss output with tokenization (not recommended):",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "strength",
+     "text": "The preprocessing steps for DGS glosses are well-explained and provide a useful reference for future work.",
+     "paper_quote": "For this example, we recommend downloading and processing release 3.0 of the corpus.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The section lacks a clear motivation for why these specific preprocessing steps were chosen, which could make the reader question their validity.",
+     "paper_quote": "While this preprocessing method provides a good baseline, it can certainly be refined further.",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The code snippets are not properly formatted, which can make them harder to read and understand.",
+     "paper_quote": "2 # ! pip install sacrebleu==2.2.0",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "weakness",
+     "text": "The BLEU scores are not discussed in the context of the overall translation quality, which makes it unclear how significant the differences are.",
+     "paper_quote": "BLEU = 25.61 63.6/50.0/33.3/25.0 (BP = 0.635 ratio = 0.688 hyp_len = 11 ref_len = 16)",
+     "guideline_chunk_id": null,
+     "citation": ""
+    },
+    {
+     "kind": "suggestion",
+     "text": "It would be beneficial to include a brief discussion on the impact of these preprocessing steps on the translation quality, especially in relation to the overall goal of the paper.",
+     "paper_quote": "",
+     "guideline_chunk_id": null,
+     "citation": ""
+    }
+   ],
+   "rejected_comments": []
+  }
+ ],
+ "comment_rejections": {
+  "total": 11,
+  "by_reason": {
+   "generic": 2,
+   "no_quote": 1,
+   "quote_not_in_section": 6,
+   "unknown_guideline_id": 2
+  }
+ },
+ "references": [
+  "Samuel Albanie, Gül Varol, Liliane Momeni, Hannah Bull, Triantafyllos Afouras, Himel Chowdhury, Neil Fox, Bencie Woll, Rob Cooper, Andrew McParland, and Andrew Zisserman. 2021. BOBSL: BBC-Oxford British Sign Language Dataset.",
+  "Galina Angelova, Eleftherios Avramidis, and Sebastian Möller. 2022. Using neural machine translation methods for sign language translation. In _Proceedings of the 60th Annual Meeting of the Association for_ 1https://www.sign-lang.uni-hamburg.de/ meinedgs/ling/license_en.html _Computational Linguistics: Student Research Workshop_ , pages 273–284, Dublin, Ireland. Association for Computational Linguistics.",
+  "Rotem Shalev Arkushin, Amit Moryossef, and Ohad Fried. 2023. Ham2pose: Animating sign language notation into pose sequences. In _Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition_ , pages 21046–21056.",
+  "Danielle Bragg, Oscar Koller, Mary Bellard, Larwan Berke, Patrick Boudreault, Annelies Braffort, Naomi Caselli, Matt Huenerfauth, Hernisa Kacorri, Tessa Verhoef, et al. 2019. Sign language recognition, generation, and translation: An interdisciplinary perspective. In _Proceedings of the 21st International ACM SIGACCESS Conference on Computers and Accessibility_ , pages 16–31.",
+  "Necati Cihan Camgöz, Simon Hadfield, Oscar Koller, Hermann Ney, and Richard Bowden. 2018. Neural sign language translation. In _2018 IEEE/CVF Conference on Computer Vision and Pattern Recognition_ , pages 7784–7793.",
+  "Necati Cihan Camgöz, Oscar Koller, Simon Hadfield, and Richard Bowden. 2020a. Multi-channel transformers for multi-articulatory sign language translation. In _Computer Vision – ECCV 2020 Workshops: Glasgow, UK, August 23–28, 2020, Proceedings, Part IV_ , page 301–319, Berlin, Heidelberg. SpringerVerlag.",
+  "Necati Cihan Camgöz, Oscar Koller, Simon Hadfield, and Richard Bowden. 2020b. Sign language transformers: Joint end-to-end sign language recognition and translation. In _IEEE Conference on Computer Vision and Pattern Recognition (CVPR)_ .",
+  "Mathieu De Coster, Dimitar Shterionov, Mieke Van Herreweghe, and Joni Dambre. 2022. Machine translation from signed to spoken languages: State of the art and challenges. _arXiv preprint arXiv:2202.03086_ .",
+  "Michael Denkowski and Graham Neubig. 2017. Stronger baselines for trustable results in neural machine translation. In _Proceedings of the First Workshop on Neural Machine Translation_ , pages 18–27, Vancouver. Association for Computational Linguistics.",
+  "Shuoyang Ding, Adithya Renduchintala, and Kevin Duh. 2019. A call for prudent choice of subword merge operations in neural machine translation. In _Proceedings of Machine Translation Summit XVII: Research Track_ , pages 204–213, Dublin, Ireland. European Association for Machine Translation.",
+  "Santiago Egea Gómez, Euan McGill, and Horacio Saggion. 2021. Syntax-aware transformers for neural machine translation: The case of text to sign gloss translation. In _Proceedings of the 14th Workshop on Building and Using Comparable Corpora (BUCC 2021)_ , pages 18–27, Online (Virtual Mode). INCOMA Ltd.",
+  "Jens Forster, Christoph Schmidt, Oscar Koller, Martin Bellgardt, and Hermann Ney. 2014. Extensions of the sign language recognition and translation corpus RWTH-PHOENIX-weather. In _Proceedings of the Ninth International Conference on Language Resources and Evaluation (LREC’14)_ , pages 1911– 1916, Reykjavik, Iceland. European Language Resources Association (ELRA).",
+  "Thomas Hanke, Marc Schulder, Reiner Konrad, and Elena Jahn. 2020. Extending the Public DGS Corpus in size and depth. In _Proceedings of the LREC2020 9th Workshop on the Representation and Processing of Sign Languages: Sign Language Resources in the Service of the Language Community, Technological Challenges and Application Perspectives_ , pages 75– 82, Marseille, France. European Language Resources Association (ELRA).",
+  "Tom Kocmi, Christian Federmann, Roman Grundkiewicz, Marcin Junczys-Dowmunt, Hitokazu Matsushita, and Arul Menezes. 2021. To ship or not to ship: An extensive evaluation of automatic metrics for machine translation. In _Proceedings of the Sixth Conference on Machine Translation_ , pages 478–494, Online. Association for Computational Linguistics.",
+  "Reiner Konrad, Thomas Hanke, Gabriele Langer, Susanne König, Lutz König, Rie Nishio, and Anja Regen. 2022. Public DGS Corpus: Annotation Conventions / Öffentliches DGS-Korpus: Annotationskonventionen.",
+  "Maria Kopf, Marc Schulder, Thomas Hanke, and Sam Bigeard. 2022. Specification for the harmonization of sign language annotations.",
+  "Yann LeCun, Corinna Cortes, and CJ Burges. 2010. Mnist handwritten digit database. _ATT Labs [Online]. Available: http://yann.lecun.com/exdb/mnist_ , 2.",
+  "Chin-Yew Lin. 2004. ROUGE: A package for automatic evaluation of summaries. In _Text Summarization Branches Out_ , pages 74–81, Barcelona, Spain. Association for Computational Linguistics.",
+  "Zachary C. Lipton and Jacob Steinhardt. 2019. Troubling trends in machine learning scholarship: Some ml papers suffer from flaws that could mislead the public and stymie future research. _Queue_ , 17(1):45–77.",
+  "Benjamin Marie, Atsushi Fujita, and Raphael Rubino. 2021. Scientific credibility of machine translation research: A meta-evaluation of 769 papers. In _Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers)_ , pages 7297–7306, Online. Association for Computational Linguistics.",
+  "Amit Moryossef and Yoav Goldberg. 2021. Sign Language Processing. https: //sign-language-processing.github.io/.",
+  "Amit Moryossef, Kayo Yin, Graham Neubig, and Yoav Goldberg. 2021. Data augmentation for sign language gloss translation. In _Proceedings of the 1st International Workshop on Automatic Translation for Signed and Spoken Languages (AT4SSL)_ , pages 1–11, Virtual. Association for Machine Translation in the Americas.",
+  "Mathias Müller, Sarah Ebling, Eleftherios Avramidis, Alessia Battisti, Michèle Berger, Richard Bowden, Annelies Braffort, Necati Cihan Camgöz, Cristina España-bonet, Roman Grundkiewicz, Zifan Jiang, Oscar Koller, Amit Moryossef, Regula Perrollaz, Sabine Reinhard, Annette Rios, Dimitar Shterionov, Sandra Sidler-miserez, and Katja Tissi. 2022. Findings of the first WMT shared task on sign language translation (WMT-SLT22). In _Proceedings of the Seventh Conference on Machine Translation (WMT)_ , pages 744–772, Abu Dhabi, United Arab Emirates (Hybrid). Association for Computational Linguistics.",
+  "Alptekin Orbay and Lale Akarun. 2020. Neural sign language translation by learning tokenization. In _2020 15th IEEE International Conference on Automatic Face and Gesture Recognition (FG 2020)_ , pages 222– 228.",
+  "Kishore Papineni, Salim Roukos, Todd Ward, and WeiJing Zhu. 2002. Bleu: a method for automatic evaluation of machine translation. In _Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics_ , pages 311–318, Philadelphia, Pennsylvania, USA. Association for Computational Linguistics.",
+  "Elena Antinoro Pizzuto, Paolo Rossini, and Tommaso Russo. 2006. Representing signed languages in written form: Questions that need to be posed. In _Proceedings of the LREC2006 2nd Workshop on the Representation and Processing of Sign Languages: Lexicographic Matters and Didactic Scenarios_ , pages 1–6, Genoa, Italy. European Language Resources Association (ELRA).",
+  "Maja Popovi´c. 2016. chrF deconstructed: beta parameters and n-gram weights. In _Proceedings of the First Conference on Machine Translation: Volume 2, Shared Task Papers_ , pages 499–504, Berlin, Germany. Association for Computational Linguistics.",
+  "Matt Post. 2018. A call for clarity in reporting BLEU scores. In _Proceedings of the Third Conference on Machine Translation: Research Papers_ , pages 186– 191, Brussels, Belgium. Association for Computational Linguistics.",
+  "Ricardo Rei, Craig Stewart, Ana C Farinha, and Alon Lavie. 2020. COMET: A neural framework for MT evaluation. In _Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)_ , pages 2685–2702, Online. Association for Computational Linguistics.",
+  "Ben Saunders, Necati Cihan Camgöz, and Richard Bowden. 2020. Progressive Transformers for End-to-End",
+  "Sign Language Production. In _Proceedings of the European Conference on Computer Vision (ECCV)_ .",
+  "Ben Saunders, Necati Cihan Camgöz, and Richard Bowden. 2022. Signing at Scale: Learning to CoArticulate Signs for Large-Scale Photo-Realistic Sign Language Production. In _Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)_ .",
+  "Xuan Zhang and Kevin Duh. 2021. Approaching sign language gloss translation as a low-resource machine translation task. In _Proceedings of the 1st International Workshop on Automatic Translation for Signed and Spoken Languages (AT4SSL)_ , pages 60–70, Virtual. Association for Machine Translation in the Americas.",
+  "Rico Sennrich and Biao Zhang. 2019. Revisiting lowresource neural machine translation: A case study. In _Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics_ , pages 211– 221, Florence, Italy. Association for Computational Linguistics.",
+  "Stephanie Stoll, Necati Cihan Camgöz, Simon Hadfield, and Richard Bowden. 2018. Sign language production using neural machine translation and generative adversarial networks. In _Proceedings of the 29th British Machine Vision Conference (BMVC 2018)_ . British Machine Vision Association.",
+  "Stephanie Stoll, Necati Cihan Camgöz, Simon Hadfield, and Richard Bowden. 2020. Text2sign: towards sign language production using neural machine translation and generative adversarial networks. _International Journal of Computer Vision_ , 128(4):891–908.",
+  "Laia Tarrés, Gerard I Gállego, Amanda Duarte, Jordi Torres, and Xavier Giró-i Nieto. 2023. Sign language translation from instructional videos. _arXiv preprint arXiv:2304.06371_ .",
+  "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia Polosukhin. 2017. Attention is All you Need. In _Advances in Neural Information Processing Systems 30_ , pages 5998–6008.",
+  "Harry Walsh, Ben Saunders, and Richard Bowden. 2022. Changing the representation: Examining language representation for neural sign language production. In _Proceedings of the 7th International Workshop on Sign Language Translation and Avatar Technology: The Junction of the Visual and the Textual: Challenges and Perspectives_ , pages 117–124, Marseille, France. European Language Resources Association.",
+  "Kayo Yin, Amit Moryossef, Julie Hochgesang, Yoav Goldberg, and Malihe Alikhani. 2021. Including signed languages in natural language processing. In _Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers)_ , pages 7347– 7360, Online. Association for Computational Linguistics.",
+  "Kayo Yin and Jesse Read. 2020. Better sign language translation with STMC-transformer. In _Proceedings of the 28th International Conference on Computational Linguistics_ , pages 5975–5989, Barcelona, Spain (Online). International Committee on Computational Linguistics."
+ ],
+ "timings": [
+  {
+   "node": "parse",
+   "label": "parse",
+   "seconds": 10.468,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "split_sections",
+   "label": "split_sections",
+   "seconds": 0.001,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "review_section",
+   "label": "Front matter",
+   "seconds": 70.34,
+   "lock_wait": 0.0,
+   "llm_calls": 3
+  },
+  {
+   "node": "review_section",
+   "label": "Abstract",
+   "seconds": 35.418,
+   "lock_wait": 70.337,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "1 Introduction",
+   "seconds": 54.941,
+   "lock_wait": 35.419,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "2 Related work (part 1/2)",
+   "seconds": 85.845,
+   "lock_wait": 54.942,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "2 Related work (part 2/2)",
+   "seconds": 131.404,
+   "lock_wait": 85.846,
+   "llm_calls": 4
+  },
+  {
+   "node": "review_section",
+   "label": "3 Recommendations for gloss translation",
+   "seconds": 38.647,
+   "lock_wait": 131.405,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "4 Alternatives to gloss translation",
+   "seconds": 45.86,
+   "lock_wait": 38.649,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "5 Conclusion",
+   "seconds": 56.536,
+   "lock_wait": 45.861,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Limitations",
+   "seconds": 69.648,
+   "lock_wait": 56.538,
+   "llm_calls": 2
+  },
+  {
+   "node": "review_section",
+   "label": "Acknowledgements",
+   "seconds": 50.485,
+   "lock_wait": 69.652,
+   "llm_calls": 1
+  },
+  {
+   "node": "review_section",
+   "label": "Appendices",
+   "seconds": 230.603,
+   "lock_wait": 50.486,
+   "llm_calls": 3
+  },
+  {
+   "node": "compliance",
+   "label": "compliance",
+   "seconds": 0.001,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  },
+  {
+   "node": "aggregate",
+   "label": "aggregate",
+   "seconds": 0.0,
+   "lock_wait": 0.0,
+   "llm_calls": 0
+  }
+ ],
+ "index": {
+  "venue": "arr",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dim": 384,
+  "count": 75,
+  "fingerprint": "d0de1f8b19b6306b289ac881b6b6819cb403fb71fa2605519d7eba28636e2939",
+  "built_at": "2026-11-29T07:42:15+00:00"
+ }
+}

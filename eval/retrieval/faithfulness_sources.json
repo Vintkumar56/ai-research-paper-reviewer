@@ -1,0 +1,129 @@
+{
+ "seed": 20261205,
+ "primary": "eval/results/2026-12-05T1311_llama3_reports",
+ "other": "eval/results/2026-12-05T1630_qwen2.5-7b_reports",
+ "n_other": 11,
+ "chunks": "data/vector_store/arr/chunks.json",
+ "pairs": {
+  "p01": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-60.pdf.json"
+  },
+  "p02": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-110.pdf.json"
+  },
+  "p03": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-1.pdf.json"
+  },
+  "p04": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-110.pdf.json"
+  },
+  "p05": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-110.pdf.json"
+  },
+  "p06": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-1.pdf.json"
+  },
+  "p07": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-20.pdf.json"
+  },
+  "p08": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-110.pdf.json"
+  },
+  "p09": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-60.pdf.json"
+  },
+  "p10": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-1.pdf.json"
+  },
+  "p11": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-60.pdf.json"
+  },
+  "p12": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-110.pdf.json"
+  },
+  "p13": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-1.pdf.json"
+  },
+  "p14": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-20.pdf.json"
+  },
+  "p15": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-110.pdf.json"
+  },
+  "p16": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-20.pdf.json"
+  },
+  "p17": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-110.pdf.json"
+  },
+  "p18": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-1.pdf.json"
+  },
+  "p19": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-20.pdf.json"
+  },
+  "p20": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-1.pdf.json"
+  },
+  "p21": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-110.pdf.json"
+  },
+  "p22": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-60.pdf.json"
+  },
+  "p23": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-60.pdf.json"
+  },
+  "p24": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-1.pdf.json"
+  },
+  "p25": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-20.pdf.json"
+  },
+  "p26": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-60.pdf.json"
+  },
+  "p27": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-60.pdf.json"
+  },
+  "p28": {
+   "model": "qwen2.5:7b",
+   "report": "eval/results/2026-12-05T1630_qwen2.5-7b_reports/acl2023-short-20.pdf.json"
+  },
+  "p29": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-20.pdf.json"
+  },
+  "p30": {
+   "model": "llama3",
+   "report": "eval/results/2026-12-05T1311_llama3_reports/acl2023-short-1.pdf.json"
+  }
+ }
+}

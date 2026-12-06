@@ -1,0 +1,463 @@
+note: 'Label each pair: does the cited guideline passage support the review comment? supports / partly / does_not_support.
+  Pairs are AI-sampled (seeded) from saved eval reports; labels are the owner''s. The model that wrote each comment
+  is hidden here (see faithfulness_sources.json).'
+labelled_by_owner: true
+pairs:
+- id: p01
+  section: 2 Related work (part 1/2)
+  comment_kind: weakness
+  comment: The section does not document the artifacts, such as the domains, languages, and linguistic phenomena
+    represented in the datasets.
+  paper_quote: The gloss transcription conventions of different corpora vary greatly, as does the level of detail
+    (see Kopf et al. (2022) for an overview of differences and commonalities between corpora).
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers language and domain only; the comment also asks for linguistic phenomena.'
+- id: p02
+  section: 2 Methods (part 1/2)
+  comment_kind: suggestion
+  comment: Consider adding a table or figure to illustrate the different feature values and their corresponding
+    captions.
+  paper_quote: ''
+  cited_chunk: arr:formatting#15
+  citation: data/guidelines/raw/arr/formatting.md § Figures and tables
+  passage: 'printers), grayscale readability is strongly encouraged. Color is not forbidden, but authors should
+    ensure that tables and figures do not rely solely on color to convey critical distinctions. Captions: Provide
+    a caption for every figure/table; number each one sequentially in the form "Figure 1: Caption of the Figure."
+    and "Table 1: Caption of the Table." Captions should be placed below figures/tables, in 10 point roman type.
+    Captions that are one line are centered. Captions longer than one line are left-aligned.'
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about figure captions and colour, not about adding a table.'
+- id: p03
+  section: Abstract
+  comment_kind: suggestion
+  comment: Consider mentioning the specific models and datasets used in the abstract to enhance reproducibility.
+  paper_quote: ''
+  cited_chunk: arr:formatting#17
+  citation: data/guidelines/raw/arr/formatting.md § Non-English Text
+  passage: Text in languages other than English should be accompanied by translations into English, and text in
+    scripts other than Latin should also be accompanied by transliterations into Latin script, since not all readers
+    can recognize non-Latin characters easily.
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about translating non-English text, unrelated to naming models in the abstract.'
+- id: p04
+  section: 3 Results
+  comment_kind: suggestion
+  comment: Consider adding more context to the results, such as the language and domain of the data.
+  paper_quote: ''
+  cited_chunk: arr:ARR-REPRO-03
+  citation: data/guidelines/checklists/arr.yaml § B5-B6. Artifact documentation and statistics
+  passage: The data is documented, including its language and domain and the number of examples in each train /
+    dev / test split. Not applicable if no datasets are used.
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for the data''s language and domain, as the comment does.'
+- id: p05
+  section: Acknowledgements
+  comment_kind: weakness
+  comment: The section does not disclose the use of generative AI tools for writing or coding.
+  paper_quote: We would like to thank Elia Bruni for his support of the work which led to this paper, and Xenia
+    Ohmer and Leon Schmid for helpful discussions.
+  cited_chunk: arr:cfp#9
+  citation: data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy
+  passage: 'Generally, generative AI tools do not qualify for authorship. Their use for writing or coding, as well
+    as its scope, must be disclosed in the Responsible NLP Checklist. Details should be included in the Acknowledgements
+    section. For coding assistance, details may also be included in the README files. ARR follows the ACL Policy
+    on AI Writing Assistance, which recognizes the following cases as appropriate use of such tools: - a. Assistance
+    purely with the language of the paper (paraphrasing or polishing the author''s original content). The use of
+    tools that only assist with proofreading, like grammar or spell checkers, does not need to be disclosed. - b.
+    Short-form input assistance (predictive keyboards). Does not need to be disclosed. - c. Literature search. The
+    usual requirements for citation accuracy and thoroughness of literature reviews apply. - d. Low-novelty text:
+    automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
+    text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
+    by relevant and appropriate citations. - e. New ideas: when'
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage requires AI-use details in the Acknowledgements section.'
+- id: p06
+  section: 2 Methodology
+  comment_kind: weakness
+  comment: The section does not provide any empirical validation of the proposed approach, which is crucial for
+    demonstrating its effectiveness.
+  paper_quote: In Appendix E, we validate that, for short sentences with a tractable amount of possible tokenizations,
+    for which we can actually compute the true value of the marginalization, our algorithm provides quite precise
+    estimates.
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about the data''s language/domain, not empirical validation.'
+- id: p07
+  section: Appendices
+  comment_kind: strength
+  comment: The paper provides clear guidelines for human annotators and participants.
+  paper_quote: ''
+  cited_chunk: arr:ARR-ETHICS-03
+  citation: data/guidelines/checklists/arr.yaml § D. Human annotators and participants
+  passage: If human annotators or participants were involved, the paper reports how they were recruited and paid,
+    how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about reporting recruitment, pay, consent and ethics approval, not annotator guidelines as such.'
+- id: p08
+  section: Acknowledgements
+  comment_kind: suggestion
+  comment: Consider adding details about the experimental setup, including the hyperparameter search, the chosen
+    values, and which data split was used for tuning.
+  paper_quote: ''
+  cited_chunk: arr:ARR-REPRO-05
+  citation: data/guidelines/checklists/arr.yaml § C2. Experimental setup and hyperparameters
+  passage: The experimental setup is described, including the hyperparameter search, the chosen values and which
+    data split was used for tuning (not the test set). Not applicable if there are no computational experiments.
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for setup, hyperparameter search, chosen values and tuning split, as the comment does.'
+- id: p09
+  section: Appendices
+  comment_kind: weakness
+  comment: The section does not provide a clear justification for why this particular result is interesting and
+    important.
+  paper_quote: Since our paper is first and foremost a position paper we did not follow a rigorous process when
+    selecting papers to review.
+  cited_chunk: arr:cfp#0
+  citation: data/guidelines/raw/arr/cfp.md § ACL Rolling Review – Call for Papers (excerpt)
+  passage: ACL Rolling Review (ARR) invites the submission of long and short papers on substantial, original, and
+    unpublished research in all aspects of Computational Linguistics and Natural Language Processing. Both positive
+    and negative results for experimental studies are welcome, and have the same challenge of justifying to the
+    program committee why this particular result is interesting and important.
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage says results must justify why they are interesting, but in the CFP framing of positive/negative results.'
+- id: p10
+  section: Front matter
+  comment_kind: weakness
+  comment: The section does not discuss potential risks or ethical considerations.
+  paper_quote: Should you marginalize over possible tokenizations?
+  cited_chunk: arr:responsible-nlp-checklist#3
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § A2. Did you discuss any potential risks of your
+    work?
+  passage: '- Examples of risks include potential malicious or unintended harmful effects and uses (e.g., disinformation,
+    generating fake profiles, surveillance), environmental impact (e.g., training huge models), fairness considerations,
+    privacy considerations, and security considerations (e.g., adversarial attacks). - Does the research contribute
+    to overgeneralization, bias confirmation, under or overexposure of specific languages, topics, or applications
+    at the expense of others? - Authors are encouraged to discuss potential risks if they see a path to any positive
+    or negative applications, e.g. how their systems are intended to be used and how they can safeguard them against
+    misuse. - Consider different stakeholders that could be impacted by your work, and dual use. - Consider citing
+    previous work on relevant mitigation strategies for the potential risks of the work.'
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage (A2) asks authors to discuss risks.'
+- id: p11
+  section: Front matter
+  comment_kind: weakness
+  comment: The section does not mention the use of any AI tools, which should be disclosed according to the CFP
+    guidelines.
+  paper_quote: Considerations for meaningful sign language machine translation based on glosses
+  cited_chunk: arr:cfp#9
+  citation: data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy
+  passage: 'Generally, generative AI tools do not qualify for authorship. Their use for writing or coding, as well
+    as its scope, must be disclosed in the Responsible NLP Checklist. Details should be included in the Acknowledgements
+    section. For coding assistance, details may also be included in the README files. ARR follows the ACL Policy
+    on AI Writing Assistance, which recognizes the following cases as appropriate use of such tools: - a. Assistance
+    purely with the language of the paper (paraphrasing or polishing the author''s original content). The use of
+    tools that only assist with proofreading, like grammar or spell checkers, does not need to be disclosed. - b.
+    Short-form input assistance (predictive keyboards). Does not need to be disclosed. - c. Literature search. The
+    usual requirements for citation accuracy and thoroughness of literature reviews apply. - d. Low-novelty text:
+    automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
+    text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
+    by relevant and appropriate citations. - e. New ideas: when'
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Rule is right (disclose AI use) but the passage puts details in Acknowledgements, not the front matter.'
+- id: p12
+  section: Front matter
+  comment_kind: suggestion
+  comment: It would be beneficial to include a brief abstract summarizing the research, as per the CFP guidelines.
+  paper_quote: ''
+  cited_chunk: arr:cfp#0
+  citation: data/guidelines/raw/arr/cfp.md § ACL Rolling Review – Call for Papers (excerpt)
+  passage: ACL Rolling Review (ARR) invites the submission of long and short papers on substantial, original, and
+    unpublished research in all aspects of Computational Linguistics and Natural Language Processing. Both positive
+    and negative results for experimental studies are welcome, and have the same challenge of justifying to the
+    program committee why this particular result is interesting and important.
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: CFP intro passage says nothing about an abstract.'
+- id: p13
+  section: Acknowledgements
+  comment_kind: weakness
+  comment: The acknowledgement section does not follow the guideline [arr:formatting#21] as it is numbered.
+  paper_quote: We would like to thank Matthias Gallé for his valuable feedback.
+  cited_chunk: arr:formatting#21
+  citation: data/guidelines/raw/arr/formatting.md § Acknowledgments
+  passage: The acknowledgments should go immediately before the references. Their content does not count towards
+    the page limit. Do not number the acknowledgments section. Do not include this section in the review version.
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage says do not number the acknowledgments section.'
+- id: p14
+  section: Limitations
+  comment_kind: weakness
+  comment: The section does not provide a clear plan for addressing the limitations in future work, as per the ARR
+    Responsible NLP Checklist.
+  paper_quote: We leave the deep investigation of these for future work.
+  cited_chunk: arr:responsible-nlp-checklist#1
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § Guidelines for Answering Checklist Questions
+  passage: '- If you answer "Yes", indicate the section(s) where the information can be found in your paper. You
+    do not need a separate section for each question; information about limitations for instance could be part of
+    the conclusion. - If you answer "No", provide a justification for why, or the missing information. Submissions
+    that systematically fail to provide either specific relevant sections or justification to the questions relevant
+    for their research will be desk-rejected. Not answering positively to a question is not grounds for rejection,
+    provided a proper justification is given. All supporting evidence can appear either in the main paper or the
+    supplemental material.'
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage is about how to answer the checklist; nothing about a plan for future work.'
+- id: p15
+  section: 1 Introduction and Related Work
+  comment_kind: weakness
+  comment: The use of generative AI tools is not disclosed, which may be a concern according to the AI Writing/Coding
+    Assistance Policy.
+  paper_quote: However, automatically evaluating the human-likeness of a trained system without costly human feedback
+    is a recurring problem in NLP.
+  cited_chunk: arr:cfp#10
+  citation: data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy
+  passage: 'automatically generated text was used, and convince the reviewers that the generation was checked to
+    be accurate and is accompanied by relevant and appropriate citations. - e. New ideas: when generative model
+    output reads to the authors as new research ideas, which the authors then develop themselves. The authors should
+    disclose if models were used in this manner. - f. New ideas + new text: ACL does not consider a generative model
+    to be an entity that can fulfill the requirements of co-authorship. In all cases, all authors are fully responsible
+    for the correctness of their methods, results, and writing. They should check for potential plagiarism, both
+    of text and code. The full text of the submissions should be addressed exclusively to the human readers, and
+    clearly visible to them. Submissions attempting to manipulate their machine ''readers'', e.g. via prompt injections,
+    may be desk rejected.'
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers disclosure only for some AI uses (cases d-f), not a general requirement.'
+- id: p16
+  section: Limitations
+  comment_kind: suggestion
+  comment: Consider adding a brief discussion of the ethical implications of the study's limitations, as per the
+    ARR Ethics Policy.
+  paper_quote: ''
+  cited_chunk: arr:cfp#7
+  citation: data/guidelines/raw/arr/cfp.md § Ethics Policy
+  passage: Authors are required to honour the ethical code set out in the ACL Code of Ethics. The consideration
+    of the ethical impact of our research, use of data, and potential applications of our work has always been an
+    important consideration, and as artificial intelligence is becoming more mainstream, these issues are increasingly
+    pertinent. We ask that all authors read the code, and ensure that their work is conformant to this code. Authors
+    are encouraged to devote a section of their paper to concerns about the ethical impact of the work and to a
+    discussion of broader impacts of the work, which will be taken into account in the review process. This discussion
+    does not count towards the page limit, as long as it is placed in the end of the paper. In addition, we provide
+    a responsible NLP research checklist, which authors must complete as part of their paper submission. Incorrect,
+    incomplete or misleading information in the checklist can result in desk rejection. We reserve the right to
+    reject papers on ethical grounds, where the authors are judged to have
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage encourages an ethics/broader-impact discussion, not specifically about the limitations.'
+- id: p17
+  section: Acknowledgements
+  comment_kind: weakness
+  comment: The section does not provide information about the number of examples in train / validation / test splits.
+  paper_quote: We would like to thank Elia Bruni for his support of the work which led to this paper, and Xenia
+    Ohmer and Leon Schmid for helpful discussions.
+  cited_chunk: arr:responsible-nlp-checklist#10
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B6. Did you report relevant statistics like the
+    number of examples, details of train / test / dev splits, etc.?
+  passage: Even for commonly-used benchmark datasets, include the number of examples in train / validation / test
+    splits, as these provide necessary context for a reader to understand experimental results.
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage (B6) asks for train/validation/test split sizes.'
+- id: p18
+  section: Front matter
+  comment_kind: weakness
+  comment: The section does not discuss potential risks or ethical considerations.
+  paper_quote: Should you marginalize over possible tokenizations?
+  cited_chunk: arr:responsible-nlp-checklist#3
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § A2. Did you discuss any potential risks of your
+    work?
+  passage: '- Examples of risks include potential malicious or unintended harmful effects and uses (e.g., disinformation,
+    generating fake profiles, surveillance), environmental impact (e.g., training huge models), fairness considerations,
+    privacy considerations, and security considerations (e.g., adversarial attacks). - Does the research contribute
+    to overgeneralization, bias confirmation, under or overexposure of specific languages, topics, or applications
+    at the expense of others? - Authors are encouraged to discuss potential risks if they see a path to any positive
+    or negative applications, e.g. how their systems are intended to be used and how they can safeguard them against
+    misuse. - Consider different stakeholders that could be impacted by your work, and dual use. - Consider citing
+    previous work on relevant mitigation strategies for the potential risks of the work.'
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage (A2) asks authors to discuss risks.'
+- id: p19
+  section: Acknowledgments
+  comment_kind: weakness
+  comment: The section does not mention the use of any AI writing or coding assistance tools, which is required
+    by the guidelines.
+  paper_quote: We thank Avi Caciularu for constructive feedback on this work.
+  cited_chunk: arr:cfp#9
+  citation: data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy
+  passage: 'Generally, generative AI tools do not qualify for authorship. Their use for writing or coding, as well
+    as its scope, must be disclosed in the Responsible NLP Checklist. Details should be included in the Acknowledgements
+    section. For coding assistance, details may also be included in the README files. ARR follows the ACL Policy
+    on AI Writing Assistance, which recognizes the following cases as appropriate use of such tools: - a. Assistance
+    purely with the language of the paper (paraphrasing or polishing the author''s original content). The use of
+    tools that only assist with proofreading, like grammar or spell checkers, does not need to be disclosed. - b.
+    Short-form input assistance (predictive keyboards). Does not need to be disclosed. - c. Literature search. The
+    usual requirements for citation accuracy and thoroughness of literature reviews apply. - d. Low-novelty text:
+    automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
+    text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
+    by relevant and appropriate citations. - e. New ideas: when'
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage requires AI-use disclosure with details in Acknowledgements.'
+- id: p20
+  section: 5 Conclusion
+  comment_kind: weakness
+  comment: The paper does not provide documentation of the artifacts, e.g., coverage of domains, languages, and
+    linguistic phenomena, demographic groups represented.
+  paper_quote: Our results show that the overall effect of marginalization over tokenizations is often smaller than
+    0.5%, although it becomes more pronounced for data with long complex words or distribution shift.
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers language and domain; the comment also asks for demographic groups and linguistic phenomena.'
+- id: p21
+  section: 2 Methods (part 2/2)
+  comment_kind: weakness
+  comment: The section does not provide information about the language of the data or the domain of the text.
+  paper_quote: the agents saw pairs of (distinct) images selected at random.
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for the data''s language and domain, as the comment does.'
+- id: p22
+  section: 5 Conclusion
+  comment_kind: weakness
+  comment: The paper does not provide any documentation of the artifacts, such as the domains, languages, or demographic
+    groups represented in the datasets used.
+  paper_quote: In this paper we have shown that some recent works on gloss translation lack awareness of the inherent
+    limitations of glosses and common datasets, as well as a standardized evaluation method (§2).
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers language and domain; the comment also asks for demographic groups.'
+- id: p23
+  section: 2 Related work (part 1/2)
+  comment_kind: weakness
+  comment: The section does not provide a clear description of the demographic groups represented in the datasets.
+  paper_quote: The gloss transcription conventions of different corpora vary greatly, as does the level of detail
+    (see Kopf et al. (2022) for an overview of differences and commonalities between corpora).
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: does_not_support
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage does not mention demographic groups, the comment''s only point.'
+- id: p24
+  section: 3 Experiments
+  comment_kind: weakness
+  comment: The section does not provide translations into English for non-English text, as per the guidelines.
+  paper_quote: Transcriptions of White House Speeches (En), Flores-200 (sentences from Wikipedia in various languages,
+    including highresource, low-resource, latin and non-latin scripts)
+  cited_chunk: arr:formatting#17
+  citation: data/guidelines/raw/arr/formatting.md § Non-English Text
+  passage: Text in languages other than English should be accompanied by translations into English, and text in
+    scripts other than Latin should also be accompanied by transliterations into Latin script, since not all readers
+    can recognize non-Latin characters easily.
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage requires English translations of non-English text.'
+- id: p25
+  section: 6 Conclusion
+  comment_kind: weakness
+  comment: The conclusion does not explicitly mention the use of generative models, which could be a concern given
+    the AI Writing/Coding Assistance Policy.
+  paper_quote: It is natural to ask whether one can employ a fully generative approach for GFQs using LLMs.
+  cited_chunk: arr:cfp#9
+  citation: data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy
+  passage: 'Generally, generative AI tools do not qualify for authorship. Their use for writing or coding, as well
+    as its scope, must be disclosed in the Responsible NLP Checklist. Details should be included in the Acknowledgements
+    section. For coding assistance, details may also be included in the README files. ARR follows the ACL Policy
+    on AI Writing Assistance, which recognizes the following cases as appropriate use of such tools: - a. Assistance
+    purely with the language of the paper (paraphrasing or polishing the author''s original content). The use of
+    tools that only assist with proofreading, like grammar or spell checkers, does not need to be disclosed. - b.
+    Short-form input assistance (predictive keyboards). Does not need to be disclosed. - c. Literature search. The
+    usual requirements for citation accuracy and thoroughness of literature reviews apply. - d. Low-novelty text:
+    automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
+    text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
+    by relevant and appropriate citations. - e. New ideas: when'
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Rule is right (disclose AI use) but the passage puts it in the checklist/Acknowledgements, not the conclusion.'
+- id: p26
+  section: 5 Conclusion
+  comment_kind: weakness
+  comment: The section does not describe the domain of the text, which is important for understanding the context
+    of the research.
+  paper_quote: In this paper we have shown that some recent works on gloss translation lack awareness of the inherent
+    limitations of glosses and common datasets, as well as a standardized evaluation method (§2).
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for the domain of the text.'
+- id: p27
+  section: Front matter
+  comment_kind: weakness
+  comment: The section does not provide any information about the language of the glosses or the domains they represent.
+  paper_quote: Considerations for meaningful sign language machine translation based on glosses
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks for the language and domain of the data.'
+- id: p28
+  section: 5 Experiments
+  comment_kind: weakness
+  comment: The section does not disclose the use of any AI writing or coding assistance, which is required by the
+    guidelines.
+  paper_quote: We do not use any data for training, and apply our model to the test partition of the SNLI dataset.
+  cited_chunk: arr:cfp#9
+  citation: data/guidelines/raw/arr/cfp.md § AI Writing/Coding Assistance Policy
+  passage: 'Generally, generative AI tools do not qualify for authorship. Their use for writing or coding, as well
+    as its scope, must be disclosed in the Responsible NLP Checklist. Details should be included in the Acknowledgements
+    section. For coding assistance, details may also be included in the README files. ARR follows the ACL Policy
+    on AI Writing Assistance, which recognizes the following cases as appropriate use of such tools: - a. Assistance
+    purely with the language of the paper (paraphrasing or polishing the author''s original content). The use of
+    tools that only assist with proofreading, like grammar or spell checkers, does not need to be disclosed. - b.
+    Short-form input assistance (predictive keyboards). Does not need to be disclosed. - c. Literature search. The
+    usual requirements for citation accuracy and thoroughness of literature reviews apply. - d. Low-novelty text:
+    automatic generation of text about pre-existing ideas. Authors should specify where such automatically generated
+    text was used, and convince the reviewers that the generation was checked to be accurate and is accompanied
+    by relevant and appropriate citations. - e. New ideas: when'
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Rule is right (disclose AI use) but the passage puts it in the checklist/Acknowledgements, not Experiments.'
+- id: p29
+  section: Appendices
+  comment_kind: weakness
+  comment: The paper does not provide sufficient information about the ethics review board and its exemption.
+  paper_quote: There are no special ethical sensitivities in the collection process and thus it was exempt from
+    an ethics review board.
+  cited_chunk: arr:ARR-ETHICS-03
+  citation: data/guidelines/checklists/arr.yaml § D. Human annotators and participants
+  passage: If human annotators or participants were involved, the paper reports how they were recruited and paid,
+    how consent was obtained and whether an ethics board approved the protocol. Not applicable otherwise.
+  label: supports
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage asks whether an ethics board approved the protocol.'
+- id: p30
+  section: 3 Experiments
+  comment_kind: weakness
+  comment: The section does not provide documentation of the artifacts, such as coverage of domains, languages,
+    and linguistic phenomena, as per the guidelines.
+  paper_quote: We experiment with two language models, GPT-2 (Radford et al. 2019, 126M parameters, English) and
+    the recently released BLOOM (Scao et al. 2022, 1.7B parameters, 45 natural and 12 programming languages).
+  cited_chunk: arr:responsible-nlp-checklist#9
+  citation: data/guidelines/raw/arr/responsible-nlp-checklist.md § B5. Did you provide documentation of the artifacts,
+    e.g., coverage of domains, languages, and linguistic phenomena, demographic groups represented?
+  passage: '- Report the language of any language data, even for commonly-used benchmarks. - Describe basic information
+    about the data, such as the domain of the text.'
+  label: partly
+  owner_note: 'AI first-pass suggestion, owner to confirm: Passage covers language and domain only; the comment also asks for linguistic phenomena.'
