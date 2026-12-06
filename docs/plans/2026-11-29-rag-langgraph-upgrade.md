@@ -1210,6 +1210,11 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - **Score card headings wrap.** `st.metric` labels are truncated with an ellipsis, with no option to wrap. Each card now shows its heading as bold Markdown, and the metric keeps its label, collapsed, for assistive technology.
   - **Every card has a progress bar** (owner preferred every card over none). A category with nothing scored shows an empty bar next to "â€”" and "none scored". The overall card stays the widest.
   - **No anchor link icons on headings** (`anchor=False` on the title and every subheader).
+- **2026-12-06 Â· C5 demo screenshots (owner).**
+  - The owner took six screenshots: 01-overview, 02-progress, 03-summary, 04-review-plan, 05-checks and 06-comments. They are cropped to the app and come from a review of acl2023-short-110.pdf on IEEE (542 s, 17 LLM calls), run after the UI and comment-validation changes.
+  - They are embedded in the README Demo section with captions. The section notes that this run used the stricter comment rule added after the measured eval runs.
+  - A README test checks that every image the README links exists. Another checks that the Demo section embeds the six screenshots in order, with alt text and the rule note. These replace the placeholder test.
+  - Seen in 03-summary, not changed: the wrapped "Ethics & reproducibility" heading pushes that card's score one line lower than the others.
 
 ## Risks & open questions
 

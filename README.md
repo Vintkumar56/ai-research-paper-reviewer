@@ -9,11 +9,35 @@ Built with AI-assisted development (Claude Code); design decisions, checklist re
 - A local RAG + LangGraph reviewer for IEEE, ACM and ARR author guidelines: llama3 via Ollama, a FAISS guideline index and a cross-encoder reranker, with no cloud service.
 - The cross-encoder reranker raised hit@4 on section-excerpt retrieval queries from 0.444 to 0.778 (n = 9).
 - The paper eval finds 2–3 of 11 owner-verified issues with llama3 8B. The main limitation is that small local models pass checks too easily: in the newest run, 5 of the 9 missed issues had their check judged pass.
-- 411 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
+- 412 tests (`pytest -m "not ollama"`), plus 5 that need a running Ollama.
 
 ## Demo
 
-Screenshots will be added in `docs/img/` (the app during a review, and a finished report).
+A review of `eval/papers/acl2023-short-110.pdf` against the IEEE guidelines (542 s, 17 LLM calls, local llama3 with the reranker on). This demo run used the stricter comment rule (every strength and suggestion also needs a verbatim quote, and generic praise is rejected), which was added after the measured eval runs, so its comments are not directly comparable with the evaluation below.
+
+**The app after a review.** The sidebar shows Ollama, the three guideline indexes and the reranker; the header names the local model and the selected venue.
+
+![The app after a review: sidebar status badges, venue picker, upload and the Review button](docs/img/01-overview.png)
+
+**Progress.** The planner's tasks and each finished step appear in a list while the review runs.
+
+![Review in progress: the planned section tasks with their checklist items](docs/img/02-progress.png)
+
+**Summary.** Weighted scores per category and a chart of passed, failed, unverified and not-applicable checks.
+
+![Summary tab: score cards per category and a stacked chart of check verdicts](docs/img/03-summary.png)
+
+**Judge flags and review plan.** Rule-based flags (none here), the rule-based plan, and how many comments validation rejected.
+
+![Judge flags, the review plan per section and the rejected-comment counts](docs/img/04-review-plan.png)
+
+**Checks.** Every check with its verdict, rationale, the quote found in the paper and the guideline it comes from.
+
+![Checks tab: check ids, verdict badges, rationale, evidence quotes and guideline sources](docs/img/05-checks.png)
+
+**Section comments.** Each comment has a kind badge and a verbatim quote from the section, and may cite a guideline passage.
+
+![Section comments: strengths and suggestions with their quotes from the abstract](docs/img/06-comments.png)
 
 ## What it does
 

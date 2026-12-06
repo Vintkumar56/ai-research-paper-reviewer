@@ -204,8 +204,27 @@ def test_mit_licence_file_and_readme_note(readme):
     assert "`eval/papers/`" in credits and "CC BY 4.0" in credits and "not redistributed" in credits
 
 
-def test_demo_placeholder_points_at_docs_img(readme):
-    assert "docs/img/" in _section(readme, "Demo")
+DEMO_IMAGES = ["01-overview", "02-progress", "03-summary", "04-review-plan", "05-checks", "06-comments"]
+_IMAGE_LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)[^)]*\)|<img[^>]+src=\"([^\"]+)\"")
+
+
+def test_every_image_the_readme_links_exists(readme):
+    links = [a or b for a, b in _IMAGE_LINK.findall(readme)]
+    assert links, "README links no images"
+    local = [link for link in links if not link.startswith(("http://", "https://"))]
+    missing = [link for link in local if not Path(link).is_file()]
+    assert not missing, f"README links missing images: {missing}"
+
+
+def test_demo_embeds_the_six_screenshots_with_captions_and_rule_note(readme):
+    demo = _section(readme, "Demo")
+    links = [a or b for a, b in _IMAGE_LINK.findall(demo)]
+    assert links == [f"docs/img/{n}.png" for n in DEMO_IMAGES]
+    alts = re.findall(r"!\[([^\]]*)\]", demo)
+    assert len(alts) == len(DEMO_IMAGES) and all(len(a) >= 10 for a in alts)  # real alt text
+    flat = _flat(demo)
+    assert "acl2023-short-110" in flat and "542 s" in flat and "17 LLM calls" in flat
+    assert "stricter comment rule" in flat and "after the measured eval runs" in flat
 
 
 def test_readme_names_no_removed_components(readme):
