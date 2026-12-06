@@ -1,3 +1,7 @@
+[client]
+# Hides the Deploy button and developer menu entries; this is a local tool, not a deployed app.
+toolbarMode = "minimal"
+
 [theme]
 base = "light"
 primaryColor = "#1f4e79"

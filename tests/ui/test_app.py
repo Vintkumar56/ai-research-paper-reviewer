@@ -121,3 +121,31 @@ def test_summary_shows_judge_flags_and_review_plan(ollama_up, indexes_ok):
     plan = at.table[0].value
     assert list(plan["Section"]) == ["Abstract", "2 Methods (part 1/2)"]
     assert list(plan["Checks"]) == ["(review only)", "ARR-REPRO-02, ARR-REPRO-03"]
+
+
+def test_progress_status_stays_expanded_while_running(monkeypatch, ollama_up, indexes_ok):
+    """Streamlit 1.67 collapses an st.status when update() omits `expanded`: every running update
+    must pass expanded=True so the list of completed steps stays visible."""
+    from streamlit.elements.lib.mutable_status_container import StatusContainer
+
+    from src.graph import build
+
+    calls = []
+    real_update = StatusContainer.update
+    monkeypatch.setattr(StatusContainer, "update",
+                        lambda self, **kw: (calls.append(kw), real_update(self, **kw))[1])
+    final = {"report_json": sample_report(), "report_markdown": "# r\n", "timings": []}
+    monkeypatch.setattr(build, "build_graph", lambda deps: None)
+    monkeypatch.setattr(build, "stream_review", lambda graph, path, venue: iter([
+        {"type": "updates", "ns": (), "data": {"parse": {}}},
+        {"type": "custom", "ns": (), "data": {"node": "review_section", "section": "Abstract",
+                                              "status": "reviewing"}},
+        {"type": "values", "ns": (), "data": final},
+    ]))
+    at = _run()
+    at.file_uploader[0].set_value(("paper.md", b"# Title\n\nText.", "text/markdown")).run()
+    at.button[0].click().run()
+    assert not at.exception
+    running = [c for c in calls if c.get("state") == "running"]
+    assert running and all(c.get("expanded") is True for c in running)
+    assert calls[-1]["state"] == "complete"

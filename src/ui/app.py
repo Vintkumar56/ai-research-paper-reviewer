@@ -28,9 +28,9 @@ from src.ui.progress import ProgressLog, to_progress_events  # noqa: E402
 from src.ui.view import (  # noqa: E402
     category_label,
     checks_rows,
+    guideline_text,
     index_statuses,
     score_cards,
-    guideline_text,
     section_title,
 )
 
@@ -91,7 +91,8 @@ def run_review(upload, venue: str, settings) -> dict | None:
                 steps_slot.markdown(log.markdown())
                 if log.current:
                     current_slot.caption(f"Now: {log.current}")
-                status.update(label=f"Reviewing... {ev.label}")
+                # Streamlit 1.67 clears `expanded` when it is omitted, so pass it (and the state) each time.
+                status.update(label=f"Reviewing... {ev.label}", expanded=True, state="running")
         current_slot.empty()
         run = timing_summary(final.get("timings", []), time.perf_counter() - t0)
     except (OllamaUnavailableError, IndexMissingError, StaleIndexError, ExtractionError) as e:

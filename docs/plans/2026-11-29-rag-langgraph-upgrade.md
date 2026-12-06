@@ -1166,6 +1166,10 @@ Dated entries for changes approved by the owner after the plan was written. Newe
   - The review prompt states the rule.
   - **This changes behaviour after the measured eval runs.** Every paper-eval result in the README used the earlier rule (only weaknesses needed a quote), and the README says so; new runs are not directly comparable.
   - One older test changed to the new rule: `test_strengths_and_suggestions_may_have_no_quote` became `test_strengths_and_suggestions_need_a_quote_too`.
+- **2026-12-06 Â· C5 fix 6: no Deploy button; the progress list stays open (owner).**
+  - `client.toolbarMode = "minimal"` hides the Deploy button and the developer menu entries.
+  - **Stray "â–ª" at the top after a review: cause found, not a glyph in the app.** AppTest found no "â–ª" in any element, and in a real browser the top of the page after a review showed only the toolbar. The owner's "â–ª" was most likely the toolbar's Stop square (or the running icon) left over from the run; with the minimal toolbar there is no Deploy button, and the app itself renders nothing there. If it still shows after this change, a screenshot is needed.
+  - **Found while checking in the browser:** in Streamlit 1.67, `st.status.update()` clears `expanded` when the argument is omitted, so the status collapsed on the first progress update and the list of completed steps was hidden. Every running update now passes `expanded=True, state="running"`; a test patches `StatusContainer.update` to check it.
 
 ## Risks & open questions
 
